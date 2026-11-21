@@ -1,5 +1,6 @@
 import {
   AttemptPurposes,
+  assertToolRequestIsolation,
   TerminalRunStates,
   type AttemptPurpose,
   type AppendResult,
@@ -120,6 +121,7 @@ export class InMemoryRunStore implements RunStorePort {
       sequence: lastSequence + 1,
       payload: input.event.payload,
     } as TrajectoryEvent
+    assertToolRequestIsolation(event)
     stored.events.push(event)
     stored.record = {
       ...stored.record,
@@ -263,6 +265,7 @@ export class InMemoryRunStore implements RunStorePort {
       throw new Error(`run ${run.record.runId}: rejected sequence ${sequence}, the next contiguous one is ${last + 1}`)
 
     const event: TrajectoryEvent = structuredClone({ ...input.event, runId: run.record.runId, sequence })
+    assertToolRequestIsolation(event)
     run.events.push(event)
     this.listeners.forEach((listener) => listener(structuredClone(event)))
     return { kind: "appended", event: structuredClone(event) }

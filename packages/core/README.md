@@ -65,9 +65,8 @@ and verification ports live in their core capability subpaths.
 `SourceSnapshotPort` (evidence lines for the verdict), `CancellationPort`, and the clock, random and sleep ports are also
 injected; `@harness/core/testing` has fakes for all of them.
 
-Event payloads are scanned for credential, label and scorer-metadata keys, with one deliberate exception:
-`tool.requested.arguments` is stored exactly as the model sent it and is exempt from the key scan, so a recorded call
-can always be replayed and audited.
+Rule R2 rejects credential, label and scorer-metadata keys throughout event payloads, including nested tool arguments.
+Raw tool argument text and argument diagnostics are checked for quoted JSON keys even when the JSON is truncated.
 
 ## Running the contract tests against a real adapter
 

@@ -1,5 +1,6 @@
 import {
   AttemptPurposes,
+  assertToolRequestIsolation,
   TerminalRunStates,
   type AttemptPurpose,
   type AdmissionResult,
@@ -136,6 +137,7 @@ export class PostgresRunStore implements RunStorePort {
 
       const [last] = await tx.select({ maxSeq: sql<number>`coalesce(max(${events.sequence}), 0)` })
         .from(events).where(eq(events.runId, run.id))
+      assertToolRequestIsolation(input.event)
       const payload = sanitizeSecrets(input.event.payload) as Record<string, unknown>
       await tx.insert(events).values({
         id: input.event.eventId,
@@ -290,6 +292,7 @@ export class PostgresRunStore implements RunStorePort {
         .where(eq(events.runId, input.claim.runId))
 
       const nextSequence = Number(maxSeqResult?.maxSeq ?? 0) + 1
+      assertToolRequestIsolation(input.event)
       const sanitizedPayload = sanitizeSecrets(input.event.payload) as Record<string, unknown>
       const occurredAt = new Date(input.event.occurredAt)
 

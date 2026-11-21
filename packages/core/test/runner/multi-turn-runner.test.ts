@@ -1492,6 +1492,26 @@ describe("MultiTurnRunner", () => {
     expect(nextItems[reasoningIndex]?.turn).toBe(nextItems[requestIndex]?.turn)
   })
 
+  test("prohibited tool arguments never reach the registry, attempt rows, trajectory or next request", async () => {
+    const store = new InMemoryRunStore({ clock })
+    const registry = new MockRegistry()
+    const gateway = new ScriptedGateway([{
+      attemptId: "att-prohibited",
+      finishReason: "tool_calls",
+      toolCalls: [{ id: "call-1", name: "read_file", arguments: { batch: [{ ground_truth: "scorer-only-value" }] } }],
+      usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15, costUsd: 0.001 },
+      latencyMs: 20,
+    }])
+    const runner = new MultiTurnRunner({ store, gateway, registry, snapshot: new MockSnapshot(), contextEngine: new PassThroughContextEngine(), clock })
+    const result = await runner.execute({ prompt: "Read the snapshot", snapshotId: "snap-r2" })
+    expect(result.state).toBe("completed")
+    expect(registry.calls).toHaveLength(0)
+    const events = await store.loadEvents({ runId: result.runId })
+    const attempts = await store.loadModelAttempts(result.runId)
+    expect(events.find((event) => event.type === "tool.failed")?.payload.failureKind).toBe("invalid_arguments")
+    expect(JSON.stringify([events, attempts, gateway.calls])).not.toContain("scorer-only-value")
+  })
+
   test("Model gets a chance to repair its call", async () => {
     const store = new InMemoryRunStore({ clock })
     const gateway = new ScriptedGateway([

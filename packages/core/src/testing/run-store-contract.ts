@@ -193,6 +193,20 @@ export const runStoreContractTests = (makeHarness: () => RunStoreHarness | Promi
     })
 
     describe("event sequence", () => {
+      test("a direct tool request with nested prohibited metadata cannot be persisted", async () => {
+        const harness = await makeHarness()
+        const { claim, stateVersion } = await startRunning(harness, "run-1")
+        const payload = { callId: "call-1", callIndex: 0, toolName: "read_file", arguments: { batch: [{ score: 1 }] } }
+        const event = { ...newTestEvent("unsafe", "tool.requested"), payload, payloadDigest: digestOf(payload) }
+        const write = { claim, expectedStateVersion: stateVersion, event }
+        await expect(harness.store.appendEvent(write)).rejects.toThrow("prohibited metadata")
+        if (harness.store.commitTerminal) {
+          await expect(harness.store.commitTerminal({ ...write, expectedState: "running", nextState: "completed" }))
+            .rejects.toThrow("prohibited metadata")
+        }
+        expect(await harness.store.loadEvents({ runId: "run-1" })).toEqual([])
+      })
+
       test("sequences start at 1 and are contiguous in append order", async () => {
         const harness = await makeHarness()
         const { claim, stateVersion } = await startRunning(harness, "run-1")

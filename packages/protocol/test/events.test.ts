@@ -400,13 +400,28 @@ describe("payload content rules", () => {
     expect(TrajectoryEventSchema.safeParse(event({ type: "run.accepted", payload })).success).toBe(true)
   })
 
-  test("tool.requested arguments are model-supplied data and stay recordable with any key names", () => {
-    const args = { label: "a", score: 3, nested: [{ token: "t", groundTruth: "g", api_key: "k" }] }
-    const payload = { ...payloads["tool.requested"], arguments: args }
+  test.each(["Ground-Truth_Label", "adjudication_report", "SCORER_METADATA", "label", "api_key"])(
+    "rejects %s inside nested tool arguments and reports its location",
+    (key) => {
+      const args = { batch: [{ queries: [[{ [key]: "blocked" }]] }] }
+      const payload = { ...payloads["tool.requested"], arguments: args }
+      expect(failure(event({ type: "tool.requested", payload }))[0].path)
+        .toEqual(["payload", "arguments", "batch", 0, "queries", 0, 0, key])
+    },
+  )
+
+  test.each(["rawArguments", "argumentsError"])("rejects serialized prohibited keys in %s", (field) => {
+    const payload = { ...payloads["tool.requested"], [field]: String.raw`[{"nested":{"sc\u006fre":` }
+    expect(failure(event({ type: "tool.requested", payload }))[0].path).toEqual(["payload", field])
+  })
+
+  test("accepts ordinary tool arguments with a forbidden word used as a value", () => {
+    const args = { batch: [{ pattern: "score", path: "src/labels.sol" }] }
+    const payload = { ...payloads["tool.requested"], arguments: args, rawArguments: JSON.stringify(args) }
     expect(TrajectoryEventSchema.safeParse(event({ type: "tool.requested", payload })).success).toBe(true)
   })
 
-  test("the model-supplied exemption covers only tool.requested arguments, not its system fields", () => {
+  test("rejects forbidden top-level tool.requested fields", () => {
     const payload = { ...payloads["tool.requested"], label: "x" }
     expect(failure(event({ type: "tool.requested", payload }))[0].path).toEqual(["payload", "label"])
   })

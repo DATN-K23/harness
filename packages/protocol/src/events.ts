@@ -269,22 +269,45 @@ const forbiddenPayloadKeys: ReadonlySet<string> = new Set([
   "privatekey",
 ])
 
-/**
- * Raw model-supplied subtrees are recorded as data and must always be recordable, so the key scan skips them.
- * Every other, system-authored payload field is scanned.
- */
-const modelSuppliedFields: Partial<Record<EventType, readonly string[]>> = {
-  "tool.requested": ["arguments", "rawArguments", "argumentsError"],
-}
+const isForbiddenKey = (key: string) => forbiddenPayloadKeys.has(key.toLowerCase().replaceAll(/[^a-z]/g, ""))
 
 export const forbiddenKeyPaths = (value: unknown, path: Array<string | number> = []): Array<Array<string | number>> => {
   if (Array.isArray(value)) return value.flatMap((item, index) => forbiddenKeyPaths(item, [...path, index]))
   if (value === null || typeof value !== "object") return []
   return Object.entries(value).flatMap(([key, inner]) =>
-    forbiddenPayloadKeys.has(key.toLowerCase().replaceAll(/[^a-z]/g, ""))
+    isForbiddenKey(key)
       ? [[...path, key]]
       : forbiddenKeyPaths(inner, [...path, key]),
   )
+}
+
+export const forbiddenToolRequestPaths = (
+  payload: { arguments?: unknown; rawArguments?: unknown; argumentsError?: unknown },
+  path: Array<string | number> = [],
+) => {
+  const paths = forbiddenKeyPaths(payload, path)
+  for (const field of ["rawArguments", "argumentsError"] as const) {
+    const text = payload[field]
+    if (typeof text !== "string") continue
+    // The gateway can retain truncated JSON. Match whole string tokens so quoted values stay data.
+    for (const [, quoted, colon] of text.matchAll(/("(?:[^"\\]|\\[\s\S])*")\s*(:)?/g)) {
+      if (!colon) continue
+      try {
+        if (!isForbiddenKey(JSON.parse(quoted!))) continue
+      } catch {
+        // An undecodable key cannot be checked.
+      }
+      paths.push([...path, field])
+      break
+    }
+  }
+  return paths
+}
+
+/** Store adapters also accept events directly, without an EventSink. */
+export const assertToolRequestIsolation = (event: { type: EventType; payload: Record<string, unknown> }) => {
+  if (event.type === "tool.requested" && forbiddenToolRequestPaths(event.payload).length > 0)
+    throw new Error("tool.requested contains prohibited metadata")
 }
 
 export const TrajectoryEventSchema = z
@@ -308,9 +331,8 @@ export const TrajectoryEventSchema = z
           message: issue.message,
         }),
       )
-    const exempt = modelSuppliedFields[event.type] ?? []
-    const scanned = Object.fromEntries(Object.entries(event.payload).filter(([key]) => !exempt.includes(key)))
-    forbiddenKeyPaths(scanned, ["payload"]).forEach((path) =>
+    const scan = event.type === "tool.requested" ? forbiddenToolRequestPaths : forbiddenKeyPaths
+    scan(event.payload, ["payload"]).forEach((path) =>
       ctx.addIssue({
         code: "custom",
         path,

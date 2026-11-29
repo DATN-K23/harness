@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { createReviewedFoundryVerification, type ReviewedFoundryFixture } from "@harness/core/verification"
+import { createReviewedFoundryVerification, resolveReviewedRegression, type ReviewedFoundryFixture } from "@harness/core/verification"
 import { InMemorySnapshot } from "@harness/core/testing"
 import { textDigest } from "../../src/util/digest"
 import { assertion, files, reviewedCases, reviewedFiles, snapshotId, testFile } from "../../src/verification/reviewed-value-fixture"
@@ -116,6 +116,22 @@ test("a worker profile in the reviewed manifest needs matching preflight", async
       outcome: "unavailable", telemetry: { processMs: 0, policyRuleId: "fixture_worker_profile" },
     })
   }
+})
+
+test("reviewed probe admission rejects a different ID, unavailable worker and the legacy code route", async () => {
+  const job = resolveReviewedRegression("reviewed-value", "recorded-value")!
+  const verifier = createReviewedFoundryVerification({
+    enabled: true, snapshot: source, approvedFixture: job.approvedFixture, approvedProbeTestFile: job.testFile,
+  })
+  const { runId, snapshotId, claimId } = input
+  expect(await verifier.runReviewedStateProbe!({ runId, snapshotId, claimId, probeId: "unknown" }))
+    .toMatchObject({ outcome: "denied" })
+  const unavailable = await verifier.runReviewedStateProbe!({ runId, snapshotId, claimId, probeId: "recorded-value" })
+  expect(unavailable).toMatchObject({ outcome: "unavailable", telemetry: { processMs: 0 } })
+  expect(unavailable.evidence).toBeUndefined()
+  expect(await verifier.runSingleShot({ ...input, testFile: job.testFile })).toMatchObject({ outcome: "unavailable" })
+  expect(await verifier.runStateProbe({ runId, snapshotId, probedTestFile: job.testFile }))
+    .toMatchObject({ outcome: "unavailable", stateDeltas: [] })
 })
 
 const forgePath = Bun.env.HARNESS_TEST_FORGE

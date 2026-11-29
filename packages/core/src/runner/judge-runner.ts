@@ -127,7 +127,9 @@ export interface JudgeRunnerDeps {
   sanitizer: SanitizerPort
   verification: VerificationPort
   /** Bundled internal fixture composition. Normal Judge admission never sets this. */
-  reviewedFixture?: { fixtureId: string; claimId: string; snapshotId: string; suite: string; test: string; testFile: string }
+  reviewedFixture?: {
+    fixtureId: string; claimId: string; snapshotId: string; suite: string; test: string; testFile: string; probeId?: string
+  }
   cancellation: CancellationPort
   clock: ClockPort
   random: RandomPort
@@ -318,7 +320,10 @@ class RunExecution {
     if (this.write.state === "accepted") await this.write.transition("queued")
     await this.write.transition("running")
     const built = await this.snapshot()
-    await this.write.persist("run.started", { snapshot: built.snapshot, snapshotDigest: built.digest })
+    await this.write.persist("run.started", {
+      snapshot: built.snapshot, snapshotDigest: built.digest,
+      ...(this.deps.reviewedFixture ? { profileId: this.input.config.profileId } : {}),
+    })
     this.begin(this.deps.clock.nowMs())
     return this.write.commit(await this.fromStages())
   }
@@ -342,7 +347,10 @@ class RunExecution {
     const built = await this.snapshot()
     const started = events.find((event) => event.type === "run.started")
     if (started === undefined)
-      await this.write.persist("run.started", { snapshot: built.snapshot, snapshotDigest: built.digest })
+      await this.write.persist("run.started", {
+        snapshot: built.snapshot, snapshotDigest: built.digest,
+        ...(this.deps.reviewedFixture ? { profileId: this.input.config.profileId } : {}),
+      })
     if (started !== undefined && started.payload.snapshotDigest !== built.digest)
       return this.write.commit({
         state: "failed",
@@ -436,6 +444,7 @@ class RunExecution {
           ...(fixture ? { reviewedFixture: {
             fixtureId: fixture.fixtureId, claimId: fixture.claimId, snapshotId: fixture.snapshotId,
             inputDigest: textDigest(fixture.testFile),
+            ...(fixture.probeId === undefined ? {} : { probeId: fixture.probeId }),
           } } : {}),
           enableBidirectionalVerification: config.enableBidirectionalVerification,
           enableStructuredOutput: config.enableStructuredOutput,

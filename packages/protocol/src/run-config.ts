@@ -124,6 +124,18 @@ export const LocalExecutionProfileSchema = z.discriminatedUnion("backend", [
 export type LocalExecutionProfile = z.infer<typeof LocalExecutionProfileSchema>
 
 const RuntimeIdentitySchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/)
+const Uint256StringSchema = z.string().refine(
+  (value) => /^(?:0|[1-9][0-9]{0,77})$/.test(value) && BigInt(value) < 2n ** 256n,
+  "expected a canonical uint256 decimal string",
+)
+export const StateMeasurementSchema = z.strictObject({
+  probeId: RuntimeIdentitySchema,
+  valueType: z.literal("uint256"),
+  before: Uint256StringSchema,
+  after: Uint256StringSchema,
+})
+export type StateMeasurement = z.infer<typeof StateMeasurementSchema>
+
 export const RuntimeEvidenceSchema = z.strictObject({
   version: z.literal(1),
   source: z.literal("reviewed_foundry"),
@@ -134,6 +146,9 @@ export const RuntimeEvidenceSchema = z.strictObject({
   suite: RuntimeIdentitySchema,
   test: RuntimeIdentitySchema,
   outcome: z.enum(["passed", "assertion_failed"]),
+  stateMeasurement: StateMeasurementSchema.optional(),
+}).refine((evidence) => !evidence.stateMeasurement || evidence.outcome === "passed", {
+  path: ["stateMeasurement"], message: "a measurement requires a passing reviewed test",
 })
 export type RuntimeEvidence = z.infer<typeof RuntimeEvidenceSchema>
 
@@ -148,6 +163,7 @@ export const VerificationTelemetrySchema = z.object({
   policyLine: z.number().int().positive().optional(),
   evidenceReason: z.enum([
     "malformed_output", "wrong_suite", "missing_test", "status_mismatch", "failure_reason_mismatch", "binding_mismatch",
+    "invalid_state_measurement",
   ]).optional(),
 })
 export type VerificationTelemetry = z.infer<typeof VerificationTelemetrySchema>
@@ -165,6 +181,7 @@ export const RunConfigSnapshotSchema = z
     reviewedFixture: z.strictObject({
       fixtureId: RuntimeIdentitySchema, claimId: RuntimeIdentitySchema, snapshotId: RuntimeIdentitySchema,
       inputDigest: Sha256DigestSchema,
+      probeId: RuntimeIdentitySchema.optional(),
     }).optional(),
     /** Forward/backward verification of a deconstructed claim; legacy snapshots predate the flag and ran it always. */
     enableBidirectionalVerification: z.boolean().default(true),

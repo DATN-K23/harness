@@ -56,6 +56,7 @@ try {
     "packages/protocol/src", "packages/core/src", "packages/cli/src",
     "packages/schema/src", "packages/server/src", "packages/llm/src",
     "packages/cli/test/reviewed-fixture-command.test.ts",
+    "packages/cli/test/reviewed-fixture-static-control.ts",
     "packages/core/test/execution/local-execution.test.ts",
     "packages/core/test/verification/foundry-fixture.test.ts",
     "packages/core/test/verification/foundry-result.test.ts",

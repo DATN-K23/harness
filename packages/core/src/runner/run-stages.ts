@@ -135,14 +135,21 @@ const runReviewedFixture = async (
     summary: "The reviewed fixture was recorded with execution disabled.",
     reasoning: "This internal fixture run recorded the case and its disabled configuration without collecting runtime evidence.",
   })
+  if (fixture.probeId !== undefined && (input.config.maxProbeRuns ?? DefaultMaxProbeRuns) === 0)
+    return end({
+      summary: "The reviewed fixture has no state probe budget.",
+      reasoning: "The recorded run configuration permits zero probe executions, so no state measurement was collected.",
+    }, "EXECUTION_FAILED")
 
   const profile = deps.verification.executionProfile
   const execute = async (): Promise<VerificationResult> => {
     if (profile?.backend !== "host" || profile.testDigest !== textDigest(fixture.testFile))
       return { outcome: "unavailable", exitCode: -1, trace: "", durationMs: 0 }
-    const result = await deps.verification.runSingleShot({
-      runId, snapshotId: fixture.snapshotId, claimId: fixture.claimId, testFile: fixture.testFile,
-    }, signal)
+    const stage = { runId, snapshotId: fixture.snapshotId, claimId: fixture.claimId }
+    const result = fixture.probeId === undefined
+      ? await deps.verification.runSingleShot({ ...stage, testFile: fixture.testFile }, signal)
+      : await deps.verification.runReviewedStateProbe?.({ ...stage, probeId: fixture.probeId }, signal)
+    if (result === undefined) return { outcome: "unavailable", exitCode: -1, trace: "", durationMs: 0 }
     const parsed = RuntimeEvidenceSchema.safeParse(result.evidence)
     const evidence = parsed.data
     const validExit = result.outcome === "passed" ? result.exitCode === 0 : result.exitCode > 0
@@ -150,7 +157,8 @@ const runReviewedFixture = async (
       result.telemetry.permissionDecision === "allowed" && result.telemetry.processMs > 0 && validExit &&
       evidence.outcome === result.outcome && evidence.fixtureId === fixture.fixtureId && evidence.claimId === fixture.claimId &&
       evidence.snapshotId === fixture.snapshotId && evidence.profileDigest === digestOf(profile) &&
-      evidence.suite === fixture.suite && evidence.test === fixture.test
+      evidence.suite === fixture.suite && evidence.test === fixture.test &&
+      evidence.stateMeasurement?.probeId === (result.outcome === "passed" ? fixture.probeId : undefined)
     if (matches) return { ...result, evidence }
     const outcome = result.outcome === "passed" || result.outcome === "assertion_failed" ? "setup_failed" : result.outcome
     return {

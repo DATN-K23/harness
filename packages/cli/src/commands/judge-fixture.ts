@@ -9,10 +9,11 @@ const contextFlags = {
   enableDropEmpty: false, enableLlmCompaction: false, enableSessionNote: false,
 }
 
-export const runJudgeFixture = async (fixtureId: string, enabled: boolean, signal: AbortSignal) => {
-  const job = resolveReviewedRegression(fixtureId)
-  if (!job) throw new Error("Unknown reviewed fixture")
+export const runJudgeFixture = async (fixtureId: string, enabled: boolean, signal: AbortSignal, probeId?: string) => {
+  const job = resolveReviewedRegression(fixtureId, probeId)
+  if (!job) throw new Error(probeId === undefined ? "Unknown reviewed fixture" : "Unknown reviewed state probe for fixture")
   const { snapshotId, review } = job.approvedFixture
+  const { finding } = job
   const clock = { nowMs: Date.now }
   const snapshot = new InMemorySnapshot({ snapshotId, files: job.files })
   const ids = createIdGenerator(systemIdSources)
@@ -20,6 +21,7 @@ export const runJudgeFixture = async (fixtureId: string, enabled: boolean, signa
   const store = new InMemoryRunStore({ clock })
   const verification = createReviewedFoundryVerification({
     enabled, snapshot, approvedFixture: job.approvedFixture, worker: job.worker,
+    ...(probeId === undefined ? {} : { approvedProbeTestFile: job.testFile }),
   })
   const config: JudgeRunConfig = {
     flags: { ...contextFlags, enableSchemaRepair: false, enableMaxStepsForcing: false,
@@ -29,16 +31,17 @@ export const runJudgeFixture = async (fixtureId: string, enabled: boolean, signa
       toolOutputMaxTokens: 1024, toolOutputMaxLines: 50, maxCompactions: 0, flags: contextFlags },
     retry: DefaultRetryConfig,
     limits: { wallClockTimeoutMs: 70_000, totalTokenBudget: 512, maxSteps: 1, noProgressMaxRepeats: 1 },
-    maxProbeRuns: 0, enablePocExecution: enabled, enableBidirectionalVerification: false,
-    enableClaimExtraction: false, profileId: "reviewed-fixture", modelLimits: {
+    maxProbeRuns: enabled && probeId !== undefined ? 1 : 0,
+    enablePocExecution: enabled, enableBidirectionalVerification: false,
+    enableClaimExtraction: false, profileId: job.profileId, modelLimits: {
       maxContextTokens: 4096, maxOutputTokens: 512, safetyMarginFactor: 1,
     },
   }
   const reviewedFixture = {
     fixtureId, claimId: review.claimId, snapshotId, testFile: job.testFile,
     suite: job.approvedFixture.contract, test: job.approvedFixture.test,
+    ...(probeId === undefined ? {} : { probeId }),
   }
-  const finding = { findingId: review.claimId, reportMarkdown: "Synthetic regression for the reviewed Target.value assertion." }
   await store.admit({
     runId, findingId: finding.findingId, reportMarkdown: finding.reportMarkdown, snapshotId,
     config: { ...config }, idempotencyKey: runId, requestDigest: digestOf({ finding, snapshotId, config }),
@@ -47,12 +50,15 @@ export const runJudgeFixture = async (fixtureId: string, enabled: boolean, signa
   if (claimed.kind !== "claimed") throw new Error("Could not claim the reviewed fixture run")
   const cancel = new AbortController()
   const cancellationSignal = AbortSignal.any([signal, cancel.signal])
+  const withCancellation = (runSignal?: AbortSignal) =>
+    runSignal ? AbortSignal.any([runSignal, cancellationSignal]) : cancellationSignal
+  const runProbe = verification.runReviewedStateProbe
   const runner = new JudgeRunner({
     store, snapshot, clock, ids, reviewedFixture,
     verification: {
       ...verification,
-      runSingleShot: (input, runSignal) =>
-        verification.runSingleShot(input, runSignal ? AbortSignal.any([runSignal, cancellationSignal]) : cancellationSignal),
+      runSingleShot: (input, runSignal) => verification.runSingleShot(input, withCancellation(runSignal)),
+      ...(runProbe ? { runReviewedStateProbe: (input, runSignal) => runProbe(input, withCancellation(runSignal)) } : {}),
     },
     contextEngine: new PassThroughContextEngine(), gateway: new ScriptedModelGateway([]),
     tools: new ToolRegistry({ snapshot, snapshotId }), security: new ProductionSecurityFilter(),

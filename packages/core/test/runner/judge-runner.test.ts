@@ -682,18 +682,20 @@ describe("JudgeRunner: reviewed fixture evidence", () => {
     expect(worker.gateway.calls).toHaveLength(0)
   })
 
-  test("takeover does not rerun a fixture after the verification stage was persisted", async () => {
+  test.each([undefined, "recorded-value"])("takeover does not rerun a fixture after verification began, probe %s", async (probeId) => {
     const world = createWorld({ leaseMs: 1_000 })
     let executions = 0
+    const execute = async () => {
+      executions++
+      return { outcome: "unavailable" as const, exitCode: -1, trace: "", durationMs: 1 }
+    }
     const worker = () => world.worker({
-      reviewedFixture: fixture,
+      reviewedFixture: { ...fixture, probeId },
       wrapVerification: (scripted) => ({
         executionProfile: profile,
         runStateProbe: scripted.runStateProbe.bind(scripted),
-        async runSingleShot() {
-          executions++
-          return { outcome: "unavailable", exitCode: -1, trace: "", durationMs: 1 }
-        },
+        runSingleShot: execute,
+        runReviewedStateProbe: execute,
       }),
     })
     world.store.failWhen((event) => event.type === "run.completed", { sticky: true })
@@ -705,6 +707,54 @@ describe("JudgeRunner: reviewed fixture evidence", () => {
     })
     expect(executions).toBe(1)
     expect(await world.events("stage.finished")).toHaveLength(1)
+  })
+
+  test("the reviewed state probe respects a zero budget", async () => {
+    const world = createWorld()
+    let executions = 0
+    const worker = world.worker({
+      reviewedFixture: { ...fixture, probeId: "recorded-value" },
+      wrapVerification: (scripted) => ({
+        executionProfile: profile,
+        runStateProbe: scripted.runStateProbe.bind(scripted),
+        runSingleShot: scripted.runSingleShot.bind(scripted),
+        async runReviewedStateProbe() {
+          executions++
+          return { outcome: "unavailable", exitCode: -1, trace: "", durationMs: 0 }
+        },
+      }),
+    })
+    expect(await worker.start("worker-a", runInput({ maxProbeRuns: 0 }))).toMatchObject({
+      kind: "committed", state: "completed", verdict: { validity: "unverified", reasonCode: "EXECUTION_FAILED" },
+    })
+    expect(executions).toBe(0)
+    expect(worker.verification.singleShotCalls).toHaveLength(0)
+    expect(await world.events("stage.finished")).toHaveLength(0)
+  })
+
+  test("withholds a passing result that carries a measurement for another probe", async () => {
+    const world = createWorld()
+    const worker = world.worker({
+      reviewedFixture: { ...fixture, probeId: "recorded-value" },
+      wrapVerification: (scripted) => ({
+        executionProfile: profile,
+        runStateProbe: scripted.runStateProbe.bind(scripted),
+        runSingleShot: scripted.runSingleShot.bind(scripted),
+        async runReviewedStateProbe(input) {
+          expect(input).toMatchObject({ probeId: "recorded-value", claimId: fixture.claimId, snapshotId: fixture.snapshotId })
+          return {
+            outcome: "passed", exitCode: 0, trace: "", durationMs: 1,
+            evidence: { ...evidence, stateMeasurement: { probeId: "wrong-measurement", valueType: "uint256", before: "0", after: "7" } },
+            telemetry: { outcome: "passed", permissionDecision: "allowed", outputBytes: 0, preparationMs: 0, cleanupMs: 0, processMs: 1, totalMs: 1 },
+          }
+        },
+      }),
+    })
+    await worker.start()
+    const stage = (await world.events("stage.finished"))[0].payload
+    expect(stage.verification).toMatchObject({ outcome: "setup_failed", evidenceReason: "binding_mismatch" })
+    expect(stage.runtimeEvidence).toBeUndefined()
+    expect(worker.verification.singleShotCalls).toHaveLength(0)
   })
 })
 

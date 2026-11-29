@@ -107,7 +107,7 @@ provides neither aggregate resource quotas nor crash cleanup guarantees for deta
 reviews and pins the test, all staged Solidity sources and dependencies, and both executables in the manifest.
 Source digests cover snapshot lines joined with LF. Run reviewed fixtures in a scorer-free environment with no
 accessible research labels or scorer credentials. The flag alone cannot admit a new PoC. Server and ordinary CLI
-Judge use unavailable verification, and real state probes remain unavailable.
+Judge use unavailable verification, including the legacy state-probe route.
 
 The fixture manifest binds the claim ID, snapshot, test digest, selected test, assertion, policy version and setup
 file inventory. The reviewed fixture policy checks that imports resolve within the pinned inventory and that the
@@ -178,12 +178,22 @@ The verification event carries versioned runtime evidence only when the result m
 claim, snapshot, profile, suite and test. The final fixture verdict stays `unverified` because the runtime result
 is a synthetic assertion outcome. New source-only Judge verdicts carry a static basis in their completion event.
 
+The same fixture also defines one reviewed state measurement. Inside the isolated worker, run
+`judge-fixture --fixture reviewed-value --probe recorded-value --poc` to measure the fixture's stored value
+before and after it records the return value from `Target.value`. The selected run has a one-probe budget.
+Its trace records the probe ID, fixture, claim, snapshot, execution profile and two unsigned decimal values.
+Run the same command without `--poc` to record the disabled arm and a zero-probe budget. The catalog fixes the
+test bytes and observation names and CLI arguments select their reviewed ID.
+
+The [acceptance record](../../docs/judge-fixture-acceptance.md) includes the native measurement, execution-disabled
+arm, scripted source control and their canonical trajectories.
+
 ### Replacement evidence
 
 On macOS 26.2 ARM64 with Bun 1.4.3, Forge 1.5.1 and solc 0.8.30, native pass, assertion failure and zero-test
 fixtures produced the expected outcomes. Unreviewed inputs and missing toolchains were rejected before spawn.
-Linux and Windows are unverified for this fixture. The demo uses scripted execution evidence and requires no
-native toolchain.
+The separate Linux ARM64 acceptance profile is documented above. The offline demo uses scripted execution evidence
+and requires no native toolchain.
 
 The following numbers are from one benchmark process. First invocation means the first fixture in that process,
 without flushing the OS cache. Subsequent invocations use the same artifacts and fresh staging. Warm p95 uses

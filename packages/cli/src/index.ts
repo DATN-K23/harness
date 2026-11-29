@@ -47,7 +47,7 @@ Usage:
   bun run cli:view -- --id <runId> [--json]
   bun run cli:serve [status|stop]
   bun run cli:judge -- --snapshot <id> --finding <path> [--server <loopback-url>]
-  bun run packages/cli/src/index.ts judge-fixture --fixture reviewed-value [--poc]
+  bun run packages/cli/src/index.ts judge-fixture --fixture reviewed-value [--poc] [--probe recorded-value]
 
 Commands:
   repo add       Ingest a repository into an immutable source snapshot
@@ -81,6 +81,7 @@ Options:
   --no-live                   Judge: do not print each step (model calls, tools, reads, answers) while the run goes
   --server <url>              Judge: connect to an explicitly selected loopback server
   --poc                       Judge-fixture: opt in to the pinned isolated worker
+  --probe <id>                Judge-fixture: select a reviewed state measurement by ID
   --foreground                Serve: run an explicit foreground listener with configured credentials
   --obs-masking               run --finding and serve: hide tool results older than the newest 10,000 tokens behind one-line
                               notes (recorded)
@@ -97,6 +98,7 @@ export interface CliParsedArgs {
   finding?: string
   fixture?: string
   poc?: boolean
+  probe?: string
   server?: string
   managed?: boolean
   foreground?: boolean
@@ -141,13 +143,14 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
   if (args.includes("--max-cost-usd")) throw new Error("Unknown option '--max-cost-usd'. See --help.")
   if (args[0] === "judge-fixture") {
     const { values } = parseArgs({ args: args.slice(1), options: {
-      fixture: { type: "string" }, poc: { type: "boolean" }, help: { type: "boolean", short: "h" },
+      fixture: { type: "string" }, poc: { type: "boolean" }, probe: { type: "string" },
+      help: { type: "boolean", short: "h" },
     } })
-    return { command: "judge-fixture", fixture: values.fixture, poc: values.poc, help: values.help,
+    return { command: "judge-fixture", fixture: values.fixture, poc: values.poc, probe: values.probe, help: values.help,
       positionals: [], includeRoots: [] }
   }
-  if (args.some((arg) => arg === "--poc" || arg.startsWith("--poc=")))
-    throw new Error("--poc is only available with judge-fixture")
+  if (args.some((arg) => /^--(?:poc|probe)(?:=|$)/.test(arg)))
+    throw new Error("--poc and --probe are only available with judge-fixture")
   if (args[0] === "judge") {
     const { values } = parseArgs({ args: args.slice(1), options: {
       snapshot: { type: "string" }, finding: { type: "string" }, server: { type: "string" },
@@ -249,7 +252,7 @@ export async function runCli(
     process.once("SIGTERM", cancel)
     try {
       if (!parsed.fixture) throw new Error("judge-fixture requires --fixture")
-      const result = await runJudgeFixture(parsed.fixture, parsed.poc === true, controller.signal)
+      const result = await runJudgeFixture(parsed.fixture, parsed.poc === true, controller.signal, parsed.probe)
       stdout(JSON.stringify(result.report))
       return result.code
     } catch (error) {

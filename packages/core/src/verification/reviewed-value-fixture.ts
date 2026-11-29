@@ -28,3 +28,25 @@ export const reviewedCases = [
   { id: "reviewed-value-mismatch", expected: 9, code: testFile(9),
     digest: "sha256:e1c8a2aa1b859d2a4b661df683213aa527ee4487ff7c1438994c304f4e67fcfc" },
 ] as const
+
+export const reviewedValueProbe = {
+  definition: { id: "recorded-value", beforeLog: "reviewed-value-before", afterLog: "reviewed-value-after" },
+  suite: "ReviewedState", test: "testRecordValue",
+  assertion: 'require(recordValue() == 7, "fixture state measurement mismatch");',
+  code: `pragma solidity ^0.8.30;
+import "../lib/ValueSetup.sol";
+contract ReviewedState {
+  event log_named_uint(string key, uint256 val);
+  uint256 private recordedValue;
+  function recordValue() internal returns (uint256) {
+    emit log_named_uint("reviewed-value-before", recordedValue);
+    recordedValue = ValueSetup.readValue();
+    emit log_named_uint("reviewed-value-after", recordedValue);
+    return recordedValue;
+  }
+  function testRecordValue() public {
+    require(recordValue() == 7, "fixture state measurement mismatch");
+  }
+}`,
+  digest: "sha256:15561e93d1a3a297e0da35553069b206586850105e2650550b1d19030a22c633",
+} as const

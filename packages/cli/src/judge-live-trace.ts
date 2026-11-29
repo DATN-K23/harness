@@ -32,8 +32,12 @@ export const createJudgeLiveTrace = () => {
         const line = `[stage] ${payload.stage} ${payload.outcome}${payload.reasonCode ? ` (${payload.reasonCode})` : ""}`
         const { data: stage } = EventPayloadSchemas["stage.finished"].safeParse(payload)
         const evidence = stage?.runtimeEvidence
-        if (payload.stage === "verification" && evidence)
-          return [line, `   runtime assertion ${evidence.outcome} · ${evidence.fixtureId} · ${evidence.suite}.${evidence.test} · ${evidence.claimId}`]
+        if (payload.stage === "verification" && evidence) {
+          const lines = [line, `   runtime assertion ${evidence.outcome} · ${evidence.fixtureId} · ${evidence.suite}.${evidence.test} · ${evidence.claimId}`]
+          const state = evidence.stateMeasurement
+          if (state) lines.push(`   state ${state.probeId} (${state.valueType}): ${state.before} → ${state.after}`)
+          return lines
+        }
         const verification = stage?.verification
         if (payload.stage === "verification" && verification && verification.outcome !== "passed") {
           const reason = verification.evidenceReason ?? verification.policyRuleId

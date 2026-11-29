@@ -1,9 +1,10 @@
 import { z } from "zod"
 import { ContextItemSchema, PrepareTelemetrySchema, TransformationSchema } from "./context"
 import { ModelAttemptErrorClassifications, ModelPricingStatuses, ModelUsageSchema, ProviderErrorCategorySchema, ReasoningEfforts, TokenUsageSchema, FinishReasons } from "./model-gateway"
-import { RunConfigSnapshotSchema, Sha256DigestSchema, VerificationTelemetrySchema } from "./run-config"
+import { RunConfigSnapshotSchema, RuntimeEvidenceSchema, Sha256DigestSchema, VerificationTelemetrySchema } from "./run-config"
 import { BudgetTerminalReasonSchema, TerminalReasonSchema } from "./stop-conditions"
 import { VerdictReasonCodes, JudgeVerdictSchema } from "./verdict"
+import { ReportPocArtifactSchema } from "./ports"
 
 export const RunStates = [
   "accepted",
@@ -204,6 +205,7 @@ export const EventPayloadSchemas = {
   "run.completed": z
     .object({
       verdict: JudgeVerdictSchema.optional(),
+      verdictBasis: z.literal("static").optional(),
       output: z.string().optional(),
       outputTruncated: z.boolean().optional(),
       observedLimits: z.array(BudgetTerminalReasonSchema).optional(),
@@ -237,6 +239,15 @@ export const EventPayloadSchemas = {
     reasonCode: z.string().optional(),
     durationMs: z.number().int().nonnegative(),
     verification: VerificationTelemetrySchema.optional(),
+    pocArtifact: ReportPocArtifactSchema.optional(),
+    runtimeEvidence: RuntimeEvidenceSchema.optional(),
+  }).superRefine((payload, ctx) => {
+    if (payload.runtimeEvidence && (payload.stage !== "verification" ||
+        payload.verification?.outcome !== payload.runtimeEvidence.outcome ||
+        payload.verification?.permissionDecision !== "allowed" || !payload.verification.processMs ||
+        payload.outcome !== (payload.runtimeEvidence.outcome === "passed" ? "ok" : "rejected"))) {
+      ctx.addIssue({ code: "custom", path: ["runtimeEvidence"], message: "Runtime evidence must match the verification stage result" })
+    }
   }),
   "step.started": z.object({ stepIndex: z.number().int().positive(), toolsDisabled: z.boolean() }),
 } satisfies Record<EventType, z.ZodType>
@@ -269,22 +280,45 @@ const forbiddenPayloadKeys: ReadonlySet<string> = new Set([
   "privatekey",
 ])
 
-/**
- * Raw model-supplied subtrees are recorded as data and must always be recordable, so the key scan skips them.
- * Every other, system-authored payload field is scanned.
- */
-const modelSuppliedFields: Partial<Record<EventType, readonly string[]>> = {
-  "tool.requested": ["arguments", "rawArguments", "argumentsError"],
-}
+const isForbiddenKey = (key: string) => forbiddenPayloadKeys.has(key.toLowerCase().replaceAll(/[^a-z]/g, ""))
 
 export const forbiddenKeyPaths = (value: unknown, path: Array<string | number> = []): Array<Array<string | number>> => {
   if (Array.isArray(value)) return value.flatMap((item, index) => forbiddenKeyPaths(item, [...path, index]))
   if (value === null || typeof value !== "object") return []
   return Object.entries(value).flatMap(([key, inner]) =>
-    forbiddenPayloadKeys.has(key.toLowerCase().replaceAll(/[^a-z]/g, ""))
+    isForbiddenKey(key)
       ? [[...path, key]]
       : forbiddenKeyPaths(inner, [...path, key]),
   )
+}
+
+export const forbiddenToolRequestPaths = (
+  payload: { arguments?: unknown; rawArguments?: unknown; argumentsError?: unknown },
+  path: Array<string | number> = [],
+) => {
+  const paths = forbiddenKeyPaths(payload, path)
+  for (const field of ["rawArguments", "argumentsError"] as const) {
+    const text = payload[field]
+    if (typeof text !== "string") continue
+    // The gateway can retain truncated JSON. Match whole string tokens so quoted values stay data.
+    for (const [, quoted, colon] of text.matchAll(/("(?:[^"\\]|\\[\s\S])*")\s*(:)?/g)) {
+      if (!colon) continue
+      try {
+        if (!isForbiddenKey(JSON.parse(quoted!))) continue
+      } catch {
+        // An undecodable key cannot be checked.
+      }
+      paths.push([...path, field])
+      break
+    }
+  }
+  return paths
+}
+
+/** Store adapters also accept events directly, without an EventSink. */
+export const assertToolRequestIsolation = (event: { type: EventType; payload: Record<string, unknown> }) => {
+  if (event.type === "tool.requested" && forbiddenToolRequestPaths(event.payload).length > 0)
+    throw new Error("tool.requested contains prohibited metadata")
 }
 
 export const TrajectoryEventSchema = z
@@ -308,9 +342,8 @@ export const TrajectoryEventSchema = z
           message: issue.message,
         }),
       )
-    const exempt = modelSuppliedFields[event.type] ?? []
-    const scanned = Object.fromEntries(Object.entries(event.payload).filter(([key]) => !exempt.includes(key)))
-    forbiddenKeyPaths(scanned, ["payload"]).forEach((path) =>
+    const scan = event.type === "tool.requested" ? forbiddenToolRequestPaths : forbiddenKeyPaths
+    scan(event.payload, ["payload"]).forEach((path) =>
       ctx.addIssue({
         code: "custom",
         path,

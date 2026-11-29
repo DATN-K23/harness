@@ -51,6 +51,13 @@ The process service SHALL apply a finite deadline within the remaining run budge
 ### Requirement: Reproducible Foundry fixture results
 Verification SHALL stage an invocation-specific projection from an immutable snapshot, use pinned offline toolchain artifacts and generate trusted Foundry configuration with FFI disabled. A pass SHALL require evidence for the intended tests bound to source, PoC and toolchain digests. Results SHALL distinguish assertion failure, denial, unavailable/setup, cancellation, limits and infrastructure failure. Real state probes SHALL return unavailable until a claim-bound implementation exists.
 
+#### Scenario: An internal regression selects a reviewed state measurement
+- **GIVEN** an explicitly enabled isolated fixture with a pinned claim, snapshot, test and measurement ID and a positive probe budget
+- **WHEN** the reviewed test passes and emits exactly the two expected canonical uint256 readings
+- **THEN** verification records the measurement with the same reviewed evidence identity and execution profile
+- **AND** a mismatched ID, missing readings, failed test, unavailable worker or exhausted budget cannot produce a measurement
+- **AND** the model and report cannot supply executable probe code
+
 #### Scenario: Foundry exits zero without sufficient evidence
 - **GIVEN** Foundry exits zero with missing, partial or zero-test evidence
 - **WHEN** verification interprets its result

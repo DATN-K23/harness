@@ -7,6 +7,12 @@ const event = (type: string, payload: Record<string, unknown>) =>
   ({ runId: "run-1", sequence: ++sequence, type, payload, occurredAt: "2026-10-23T00:00:00.000Z", eventId: `e${sequence}`, payloadDigest: "sha256:x" }) as unknown as TrajectoryEvent
 const result = (filePath: string, lineRange: [number, number]) =>
   event("context.item_added", { item: { id: "r", turn: 2, type: "tool_result", isPinned: false, content: "code", toolMeta: { callId: "c", toolName: "read_file", filePath, lineRange } } })
+const verification = { outcome: "passed", permissionDecision: "allowed", outputBytes: 4, preparationMs: 1, processMs: 2, cleanupMs: 1, totalMs: 4 }
+const runtimeEvidence = {
+  version: 1, source: "reviewed_foundry", fixtureId: "reviewed-value", claimId: "value-is-seven",
+  snapshotId: "snapshot-7", profileDigest: `sha256:${"1".repeat(64)}`,
+  suite: "ReviewedTest", test: "testValue", outcome: "passed",
+}
 
 describe("judge live trace", () => {
   test("displays historical sandbox and current verification stage names", () => {
@@ -14,6 +20,31 @@ describe("judge live trace", () => {
     expect(trace(event("stage.finished", { stage: "sandbox", outcome: "ok", durationMs: 4 }))).toEqual(["[stage] sandbox ok"])
     expect(trace(event("stage.finished", { stage: "verification", outcome: "rejected", reasonCode: "EXECUTION_FAILED", durationMs: 4 })))
       .toEqual(["[stage] verification rejected (EXECUTION_FAILED)"])
+  })
+
+  test("shows a static decision separately from a reviewed runtime assertion", () => {
+    const trace = createJudgeLiveTrace()
+    const lines = [
+      event("stage.finished", {
+        stage: "verification", outcome: "ok", durationMs: 10,
+        runtimeEvidence, verification,
+      }),
+      event("run.completed", {
+        verdictBasis: "static",
+        verdict: { validity: "valid", verificationStatus: "PASS", reasonCode: "EXPLOIT_CONFIRMED", summary: "The source reasoning supports the finding." },
+      }),
+    ].flatMap(trace)
+    expect(lines).toContain("   runtime assertion passed · reviewed-value · ReviewedTest.testValue · value-is-seven")
+    expect(lines).toContain("■ verdict [static] valid/PASS/EXPLOIT_CONFIRMED: The source reasoning supports the finding.")
+  })
+
+  test("does not render an assertion from an inconsistent legacy or damaged event", () => {
+    const trace = createJudgeLiveTrace()
+    const lines = trace(event("stage.finished", {
+      stage: "verification", outcome: "rejected", durationMs: 10,
+      runtimeEvidence, verification: { ...verification, outcome: "denied", permissionDecision: "denied" },
+    }))
+    expect(lines).toEqual(["[stage] verification rejected"])
   })
 
   test("shows each step: forced flag, model call, tool call, model words and the direction results", () => {

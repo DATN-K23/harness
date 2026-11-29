@@ -1,5 +1,5 @@
 import { createEvidenceTracker, type EvidenceNovelty } from "@harness/core"
-import type { ContextItem, TrajectoryEvent } from "@harness/protocol"
+import { EventPayloadSchemas, type ContextItem, type TrajectoryEvent } from "@harness/protocol"
 
 /** Longest model text or tool argument shown on one line; the full text stays in the persisted events. */
 const MaxShownChars = 240
@@ -28,8 +28,23 @@ export const createJudgeLiveTrace = () => {
   return (event: TrajectoryEvent): string[] => {
     const payload = event.payload as Record<string, any>
     switch (event.type) {
-      case "stage.finished":
-        return [`[stage] ${payload.stage} ${payload.outcome}${payload.reasonCode ? ` (${payload.reasonCode})` : ""}`]
+      case "stage.finished": {
+        const line = `[stage] ${payload.stage} ${payload.outcome}${payload.reasonCode ? ` (${payload.reasonCode})` : ""}`
+        const { data: stage } = EventPayloadSchemas["stage.finished"].safeParse(payload)
+        const evidence = stage?.runtimeEvidence
+        if (payload.stage === "verification" && evidence) {
+          const lines = [line, `   runtime assertion ${evidence.outcome} · ${evidence.fixtureId} · ${evidence.suite}.${evidence.test} · ${evidence.claimId}`]
+          const state = evidence.stateMeasurement
+          if (state) lines.push(`   state ${state.probeId} (${state.valueType}): ${state.before} → ${state.after}`)
+          return lines
+        }
+        const verification = stage?.verification
+        if (payload.stage === "verification" && verification && verification.outcome !== "passed") {
+          const reason = verification.evidenceReason ?? verification.policyRuleId
+          return [line, `   runtime ${verification.outcome}${reason ? ` (${reason})` : ""}`]
+        }
+        return [line]
+      }
       case "step.started":
         return [`── step ${payload.stepIndex}${payload.toolsDisabled ? " (forced: must answer now)" : ""}`]
       case "provider.attempted": {
@@ -70,7 +85,8 @@ export const createJudgeLiveTrace = () => {
       }
       case "run.completed": {
         const verdict = payload.verdict as { validity: string; verificationStatus: string; reasonCode: string; summary: string } | undefined
-        return [verdict ? `■ verdict ${verdict.validity}/${verdict.verificationStatus}/${verdict.reasonCode}: ${oneLine(verdict.summary)}` : "■ run completed"]
+        const basis = payload.verdictBasis === "static" ? " [static]" : ""
+        return [verdict ? `■ verdict${basis} ${verdict.validity}/${verdict.verificationStatus}/${verdict.reasonCode}: ${oneLine(verdict.summary)}` : "■ run completed"]
       }
       case "run.failed":
         return [`■ run failed (${payload.reason}): ${oneLine(String(payload.message ?? ""))}`]

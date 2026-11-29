@@ -215,6 +215,22 @@ describe("event payloads", () => {
     expect(TrajectoryEventSchema.safeParse(event({ type: "run.started", payload })).success).toBe(true)
   })
 
+  test("runtime evidence belongs to a compatible verification outcome", () => {
+    const runtimeEvidence = {
+      version: 1, source: "reviewed_foundry", fixtureId: "reviewed-value", claimId: "target-returns-expected-value",
+      snapshotId: "snap-1", profileDigest: digest("1"), suite: "ReviewedTest", test: "testValue", outcome: "passed",
+    }
+    const verification = { outcome: "passed", permissionDecision: "allowed", outputBytes: 4, preparationMs: 1, processMs: 2, cleanupMs: 1, totalMs: 4 }
+    const payload = { stage: "verification", outcome: "ok", durationMs: 4, runtimeEvidence, verification }
+    expect(TrajectoryEventSchema.safeParse(event({ type: "stage.finished", payload })).success).toBe(true)
+    expect(failure(event({ type: "stage.finished", payload: { ...payload, stage: "sanitizer" } }))[0].path)
+      .toEqual(["payload", "runtimeEvidence"])
+    expect(failure(event({ type: "stage.finished", payload: { ...payload, verification: { ...verification, outcome: "assertion_failed" } } }))[0].path)
+      .toEqual(["payload", "runtimeEvidence"])
+    expect(failure(event({ type: "stage.finished", payload: { ...payload, verification: { ...verification, permissionDecision: "denied" } } }))[0].path)
+      .toEqual(["payload", "runtimeEvidence"])
+  })
+
   test("run.started records optional provider profile and accepts legacy cost-budget telemetry", () => {
     const payload = {
       ...payloads["run.started"],
@@ -400,13 +416,28 @@ describe("payload content rules", () => {
     expect(TrajectoryEventSchema.safeParse(event({ type: "run.accepted", payload })).success).toBe(true)
   })
 
-  test("tool.requested arguments are model-supplied data and stay recordable with any key names", () => {
-    const args = { label: "a", score: 3, nested: [{ token: "t", groundTruth: "g", api_key: "k" }] }
-    const payload = { ...payloads["tool.requested"], arguments: args }
+  test.each(["Ground-Truth_Label", "adjudication_report", "SCORER_METADATA", "label", "api_key"])(
+    "rejects %s inside nested tool arguments and reports its location",
+    (key) => {
+      const args = { batch: [{ queries: [[{ [key]: "blocked" }]] }] }
+      const payload = { ...payloads["tool.requested"], arguments: args }
+      expect(failure(event({ type: "tool.requested", payload }))[0].path)
+        .toEqual(["payload", "arguments", "batch", 0, "queries", 0, 0, key])
+    },
+  )
+
+  test.each(["rawArguments", "argumentsError"])("rejects serialized prohibited keys in %s", (field) => {
+    const payload = { ...payloads["tool.requested"], [field]: String.raw`[{"nested":{"sc\u006fre":` }
+    expect(failure(event({ type: "tool.requested", payload }))[0].path).toEqual(["payload", field])
+  })
+
+  test("accepts ordinary tool arguments with a forbidden word used as a value", () => {
+    const args = { batch: [{ pattern: "score", path: "src/labels.sol" }] }
+    const payload = { ...payloads["tool.requested"], arguments: args, rawArguments: JSON.stringify(args) }
     expect(TrajectoryEventSchema.safeParse(event({ type: "tool.requested", payload })).success).toBe(true)
   })
 
-  test("the model-supplied exemption covers only tool.requested arguments, not its system fields", () => {
+  test("rejects forbidden top-level tool.requested fields", () => {
     const payload = { ...payloads["tool.requested"], label: "x" }
     expect(failure(event({ type: "tool.requested", payload }))[0].path).toEqual(["payload", "label"])
   })

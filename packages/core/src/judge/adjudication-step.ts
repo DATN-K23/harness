@@ -71,8 +71,8 @@ const isVariableList = (value: unknown): value is string[] =>
   value.every((entry) => typeof entry === "string" && entry.trim() !== "")
 
 /**
- * The Tier 2 probe tool, or `undefined` in Tier 1 or when the run allows no probe runs. Each execution injects
- * probes through the sanitizer port and re-runs the PoC through the verification port; it is not a model attempt. The
+ * The scripted Tier 2 tool used by demos. Reviewed native measurements are produced by the internal fixture stage.
+ * Each scripted execution injects probes through the scripted sanitizer and uses the scripted verifier. The
  * limit is checked and reserved before the first await, so concurrent calls from one response cannot exceed it.
  */
 export const stateProbeFor = (options: StateProbeOptions): StateProbe | undefined => {

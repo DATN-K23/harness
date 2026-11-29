@@ -3,6 +3,7 @@ import {
   BudgetLimitsSchema,
   BudgetTerminalReasons,
   DefaultRetryConfig,
+  forbiddenToolRequestPaths,
   StopReasonToTerminalReason,
   type BudgetLimits,
   type BudgetTerminalReason,
@@ -136,6 +137,18 @@ const sanitizeModelValue = (value: unknown, secrets: readonly string[]): unknown
     )
   }
   return value
+}
+
+const sanitizeToolCall = (call: ModelToolCall, secrets: readonly string[]): ModelToolCall => {
+  // The attempt row is written before EventSink checks tool.requested.
+  if (forbiddenToolRequestPaths(call).length > 0)
+    return { id: call.id, name: call.name, arguments: {}, argumentsError: "Tool arguments contain prohibited metadata" }
+  return {
+    ...call,
+    arguments: sanitizeModelValue(call.arguments, secrets) as Record<string, unknown>,
+    ...(call.argumentsError !== undefined ? { argumentsError: sanitizeSystemText(call.argumentsError, secrets) } : {}),
+    ...(call.rawArguments !== undefined ? { rawArguments: sanitizeSystemText(call.rawArguments, secrets) } : {}),
+  }
 }
 
 export class MultiTurnRunner {
@@ -863,19 +876,8 @@ export class MultiTurnRunner {
       const response: ModelAttemptResponse = {
         ...rawResponse,
         ...(rawResponse.content !== undefined ? { content: sanitizeSystemText(rawResponse.content, secrets) } : {}),
-        ...(rawResponse.finishReason !== "length" && rawResponse.toolCalls !== undefined
-          ? {
-              toolCalls: rawResponse.toolCalls.map((call) => ({
-                ...call,
-                arguments: sanitizeModelValue(call.arguments, secrets) as Record<string, unknown>,
-                ...(call.argumentsError !== undefined
-                  ? { argumentsError: sanitizeSystemText(call.argumentsError, secrets) }
-                  : {}),
-                ...(call.rawArguments !== undefined
-                  ? { rawArguments: sanitizeSystemText(call.rawArguments, secrets) }
-                  : {}),
-              })),
-            }
+        ...(rawResponse.toolCalls !== undefined
+          ? { toolCalls: rawResponse.toolCalls.map((call) => sanitizeToolCall(call, secrets)) }
           : {}),
         ...(rawResponse.error !== undefined
           ? { error: { ...rawResponse.error, message: sanitizeSystemText(rawResponse.error.message, secrets) } }

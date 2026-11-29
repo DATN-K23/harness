@@ -123,6 +123,35 @@ export const LocalExecutionProfileSchema = z.discriminatedUnion("backend", [
 ])
 export type LocalExecutionProfile = z.infer<typeof LocalExecutionProfileSchema>
 
+const RuntimeIdentitySchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/)
+const Uint256StringSchema = z.string().refine(
+  (value) => /^(?:0|[1-9][0-9]{0,77})$/.test(value) && BigInt(value) < 2n ** 256n,
+  "expected a canonical uint256 decimal string",
+)
+export const StateMeasurementSchema = z.strictObject({
+  probeId: RuntimeIdentitySchema,
+  valueType: z.literal("uint256"),
+  before: Uint256StringSchema,
+  after: Uint256StringSchema,
+})
+export type StateMeasurement = z.infer<typeof StateMeasurementSchema>
+
+export const RuntimeEvidenceSchema = z.strictObject({
+  version: z.literal(1),
+  source: z.literal("reviewed_foundry"),
+  fixtureId: RuntimeIdentitySchema,
+  claimId: RuntimeIdentitySchema,
+  snapshotId: RuntimeIdentitySchema,
+  profileDigest: Sha256DigestSchema,
+  suite: RuntimeIdentitySchema,
+  test: RuntimeIdentitySchema,
+  outcome: z.enum(["passed", "assertion_failed"]),
+  stateMeasurement: StateMeasurementSchema.optional(),
+}).refine((evidence) => !evidence.stateMeasurement || evidence.outcome === "passed", {
+  path: ["stateMeasurement"], message: "a measurement requires a passing reviewed test",
+})
+export type RuntimeEvidence = z.infer<typeof RuntimeEvidenceSchema>
+
 export const VerificationTelemetrySchema = z.object({
   outcome: z.enum(["unavailable", "denied", "cancelled", "output_limit", "passed", "assertion_failed", "infrastructure_failed", "setup_failed", "timed_out"]),
   permissionDecision: z.enum(["allowed", "denied", "unavailable", "not_evaluated"]),
@@ -130,6 +159,12 @@ export const VerificationTelemetrySchema = z.object({
   preparationMs: z.number().nonnegative(), processMs: z.number().nonnegative(),
   cleanupMs: z.number().nonnegative(), totalMs: z.number().nonnegative(),
   maxRssBytes: z.number().int().nonnegative().optional(),
+  policyRuleId: z.string().regex(/^[a-z_]+$/).optional(),
+  policyLine: z.number().int().positive().optional(),
+  evidenceReason: z.enum([
+    "malformed_output", "wrong_suite", "missing_test", "status_mismatch", "failure_reason_mismatch", "binding_mismatch",
+    "invalid_state_measurement",
+  ]).optional(),
 })
 export type VerificationTelemetry = z.infer<typeof VerificationTelemetrySchema>
 
@@ -143,6 +178,11 @@ export const RunConfigSnapshotSchema = z
     maxProbeRuns: z.number().int().nonnegative(),
     enablePocExecution: z.boolean().default(false),
     localExecution: LocalExecutionProfileSchema.optional(),
+    reviewedFixture: z.strictObject({
+      fixtureId: RuntimeIdentitySchema, claimId: RuntimeIdentitySchema, snapshotId: RuntimeIdentitySchema,
+      inputDigest: Sha256DigestSchema,
+      probeId: RuntimeIdentitySchema.optional(),
+    }).optional(),
     /** Forward/backward verification of a deconstructed claim; legacy snapshots predate the flag and ran it always. */
     enableBidirectionalVerification: z.boolean().default(true),
     /** Verdicts and direction results submitted through schema-typed tools instead of JSON text. */
@@ -183,6 +223,9 @@ export const RunConfigSnapshotSchema = z
         (snapshot.enablePocExecution !== (snapshot.localExecution.backend !== "disabled") ||
           snapshot.runtime?.sandboxMode !== undefined || snapshot.runtime?.foundryImage !== undefined))
       ctx.addIssue({ code: "custom", path: ["localExecution"], message: "execution profile disagrees with run configuration" })
+    if (snapshot.reviewedFixture && snapshot.enablePocExecution &&
+        (snapshot.localExecution?.backend !== "host" || snapshot.localExecution.testDigest !== snapshot.reviewedFixture.inputDigest))
+      ctx.addIssue({ code: "custom", path: ["reviewedFixture"], message: "reviewed fixture input must match its host execution profile" })
     ContextFlagNames.filter((name) => snapshot.flags[name] !== snapshot.contextPolicy.flags[name]).forEach((name) =>
       ctx.addIssue({
         code: "custom",

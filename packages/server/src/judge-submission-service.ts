@@ -1,4 +1,4 @@
-import { digestOf, type IdGenerator } from "@harness/core"
+import { digestOf, sanitizeJudgeReport, type IdGenerator } from "@harness/core"
 import type { RunStorePort, SourceSnapshotPort } from "@harness/protocol"
 import type { JudgeSubmissionService } from "./judge-api"
 
@@ -7,10 +7,13 @@ export interface JudgeSubmissionServiceDeps {
   snapshots: SourceSnapshotPort
   ids: IdGenerator
   config: Record<string, unknown>
+  secrets?: readonly string[]
 }
 
 export const createJudgeSubmissionService = (deps: JudgeSubmissionServiceDeps): JudgeSubmissionService => ({
   async submit(input) {
+    const reportMarkdown = sanitizeJudgeReport(input.finding.reportMarkdown, deps.secrets)
+    if (reportMarkdown === undefined) return { kind: "invalid_report" }
     const files = await deps.snapshots.listFiles({ snapshotId: input.snapshotId })
     if (files.length === 0) return { kind: "not_found", resource: "snapshot" }
 
@@ -18,7 +21,7 @@ export const createJudgeSubmissionService = (deps: JudgeSubmissionServiceDeps): 
     const result = await deps.store.admit({
       runId: deps.ids.next("run_"),
       findingId: input.finding.findingId,
-      reportMarkdown: input.finding.reportMarkdown,
+      reportMarkdown,
       snapshotId: input.snapshotId,
       config: deps.config,
       idempotencyKey: input.idempotencyKey,

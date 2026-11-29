@@ -65,9 +65,8 @@ and verification ports live in their core capability subpaths.
 `SourceSnapshotPort` (evidence lines for the verdict), `CancellationPort`, and the clock, random and sleep ports are also
 injected; `@harness/core/testing` has fakes for all of them.
 
-Event payloads are scanned for credential, label and scorer-metadata keys, with one deliberate exception:
-`tool.requested.arguments` is stored exactly as the model sent it and is exempt from the key scan, so a recorded call
-can always be replayed and audited.
+Rule R2 rejects credential, label and scorer-metadata keys throughout event payloads, including nested tool arguments.
+Raw tool argument text and argument diagnostics are checked for quoted JSON keys even when the JSON is truncated.
 
 ## Running the contract tests against a real adapter
 
@@ -108,7 +107,16 @@ provides neither aggregate resource quotas nor crash cleanup guarantees for deta
 reviews and pins the test, all staged Solidity sources and dependencies, and both executables in the manifest.
 Source digests cover snapshot lines joined with LF. Run reviewed fixtures in a scorer-free environment with no
 accessible research labels or scorer credentials. The flag alone cannot admit a new PoC. Server and ordinary CLI
-Judge use unavailable verification, and real state probes remain unavailable.
+Judge use unavailable verification, including the legacy state-probe route.
+
+The fixture manifest binds the claim ID, snapshot, test digest, selected test, assertion, policy version and setup
+file inventory. The reviewed fixture policy checks that imports resolve within the pinned inventory and that the
+selected test contains the reviewed assertion as its sole statement. Forge checks Solidity syntax during compilation.
+Review the manifest again whenever a fixture byte, claim, setup dependency or toolchain artifact changes.
+
+Report ingestion records the position and digest of a unique test-shaped excerpt. Its digest includes internal line
+endings and whitespace and excludes the line terminator before the closing fence. An ambiguous excerpt stays
+unselected. Report excerpts provide narrative evidence and cannot authorize a native process.
 
 The driver checks runtime and toolchain availability on the host. This does not establish full Harness support
 for that platform. Prepare the official Forge and solc releases offline and verify their release checksums before
@@ -129,12 +137,63 @@ change requires a new profile. The verifier records safe permission decisions, o
 observed peak RSS when available. Raw compiler output stays private to the verification operation. Historical
 sandbox stages and configuration remain readable with their original payloads and digests.
 
+### Isolated acceptance for the synthetic value fixture
+
+Use the optional test launcher with matching Linux Forge and solc binaries. It verifies both SHA-256 digests before
+building, and the local verifier checks the copies again before spawn. The build copies workspace manifests, Core
+and Protocol source, and the selected test files into a temporary context. The container uses a read-only root,
+64 MiB of writable tmpfs, no network, no host bind mounts, a non-root user and limits for CPU, memory and PIDs.
+Preflight checks the effective profile before Forge runs. The launcher removes its container, image tag and
+temporary context after settlement, interruption or its 120-second execution deadline.
+
+```sh
+HARNESS_TEST_FORGE=/absolute/path/to/linux-forge \
+HARNESS_TEST_FORGE_SHA256=sha256:REPLACE_WITH_VERIFIED_FORGE_DIGEST \
+HARNESS_TEST_SOLC=/absolute/path/to/linux-solc \
+HARNESS_TEST_SOLC_SHA256=sha256:REPLACE_WITH_VERIFIED_SOLC_DIGEST \
+HARNESS_TEST_SOLC_VERSION=0.8.31 \
+bun run packages/core/test/verification/run-isolated-fixture.ts
+```
+
+The acceptance profile for Linux ARM64 uses Bun 1.3.14, Forge 1.5.1 and solc 0.8.31. Fixture bytes and their reviewed
+digests are recorded in [reviewed-value-fixture.ts](src/verification/reviewed-value-fixture.ts). The test launcher
+also checks both arms of the internal fixture CLI in the isolated worker.
+
+### Internal fixture CLI
+
+From the repository root, the off arm records the reviewed case and the disabled execution profile as JSON.
+
+```sh
+bun run packages/cli/src/index.ts judge-fixture --fixture reviewed-value
+```
+
+Inside the isolated Linux ARM64 worker with the pinned binaries in `/usr/local/lib/harness-fixture`, opt in with
+`judge-fixture --fixture reviewed-value --poc`. A missing profile or toolchain returns an unavailable outcome
+and a nonzero exit code. The built-in catalog owns the test bytes, snapshot and executable hashes. The command
+exports an in-memory trajectory as JSON and uses zero provider attempts. It is available before local application
+environment files are loaded.
+
+The `run.started` event records the fixture input digest and, when enabled, the host execution profile.
+The verification event carries versioned runtime evidence only when the result matches the reviewed fixture,
+claim, snapshot, profile, suite and test. The final fixture verdict stays `unverified` because the runtime result
+is a synthetic assertion outcome. New source-only Judge verdicts carry a static basis in their completion event.
+
+The same fixture also defines one reviewed state measurement. Inside the isolated worker, run
+`judge-fixture --fixture reviewed-value --probe recorded-value --poc` to measure the fixture's stored value
+before and after it records the return value from `Target.value`. The selected run has a one-probe budget.
+Its trace records the probe ID, fixture, claim, snapshot, execution profile and two unsigned decimal values.
+Run the same command without `--poc` to record the disabled arm and a zero-probe budget. The catalog fixes the
+test bytes and observation names and CLI arguments select their reviewed ID.
+
+The [acceptance record](../../docs/judge-fixture-acceptance.md) includes the native measurement, execution-disabled
+arm, scripted source control and their canonical trajectories.
+
 ### Replacement evidence
 
 On macOS 26.2 ARM64 with Bun 1.4.3, Forge 1.5.1 and solc 0.8.30, native pass, assertion failure and zero-test
 fixtures produced the expected outcomes. Unreviewed inputs and missing toolchains were rejected before spawn.
-Linux and Windows are unverified for this fixture. The demo uses scripted execution evidence and requires no
-native toolchain.
+The separate Linux ARM64 acceptance profile is documented above. The offline demo uses scripted execution evidence
+and requires no native toolchain.
 
 The following numbers are from one benchmark process. First invocation means the first fixture in that process,
 without flushing the OS cache. Subsequent invocations use the same artifacts and fresh staging. Warm p95 uses

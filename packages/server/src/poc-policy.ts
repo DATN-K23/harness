@@ -16,11 +16,15 @@ export class ConservativePocPolicy implements SanitizerPort {
       ...(!/\bcontract\s+\w+\b/.test(code) || !/\bfunction\s+test\w*\s*\(/.test(code) || !/\bassert(?:Eq|True|False|Gt|Lt)?\s*\(/.test(code)
         ? [{ ruleId: "unbound_assertion", message: "A contract, test function, and explicit assertion are required" }]
         : []),
-      ...(!this.options.compilerAvailable ? [{ ruleId: "compiler_unavailable", message: "Pinned offline Solidity compiler is unavailable" }] : []),
-      { ruleId: "policy_unverified", message: "No audited parser and claim-to-test binding is available" },
     ]
-    if (findings.length) return { kind: "cheat_detected", findings }
-    return { kind: "ok", stitchedTestFile: code, hasSubmitterAssertions: true, antiCheatReport: { rulesChecked: ["conservative-text-policy"], findings: [] } }
+    // Text matches can deny execution but cannot establish a non-faithful override.
+    if (findings.length) return { kind: "unsupported", findings }
+    return {
+      kind: "unavailable",
+      findings: [this.options.compilerAvailable
+        ? { ruleId: "policy_unverified", message: "No audited parser and claim-to-test binding is available" }
+        : { ruleId: "compiler_unavailable", message: "Pinned offline Solidity compiler is unavailable" }],
+    }
   }
 
   async injectStateProbes(_stitchedTestFile: string, _stateVariables: string[], signal?: AbortSignal): Promise<{ probedTestFile: string }> {

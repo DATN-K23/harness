@@ -1,6 +1,7 @@
 export { canonicalJson, digestOf, sha256Hex, textDigest } from "./util/digest"
 export { truncateText } from "./util/truncate"
 export { sanitizeSourceContent, sanitizeSystemText } from "./util/sanitize"
+export { sanitizeJudgeReport } from "./ingestion/judge-report"
 export { ProductionSecurityFilter, DefaultSecretPatterns, Redacted, globalSecretPatterns } from "./security-filter"
 export { SnapshotIngestion } from "./ingestion/snapshot-ingestion"
 export { claimMarkdown } from "./ingestion/json-finding"

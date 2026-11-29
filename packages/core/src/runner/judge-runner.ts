@@ -30,6 +30,7 @@ import {
   type TrajectoryEvent,
 } from "@harness/protocol"
 import { verificationPromptDigest } from "../judge/bidirectional-verifier"
+import { sanitizeJudgeReport } from "../ingestion/judge-report"
 import { claimExtractionPrompt } from "../judge/claim-extraction"
 import { DefaultEvidenceSaturationReads, DefaultVerificationStepBudget } from "../judge/step-budget"
 import { structuredOutputPrompt } from "../judge/structured-output"
@@ -116,6 +117,7 @@ export interface JudgeRunInput {
 
 export interface JudgeRunnerDeps {
   store: RunStorePort
+  secrets?: readonly string[]
   contextEngine: ContextEnginePort
   gateway: ModelGatewayPort
   tools: ToolRegistryPort
@@ -124,6 +126,10 @@ export interface JudgeRunnerDeps {
   ingestion: IngestionPort
   sanitizer: SanitizerPort
   verification: VerificationPort
+  /** Bundled internal fixture composition. Normal Judge admission never sets this. */
+  reviewedFixture?: {
+    fixtureId: string; claimId: string; snapshotId: string; suite: string; test: string; testFile: string; probeId?: string
+  }
   cancellation: CancellationPort
   clock: ClockPort
   random: RandomPort
@@ -205,6 +211,8 @@ const addUsage = (left: ModelUsage, right: ModelUsage): ModelUsage => ({
 /** One run of one worker: the loop state lives here, so the never-throw wrapper can report what was spent. */
 class RunExecution {
   private readonly runId: string
+  private readonly input: JudgeRunInput
+  private readonly invalidReport: boolean
   private readonly systemPrompt: string
   private readonly retryPolicy: RetryPolicy
   private writer: RunWriter | undefined
@@ -224,9 +232,12 @@ class RunExecution {
   constructor(
     private readonly deps: JudgeRunnerDeps,
     private readonly claim: RunClaim,
-    private readonly input: JudgeRunInput,
+    input: JudgeRunInput,
   ) {
     this.runId = claim.runId
+    const reportMarkdown = sanitizeJudgeReport(input.finding.reportMarkdown, deps.secrets)
+    this.invalidReport = reportMarkdown === undefined
+    this.input = { ...input, finding: { ...input.finding, reportMarkdown: reportMarkdown ?? "" } }
     this.systemPrompt = deps.systemPrompt ?? loadPrompt("judge-system.v2").text
     this.retryPolicy = createRetryPolicy({
       gateway: deps.gateway,
@@ -309,7 +320,10 @@ class RunExecution {
     if (this.write.state === "accepted") await this.write.transition("queued")
     await this.write.transition("running")
     const built = await this.snapshot()
-    await this.write.persist("run.started", { snapshot: built.snapshot, snapshotDigest: built.digest })
+    await this.write.persist("run.started", {
+      snapshot: built.snapshot, snapshotDigest: built.digest,
+      ...(this.deps.reviewedFixture ? { profileId: this.input.config.profileId } : {}),
+    })
     this.begin(this.deps.clock.nowMs())
     return this.write.commit(await this.fromStages())
   }
@@ -321,11 +335,22 @@ class RunExecution {
       return this.write.commit({ state: "failed", reason: hydration.reason, message: hydration.message })
     const { history } = hydration
     if (history.terminalPending !== undefined) return this.write.finishPending(history.terminalPending)
+    if (history.items.length > 0 && (this.invalidReport || history.items.some((item) => {
+      if (item.type !== "candidate_finding" && item.type !== "submitter_poc") return false
+      return sanitizeJudgeReport(item.content, this.deps.secrets) !== item.content
+    }))) {
+      return this.write.commit({
+        state: "failed", reason: "persistence_failure", message: "persisted candidate context does not pass report sanitization",
+      })
+    }
 
     const built = await this.snapshot()
     const started = events.find((event) => event.type === "run.started")
     if (started === undefined)
-      await this.write.persist("run.started", { snapshot: built.snapshot, snapshotDigest: built.digest })
+      await this.write.persist("run.started", {
+        snapshot: built.snapshot, snapshotDigest: built.digest,
+        ...(this.deps.reviewedFixture ? { profileId: this.input.config.profileId } : {}),
+      })
     if (started !== undefined && started.payload.snapshotDigest !== built.digest)
       return this.write.commit({
         state: "failed",
@@ -335,6 +360,12 @@ class RunExecution {
     this.begin(started === undefined ? this.deps.clock.nowMs() : Date.parse(started.occurredAt))
     // Attempts already made (claim extraction included) stay charged when the stages run again.
     this.usage = history.totalsFromAttempts
+    if (this.deps.reviewedFixture && events.some((event) =>
+      (event.type === "stage.started" || event.type === "stage.finished") && event.payload.stage === "verification",
+    )) return this.write.commit({
+      state: "failed", reason: "worker_interrupted",
+      message: "The reviewed fixture stage was interrupted before the terminal run commit.",
+    })
     // Without a persisted initial context nothing past the stages happened, so they run again; only claim extraction
     // can call the model there, and its earlier attempts are already in the totals above.
     if (history.items.length === 0) return this.write.commit(await this.fromStages())
@@ -397,6 +428,7 @@ class RunExecution {
 
   private async snapshot() {
     const { config } = this.input
+    const fixture = this.deps.reviewedFixture
     const verdictText = this.deps.verdictSchema ?? this.systemPrompt
     return Promise.resolve()
       .then(() =>
@@ -409,6 +441,11 @@ class RunExecution {
           enablePocExecution: config.enablePocExecution,
           ...(config.enablePocExecution && this.deps.verification.executionProfile
             ? { localExecution: this.deps.verification.executionProfile } : {}),
+          ...(fixture ? { reviewedFixture: {
+            fixtureId: fixture.fixtureId, claimId: fixture.claimId, snapshotId: fixture.snapshotId,
+            inputDigest: textDigest(fixture.testFile),
+            ...(fixture.probeId === undefined ? {} : { probeId: fixture.probeId }),
+          } } : {}),
           enableBidirectionalVerification: config.enableBidirectionalVerification,
           enableStructuredOutput: config.enableStructuredOutput,
           enableClaimExtraction: config.enableClaimExtraction,
@@ -444,6 +481,7 @@ class RunExecution {
       deps: this.deps,
       runId: this.runId,
       input: this.input,
+      invalidReport: this.invalidReport,
       persist: this.write.persist,
       systemPrompt: this.systemPrompt,
       signal: this.signal,
@@ -559,7 +597,10 @@ class RunExecution {
       if (result.stale !== undefined) throw new StaleWrite(result.stale)
 
       const { outcome } = result
-      if (outcome.type === "completed") return { state: "completed", verdict: outcome.verdict }
+      if (outcome.type === "completed") {
+        const usedStaticEvidence = config.enablePocExecution !== true || traceDigest === undefined || traceDigest === textDigest("")
+        return { state: "completed", verdict: outcome.verdict, ...(usedStaticEvidence ? { verdictBasis: "static" } : {}) }
+      }
       if (outcome.type === "budget_exhausted") return this.exhausted(outcome.reason)
       if (outcome.type === "failed") return this.failed(outcome, result.cancelledAt)
       if (outcome.type === "needs_compaction") {

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { EventSchemaVersion, type EventType, type NewTrajectoryEvent, type RunState } from "@harness/protocol"
+import { digestOf } from "@harness/core"
 import { runStoreContractTests, type RunStoreHarness } from "@harness/core/testing"
 import { eq } from "drizzle-orm"
 import postgres from "postgres"
@@ -92,7 +93,7 @@ if (postgresAvailable) {
           expectedStateVersion: claim.stateVersion,
           event: {
             eventId: `event-${suffix}`, type: "run.completed", schemaVersion: EventSchemaVersion,
-            payload: { verdict: { runId, findingId: "finding-pg", validity: "unverified", verificationStatus: "UNVERIFIED", reasonCode: "UNRESOLVED", confidence: "LOW", summary: "Inconclusive", reasoning: "Evidence insufficient", citesEvidence: [] } },
+            payload: { verdict: { runId, findingId: "finding-pg", validity: "unverified", verificationStatus: "UNVERIFIED", reasonCode: "UNRESOLVED", confidence: "LOW", summary: "Inconclusive", reasoning: "Evidence insufficient sk-synthetic-terminal-canary-1234", citesEvidence: [] } },
             payloadDigest: `sha256:${"5".repeat(64)}`, occurredAt: new Date().toISOString(),
           },
           nextState: "completed",
@@ -102,7 +103,10 @@ if (postgresAvailable) {
         })
         expect(terminal.kind).toBe("transitioned")
         expect((await store.loadRun(runId))?.state).toBe("completed")
-        expect((await store.loadEvents({ runId })).map((event) => event.type)).toEqual(["run.completed"])
+        const storedEvents = await store.loadEvents({ runId })
+        expect(storedEvents.map((event) => event.type)).toEqual(["run.completed"])
+        expect(storedEvents[0].payload.verdict).toMatchObject({ reasoning: "Evidence insufficient [REDACTED]" })
+        expect(storedEvents[0].payloadDigest).toBe(digestOf(storedEvents[0].payload))
         expect(await client.db.select().from(idempotencyKeys).where(eq(idempotencyKeys.key, key))).toHaveLength(1)
         expect(await client.db.select().from(outbox).where(eq(outbox.runId, runId))).toHaveLength(1)
       } finally {
@@ -209,6 +213,8 @@ describe("Secret Sanitization", () => {
         expect(loadedEvents).toHaveLength(1)
         expect(loadedEvents[0].payload.apiKey).toBe("[REDACTED]")
         expect(loadedEvents[0].payload.output).toBe("hello world")
+        expect(loadedEvents[0].payloadDigest).toBe(digestOf(loadedEvents[0].payload))
+        if (appendResult.kind === "appended") expect(appendResult.event).toEqual(loadedEvents[0])
 
         // Test model attempt sanitization directly against database row
         await store.recordModelAttempt({

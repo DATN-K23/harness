@@ -5,6 +5,8 @@ import {
   type CandidateFinding,
   type ContextItem,
   type ContextPolicy,
+  type LocalExecutionProfile,
+  type RuntimeEvidence,
   type RunClaim,
   type RunStorePort,
 } from "@harness/protocol"
@@ -13,6 +15,7 @@ import { SnapshotIngestion } from "../../src/ingestion/snapshot-ingestion"
 import { InMemorySnapshot } from "../../src/source/in-memory-snapshot"
 import { ScriptedContextEngine } from "../../src/testing/fake-context-engines"
 import { errorResponse, textResponse, toolCallResponse, usageOf } from "../../src/testing/scripted-model-gateway"
+import { digestOf, textDigest } from "../../src/util/digest"
 import {
   RunId,
   createWorld,
@@ -85,6 +88,31 @@ describe("JudgeRunner: zero-token fast-reject", () => {
     expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ enablePocExecution: true })
   })
 
+  test("records report artifact provenance without sending the excerpt to verification", async () => {
+    const world = createWorld()
+    const snapshot = new InMemorySnapshot({
+      snapshotId: "snap-1", files: { "src/Vault.sol": "contract Vault { function withdraw() external {} }" },
+    })
+    const worker = world.worker({
+      ingestionPort: new SnapshotIngestion({ source: snapshot }), script: [verdictText],
+    })
+    const input = runInput({ enablePocExecution: true, enableBidirectionalVerification: false })
+    const reportMarkdown = [
+      "Target: Vault.withdraw", "Root cause: sample claim", "Impact: expected output",
+      "```solidity", "contract Sample { function testValue() public { assert(true); } }", "```",
+    ].join("\n")
+    const result = await worker.start("worker-a", { ...input, finding: { ...input.finding, reportMarkdown } })
+    expect(result).toMatchObject({ kind: "committed", state: "completed" })
+    expect((await world.events("stage.finished"))[0].payload).toMatchObject({
+      stage: "ingestion", pocArtifact: {
+        kind: "selected", snapshotId: "snap-1", targetContract: "Vault", targetFunction: "withdraw",
+        startLine: 5, endLine: 5, digest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
+      },
+    })
+    expect(worker.sanitizer.sanitizeCalls).toHaveLength(0)
+    expect(worker.verification.singleShotCalls).toHaveLength(0)
+  })
+
   test("explicit opt-in does not make narrative-only input generate or execute a witness", async () => {
     const world = createWorld()
     const claim = { targetContracts: ["Vault"], targetFunctions: ["withdraw"], rootCause: "bad auth", attackScenario: "attacker calls", callerAssumptions: [], claimedImpact: "fund loss", claimedState: "balance reduced" }
@@ -143,6 +171,28 @@ describe("JudgeRunner: zero-token fast-reject", () => {
     })
     await expectFastReject(world, w, await w.start(), "NON_FAITHFUL_OVERRIDE")
     expect(w.verification.singleShotCalls).toHaveLength(0)
+  })
+
+  test.each([
+    ["unavailable", "compiler_unavailable", "POC_POLICY_UNAVAILABLE"],
+    ["unavailable", "policy_unverified", "POC_POLICY_UNAVAILABLE"],
+    ["unsupported", "unbound_assertion", "POC_UNSUPPORTED"],
+  ] as const)("PoC policy %s (%s) leaves the finding unverified", async (kind, ruleId, reasonCode) => {
+    const world = createWorld()
+    const worker = world.worker({
+      wrapSanitizer: (sanitizer) => ({
+        sanitize: async () => ({ kind, findings: [{ ruleId, message: "Synthetic policy outcome" }] }),
+        injectStateProbes: sanitizer.injectStateProbes.bind(sanitizer),
+      }),
+    })
+    expect(await worker.start()).toMatchObject({
+      kind: "committed", state: "completed", verdict: { validity: "unverified", verificationStatus: "UNVERIFIED" },
+    })
+    expect(worker.verification.singleShotCalls).toHaveLength(0)
+    expect(worker.gateway.callCount).toBe(0)
+    expect((await world.events("stage.finished")).at(-1)?.payload).toMatchObject({
+      stage: "sanitizer", outcome: "rejected", reasonCode,
+    })
   })
 
   test("verification failure is unverified: an exit code alone is not evidence of invalidity", async () => {
@@ -567,6 +617,9 @@ describe("JudgeRunner: TV4 conclusion rules", () => {
     expect(result).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "valid", verificationStatus: "PASS" } })
     const [started] = await world.events("run.started")
     expect(started.payload.snapshot).toMatchObject({ enableStaticVerdicts: true })
+    expect((await world.events("run.completed"))[0].payload).toMatchObject({
+      verdictBasis: "static", verdict: { validity: "valid", verificationStatus: "PASS" },
+    })
   })
 
   test("an agreed-invalid claim asks the model for the guard, and a rejection citing no guard is withheld", async () => {
@@ -579,6 +632,129 @@ describe("JudgeRunner: TV4 conclusion rules", () => {
     const result = await w.start("worker-a", runInput())
     expect(w.gateway.callCount).toBe(3)
     expect(result).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "unverified", summary: "No blocking guard was confirmed in the cited source." } })
+  })
+})
+
+describe("JudgeRunner: reviewed fixture evidence", () => {
+  const fixture = {
+    fixtureId: "reviewed-value", claimId: finding.findingId, snapshotId: "snap-1",
+    suite: "ReviewedTest", test: "testValue", testFile: "synthetic fixture test",
+  }
+  const profile: LocalExecutionProfile = {
+    version: 1, backend: "host", platform: "linux", architecture: "arm64",
+    policyDigest: textDigest("policy"), toolchainDigest: textDigest("tools"), snapshotDigest: textDigest("snapshot"),
+    testDigest: textDigest(fixture.testFile), timeoutMs: 1000, maxOutputBytes: 1024,
+  }
+  const evidence: RuntimeEvidence = {
+    version: 1, source: "reviewed_foundry", fixtureId: fixture.fixtureId, claimId: fixture.claimId,
+    snapshotId: fixture.snapshotId, profileDigest: digestOf(profile), suite: fixture.suite, test: fixture.test, outcome: "passed",
+  }
+  test.each([
+    ["passed", evidence, "passed"],
+    ["passed", { ...evidence, claimId: "wrong-claim" }, "setup_failed"],
+    ["passed", { ...evidence, test: "testOther" }, "setup_failed"],
+    ["passed", { ...evidence, profileDigest: textDigest("different-toolchain") }, "setup_failed"],
+    ["passed", undefined, "setup_failed"],
+    ["assertion_failed", { ...evidence, outcome: "assertion_failed" }, "assertion_failed"],
+    ["timed_out", undefined, "timed_out"],
+    ["infrastructure_failed", undefined, "infrastructure_failed"],
+  ] as const)("binds runtime outcome %s to reviewed evidence, case %#", async (outcome, reported, expected) => {
+    const world = createWorld()
+    const worker = world.worker({
+      reviewedFixture: fixture,
+      wrapVerification: (scripted) => ({
+        executionProfile: profile,
+        runStateProbe: scripted.runStateProbe.bind(scripted),
+        async runSingleShot(input) {
+          expect(input).toMatchObject({ claimId: fixture.claimId, snapshotId: fixture.snapshotId, testFile: fixture.testFile })
+          return {
+            outcome, evidence: reported, exitCode: outcome === "passed" ? 0 : 1, trace: "", durationMs: 1,
+            telemetry: { outcome, permissionDecision: "allowed", outputBytes: 0, preparationMs: 0, cleanupMs: 0, processMs: 1, totalMs: 1 },
+          }
+        },
+      }),
+    })
+    expect(await worker.start()).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "unverified" } })
+    const stage = (await world.events("stage.finished"))[0].payload
+    expect(stage.verification).toMatchObject({ outcome: expected })
+    if (expected !== outcome) expect(stage.verification).toMatchObject({ evidenceReason: "binding_mismatch" })
+    expect(stage.runtimeEvidence).toEqual(expected === "passed" || expected === "assertion_failed" ? reported : undefined)
+    expect(worker.gateway.calls).toHaveLength(0)
+  })
+
+  test.each([undefined, "recorded-value"])("takeover does not rerun a fixture after verification began, probe %s", async (probeId) => {
+    const world = createWorld({ leaseMs: 1_000 })
+    let executions = 0
+    const execute = async () => {
+      executions++
+      return { outcome: "unavailable" as const, exitCode: -1, trace: "", durationMs: 1 }
+    }
+    const worker = () => world.worker({
+      reviewedFixture: { ...fixture, probeId },
+      wrapVerification: (scripted) => ({
+        executionProfile: profile,
+        runStateProbe: scripted.runStateProbe.bind(scripted),
+        runSingleShot: execute,
+        runReviewedStateProbe: execute,
+      }),
+    })
+    world.store.failWhen((event) => event.type === "run.completed", { sticky: true })
+    expect((await worker().start("worker-a")).kind).toBe("error")
+    world.store.heal()
+    world.clock.advance(2_000)
+    expect(await worker().start("worker-b")).toMatchObject({
+      kind: "committed", state: "failed", terminalReason: "worker_interrupted",
+    })
+    expect(executions).toBe(1)
+    expect(await world.events("stage.finished")).toHaveLength(1)
+  })
+
+  test("the reviewed state probe respects a zero budget", async () => {
+    const world = createWorld()
+    let executions = 0
+    const worker = world.worker({
+      reviewedFixture: { ...fixture, probeId: "recorded-value" },
+      wrapVerification: (scripted) => ({
+        executionProfile: profile,
+        runStateProbe: scripted.runStateProbe.bind(scripted),
+        runSingleShot: scripted.runSingleShot.bind(scripted),
+        async runReviewedStateProbe() {
+          executions++
+          return { outcome: "unavailable", exitCode: -1, trace: "", durationMs: 0 }
+        },
+      }),
+    })
+    expect(await worker.start("worker-a", runInput({ maxProbeRuns: 0 }))).toMatchObject({
+      kind: "committed", state: "completed", verdict: { validity: "unverified", reasonCode: "EXECUTION_FAILED" },
+    })
+    expect(executions).toBe(0)
+    expect(worker.verification.singleShotCalls).toHaveLength(0)
+    expect(await world.events("stage.finished")).toHaveLength(0)
+  })
+
+  test("withholds a passing result that carries a measurement for another probe", async () => {
+    const world = createWorld()
+    const worker = world.worker({
+      reviewedFixture: { ...fixture, probeId: "recorded-value" },
+      wrapVerification: (scripted) => ({
+        executionProfile: profile,
+        runStateProbe: scripted.runStateProbe.bind(scripted),
+        runSingleShot: scripted.runSingleShot.bind(scripted),
+        async runReviewedStateProbe(input) {
+          expect(input).toMatchObject({ probeId: "recorded-value", claimId: fixture.claimId, snapshotId: fixture.snapshotId })
+          return {
+            outcome: "passed", exitCode: 0, trace: "", durationMs: 1,
+            evidence: { ...evidence, stateMeasurement: { probeId: "wrong-measurement", valueType: "uint256", before: "0", after: "7" } },
+            telemetry: { outcome: "passed", permissionDecision: "allowed", outputBytes: 0, preparationMs: 0, cleanupMs: 0, processMs: 1, totalMs: 1 },
+          }
+        },
+      }),
+    })
+    await worker.start()
+    const stage = (await world.events("stage.finished"))[0].payload
+    expect(stage.verification).toMatchObject({ outcome: "setup_failed", evidenceReason: "binding_mismatch" })
+    expect(stage.runtimeEvidence).toBeUndefined()
+    expect(worker.verification.singleShotCalls).toHaveLength(0)
   })
 })
 
@@ -604,6 +780,9 @@ describe("JudgeRunner: claim extraction", () => {
 
   test("on: the model locates verbatim fields, the snapshot confirms the target and judging continues", async () => {
     const world = createWorld()
+    const canary = "sk-synthetic-extraction-canary-1234"
+    const report = vague + "\n\nFixture marker " + canary
+    const sanitized = vague + "\n\nFixture marker <redacted>"
     const w = world.worker({
       ingestionPort: realIngestion(),
       script: [
@@ -612,16 +791,16 @@ describe("JudgeRunner: claim extraction", () => {
         textResponse('{"reconstruction":"incomplete","explanation":"insufficient evidence"}'),
       ],
     })
-    const result = await w.start("worker-a", { ...runInput({ enableClaimExtraction: true }), finding: { findingId: "finding-7", reportMarkdown: vague } })
+    const result = await w.start("worker-a", { ...runInput({ enableClaimExtraction: true }), finding: { findingId: "finding-7", reportMarkdown: report } })
 
     expect(result).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "unverified" } })
-    // The extraction request quotes the report verbatim in <report> tags and offers no tools.
+    // Extraction and reasoning use the same sanitized report and extraction offers no tools.
     expect(w.gateway.calls[0]).toMatchObject({ toolsDisabled: true })
-    expect(w.gateway.calls[0].items.some((item) => item.content.includes(`<report>\n${vague}\n</report>`))).toBe(true)
-    // Judging continued with the confirmed claim; the report the model judges is still the original text.
+    expect(w.gateway.calls[0].items.some((item) => item.content.includes(`<report>\n${sanitized}\n</report>`))).toBe(true)
     expect(w.gateway.callCount).toBe(3)
     expect(w.gateway.calls[1].items.some((item) => item.content.includes('"targetFunctions":["withdraw"]'))).toBe(true)
-    expect(w.gateway.calls[1].items.some((item) => item.type === "candidate_finding" && item.content === vague)).toBe(true)
+    expect(w.gateway.calls[1].items.some((item) => item.type === "candidate_finding" && item.content === sanitized)).toBe(true)
+    expect(JSON.stringify(w.gateway.calls)).not.toContain(canary)
     const attempts = await world.events("provider.attempted")
     expect(attempts[0].payload).toMatchObject({ purpose: "claim_extraction", stepIndex: 1 })
     expect(result.usage.costUsd).toBeGreaterThanOrEqual(0.004)
@@ -661,6 +840,25 @@ describe("JudgeRunner: claim extraction", () => {
 })
 
 describe("JudgeRunner: recovery by hydration", () => {
+  test("a direct report is redacted before the provider, trajectory and takeover", async () => {
+    const world = createWorld({ leaseMs: 1_000 })
+    const canary = "sk-synthetic-resume-canary-0123456789"
+    const reportMarkdown = "Candidate report\n```text\n" + canary + "\n```"
+    const input = { ...runInput({ enablePocExecution: false }), finding: { ...finding, reportMarkdown } }
+    const worker = world.worker({ script: [readVault("call-1", 1, 5)] })
+    world.store.failWhen((event) => event.type === "context.allocated" && event.payload.stepIndex === 2, { sticky: true })
+    expect((await worker.start("worker-a", input)).kind).toBe("error")
+    world.store.heal()
+    world.clock.advance(2_000)
+    const replacement = world.worker({ script: [verdictText] })
+    expect(await replacement.start("worker-b", input)).toMatchObject({ kind: "committed", state: "completed" })
+    for (const calls of [worker.gateway.calls, replacement.gateway.calls]) {
+      expect(calls[0]?.items.find((item) => item.type === "candidate_finding")?.content)
+        .toBe(reportMarkdown.replace(canary, "<redacted>"))
+    }
+    expect(JSON.stringify(await world.events())).not.toContain(canary)
+  })
+
   /** Worker A completes steps 1 and 2; the store becomes unreachable when step 3 records its allocation. */
   const crashAtStepThree = async () => {
     const world = createWorld({ leaseMs: 1_000 })
@@ -690,7 +888,7 @@ describe("JudgeRunner: recovery by hydration", () => {
     await expectContiguous(world)
   })
 
-  test("Tier 2 takeover restores run_state_probe from the persisted claim decomposition", async () => {
+  test.each([true, false])("Tier 2 takeover with available policy %s", async (policyAvailable) => {
     const world = createWorld({ leaseMs: 1_000 })
     const claim = { targetContracts: ["Vault"], targetFunctions: ["withdraw"], rootCause: "bad auth", attackScenario: "attacker calls", callerAssumptions: [], claimedImpact: "totalSupply changes", claimedState: "totalSupply" }
     const stages = {
@@ -705,9 +903,18 @@ describe("JudgeRunner: recovery by hydration", () => {
     world.store.heal()
     world.clock.advance(2_000)
 
-    const b = world.worker({ ...stages, script: [toolCallResponse([{ id: "probe-1", name: "run_state_probe", arguments: { stateVariables: ["totalSupply"] } }]), verdictText] })
-    expect(await b.start("worker-b", input)).toMatchObject({ kind: "committed", state: "completed" })
-    expect(b.verification.stateProbeCalls).toHaveLength(1)
+    const b = world.worker({
+      ...stages,
+      ...(policyAvailable ? {} : { sanitizerResult: { kind: "unavailable", findings: [{ ruleId: "policy_unverified", message: "Policy no longer available" }] } }),
+      script: [toolCallResponse([{ id: "probe-1", name: "run_state_probe", arguments: { stateVariables: ["totalSupply"] } }]), verdictText],
+    })
+    const result = await b.start("worker-b", input)
+    expect(result).toMatchObject({ kind: "committed", state: "completed" })
+    expect(b.verification.stateProbeCalls).toHaveLength(policyAvailable ? 1 : 0)
+    if (!policyAvailable) {
+      expect(result).toMatchObject({ verdict: { validity: "unverified", verificationStatus: "UNVERIFIED" } })
+      expect(b.gateway.callCount).toBe(0)
+    }
   })
 
   test("partial initial context (no trace, no allocation): failed with persistence_failure and no model call", async () => {

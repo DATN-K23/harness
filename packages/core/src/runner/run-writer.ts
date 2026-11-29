@@ -18,7 +18,7 @@ import { StepFault, StaleWrite, asFault, persistTo, type Persist } from "./judge
 
 /** What the runner decided to end the run with. */
 export type TerminalCommit =
-  | { state: "completed"; verdict: JudgeVerdict }
+  | { state: "completed"; verdict: JudgeVerdict; verdictBasis?: "static" }
   | { state: "failed"; reason: TerminalReason; message: string }
   | { state: "cancelled"; boundary: CancellationBoundary }
   /** `observed` lists every exhausted limit seen (telemetry); `reason` is the single terminal reason. */
@@ -161,7 +161,9 @@ export class RunWriter {
   }
 
   private appendTerminal(terminal: TerminalCommit) {
-    if (terminal.state === "completed") return this.persist("run.completed", { verdict: terminal.verdict })
+    if (terminal.state === "completed") return this.persist("run.completed", {
+      verdict: terminal.verdict, ...(terminal.verdictBasis ? { verdictBasis: terminal.verdictBasis } : {}),
+    })
     if (terminal.state === "failed")
       return this.persist("run.failed", { reason: terminal.reason, message: terminal.message })
     if (terminal.state === "cancelled")
@@ -175,7 +177,7 @@ export class RunWriter {
   private terminalEvent(terminal: TerminalCommit) {
     if (terminal.state === "completed") return {
       type: "run.completed" as const,
-      payload: { verdict: terminal.verdict },
+      payload: { verdict: terminal.verdict, ...(terminal.verdictBasis ? { verdictBasis: terminal.verdictBasis } : {}) },
     }
     if (terminal.state === "failed") return {
       type: "run.failed" as const,

@@ -1,5 +1,6 @@
 import {
   AttemptPurposes,
+  assertToolRequestIsolation,
   TerminalRunStates,
   type AttemptPurpose,
   type AdmissionResult,
@@ -17,7 +18,7 @@ import {
   type TerminalReason,
   type TrajectoryEvent,
 } from "@harness/protocol"
-import { digestOf } from "@harness/core"
+import { digestOf, sanitizeJudgeReport } from "@harness/core"
 import { and, asc, eq, gt, notInArray, sql } from "drizzle-orm"
 import { createDatabaseClient, type DatabaseClient } from "../db/client"
 import { events, idempotencyKeys, modelAttempts, outbox, runs } from "../db/schema"
@@ -51,6 +52,8 @@ export class PostgresRunStore implements RunStorePort {
   }
 
   async admit(input: Parameters<NonNullable<RunStorePort["admit"]>>[0]): Promise<AdmissionResult> {
+    const prompt = sanitizeJudgeReport(input.reportMarkdown)
+    if (prompt === undefined) throw new Error("Judge report contains unsafe or malformed metadata")
     const now = new Date(this.clock.nowMs())
     try {
       return await this.client.db.transaction(async (tx) => {
@@ -63,7 +66,7 @@ export class PostgresRunStore implements RunStorePort {
 
         await tx.insert(runs).values({
           id: input.runId,
-          prompt: input.reportMarkdown,
+          prompt,
           snapshotId: input.snapshotId,
           findingId: input.findingId,
           configSnapshot: input.config,
@@ -136,6 +139,7 @@ export class PostgresRunStore implements RunStorePort {
 
       const [last] = await tx.select({ maxSeq: sql<number>`coalesce(max(${events.sequence}), 0)` })
         .from(events).where(eq(events.runId, run.id))
+      assertToolRequestIsolation(input.event)
       const payload = sanitizeSecrets(input.event.payload) as Record<string, unknown>
       await tx.insert(events).values({
         id: input.event.eventId,
@@ -144,7 +148,7 @@ export class PostgresRunStore implements RunStorePort {
         eventType: input.event.type,
         schemaVersion: input.event.schemaVersion,
         payload,
-        payloadDigest: input.event.payloadDigest,
+        payloadDigest: digestOf(payload),
         occurredAt: new Date(input.event.occurredAt),
       })
 
@@ -290,7 +294,9 @@ export class PostgresRunStore implements RunStorePort {
         .where(eq(events.runId, input.claim.runId))
 
       const nextSequence = Number(maxSeqResult?.maxSeq ?? 0) + 1
+      assertToolRequestIsolation(input.event)
       const sanitizedPayload = sanitizeSecrets(input.event.payload) as Record<string, unknown>
+      const payloadDigest = digestOf(sanitizedPayload)
       const occurredAt = new Date(input.event.occurredAt)
 
       await tx.insert(events).values({
@@ -300,7 +306,7 @@ export class PostgresRunStore implements RunStorePort {
         eventType: input.event.type,
         schemaVersion: input.event.schemaVersion,
         payload: sanitizedPayload,
-        payloadDigest: input.event.payloadDigest,
+        payloadDigest,
         occurredAt,
       })
 
@@ -309,6 +315,7 @@ export class PostgresRunStore implements RunStorePort {
         runId: input.claim.runId,
         sequence: nextSequence,
         payload: sanitizedPayload,
+        payloadDigest,
       }
 
       return {

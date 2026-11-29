@@ -19,15 +19,18 @@ export interface JudgeRuntimeOptions {
   config: JudgeRunConfig
   cursorSecret: string
   credential: string
+  secrets?: readonly string[]
   runnerDeps(claim: RunClaim, runId: string): Omit<JudgeRunnerDeps, "store"> | Promise<Omit<JudgeRunnerDeps, "store">>
 }
 
 export const createJudgeRuntime = (options: JudgeRuntimeOptions) => {
+  const secrets = [options.credential, options.cursorSecret, ...(options.secrets ?? [])]
   const submission = createJudgeSubmissionService({
     store: options.store,
     snapshots: options.snapshots,
     ids: options.ids,
     config: options.config as unknown as Record<string, unknown>,
+    secrets,
   })
   const api = createJudgeApi({
     submit: (input) => submission.submit(input),
@@ -42,7 +45,8 @@ export const createJudgeRuntime = (options: JudgeRuntimeOptions) => {
       const input = await loadAdmittedJudgeInput(options.store, runId)
       if (!input) throw new Error("admitted Judge input is missing")
       const { JudgeRunner } = await import("@harness/core")
-      const runner = new JudgeRunner({ ...await options.runnerDeps(claim, runId), store: options.store })
+      const deps = await options.runnerDeps(claim, runId)
+      const runner = new JudgeRunner({ ...deps, secrets: [...secrets, ...(deps.secrets ?? [])], store: options.store })
       await runner.run(claim, { ...input, config: options.config } satisfies JudgeRunInput)
     },
   })

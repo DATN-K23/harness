@@ -122,6 +122,7 @@ export interface AntiCheatReport {
 
 export type SanitizerResult =
   | { kind: "cheat_detected"; findings: AntiCheatFinding[] }
+  | { kind: "unavailable" | "unsupported"; findings: AntiCheatFinding[] }
   | { kind: "ok"; stitchedTestFile: string; hasSubmitterAssertions: boolean; antiCheatReport: AntiCheatReport }
 
 export interface SanitizerPort {

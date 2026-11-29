@@ -242,6 +242,7 @@ export const startProductionLocalServerWithOperations = async (options: {
           snapshots: new ProductionSnapshotResolver(snapshotRoot),
           ids, workerId: ids.next("worker_"), config,
           cursorSecret: ids.next("cursor_"), credential,
+          secrets: [options.modelApiKey, options.databaseUrl],
           async runnerDeps(_claim, runId) {
             const run = await store.loadRun(runId)
             if (!run?.snapshotId) throw new Error("admitted Judge snapshot is missing")

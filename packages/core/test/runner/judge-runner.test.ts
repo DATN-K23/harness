@@ -145,6 +145,28 @@ describe("JudgeRunner: zero-token fast-reject", () => {
     expect(w.verification.singleShotCalls).toHaveLength(0)
   })
 
+  test.each([
+    ["unavailable", "compiler_unavailable", "POC_POLICY_UNAVAILABLE"],
+    ["unavailable", "policy_unverified", "POC_POLICY_UNAVAILABLE"],
+    ["unsupported", "unbound_assertion", "POC_UNSUPPORTED"],
+  ] as const)("PoC policy %s (%s) leaves the finding unverified", async (kind, ruleId, reasonCode) => {
+    const world = createWorld()
+    const worker = world.worker({
+      wrapSanitizer: (sanitizer) => ({
+        sanitize: async () => ({ kind, findings: [{ ruleId, message: "Synthetic policy outcome" }] }),
+        injectStateProbes: sanitizer.injectStateProbes.bind(sanitizer),
+      }),
+    })
+    expect(await worker.start()).toMatchObject({
+      kind: "committed", state: "completed", verdict: { validity: "unverified", verificationStatus: "UNVERIFIED" },
+    })
+    expect(worker.verification.singleShotCalls).toHaveLength(0)
+    expect(worker.gateway.callCount).toBe(0)
+    expect((await world.events("stage.finished")).at(-1)?.payload).toMatchObject({
+      stage: "sanitizer", outcome: "rejected", reasonCode,
+    })
+  })
+
   test("verification failure is unverified: an exit code alone is not evidence of invalidity", async () => {
     const world = createWorld()
     const telemetry = { outcome: "infrastructure_failed", permissionDecision: "allowed", outputBytes: 24,
@@ -604,6 +626,9 @@ describe("JudgeRunner: claim extraction", () => {
 
   test("on: the model locates verbatim fields, the snapshot confirms the target and judging continues", async () => {
     const world = createWorld()
+    const canary = "sk-synthetic-extraction-canary-1234"
+    const report = vague + "\n\nFixture marker " + canary
+    const sanitized = vague + "\n\nFixture marker <redacted>"
     const w = world.worker({
       ingestionPort: realIngestion(),
       script: [
@@ -612,16 +637,16 @@ describe("JudgeRunner: claim extraction", () => {
         textResponse('{"reconstruction":"incomplete","explanation":"insufficient evidence"}'),
       ],
     })
-    const result = await w.start("worker-a", { ...runInput({ enableClaimExtraction: true }), finding: { findingId: "finding-7", reportMarkdown: vague } })
+    const result = await w.start("worker-a", { ...runInput({ enableClaimExtraction: true }), finding: { findingId: "finding-7", reportMarkdown: report } })
 
     expect(result).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "unverified" } })
-    // The extraction request quotes the report verbatim in <report> tags and offers no tools.
+    // Extraction and reasoning use the same sanitized report and extraction offers no tools.
     expect(w.gateway.calls[0]).toMatchObject({ toolsDisabled: true })
-    expect(w.gateway.calls[0].items.some((item) => item.content.includes(`<report>\n${vague}\n</report>`))).toBe(true)
-    // Judging continued with the confirmed claim; the report the model judges is still the original text.
+    expect(w.gateway.calls[0].items.some((item) => item.content.includes(`<report>\n${sanitized}\n</report>`))).toBe(true)
     expect(w.gateway.callCount).toBe(3)
     expect(w.gateway.calls[1].items.some((item) => item.content.includes('"targetFunctions":["withdraw"]'))).toBe(true)
-    expect(w.gateway.calls[1].items.some((item) => item.type === "candidate_finding" && item.content === vague)).toBe(true)
+    expect(w.gateway.calls[1].items.some((item) => item.type === "candidate_finding" && item.content === sanitized)).toBe(true)
+    expect(JSON.stringify(w.gateway.calls)).not.toContain(canary)
     const attempts = await world.events("provider.attempted")
     expect(attempts[0].payload).toMatchObject({ purpose: "claim_extraction", stepIndex: 1 })
     expect(result.usage.costUsd).toBeGreaterThanOrEqual(0.004)
@@ -661,6 +686,25 @@ describe("JudgeRunner: claim extraction", () => {
 })
 
 describe("JudgeRunner: recovery by hydration", () => {
+  test("a direct report is redacted before the provider, trajectory and takeover", async () => {
+    const world = createWorld({ leaseMs: 1_000 })
+    const canary = "sk-synthetic-resume-canary-0123456789"
+    const reportMarkdown = "Candidate report\n```text\n" + canary + "\n```"
+    const input = { ...runInput({ enablePocExecution: false }), finding: { ...finding, reportMarkdown } }
+    const worker = world.worker({ script: [readVault("call-1", 1, 5)] })
+    world.store.failWhen((event) => event.type === "context.allocated" && event.payload.stepIndex === 2, { sticky: true })
+    expect((await worker.start("worker-a", input)).kind).toBe("error")
+    world.store.heal()
+    world.clock.advance(2_000)
+    const replacement = world.worker({ script: [verdictText] })
+    expect(await replacement.start("worker-b", input)).toMatchObject({ kind: "committed", state: "completed" })
+    for (const calls of [worker.gateway.calls, replacement.gateway.calls]) {
+      expect(calls[0]?.items.find((item) => item.type === "candidate_finding")?.content)
+        .toBe(reportMarkdown.replace(canary, "<redacted>"))
+    }
+    expect(JSON.stringify(await world.events())).not.toContain(canary)
+  })
+
   /** Worker A completes steps 1 and 2; the store becomes unreachable when step 3 records its allocation. */
   const crashAtStepThree = async () => {
     const world = createWorld({ leaseMs: 1_000 })
@@ -690,7 +734,7 @@ describe("JudgeRunner: recovery by hydration", () => {
     await expectContiguous(world)
   })
 
-  test("Tier 2 takeover restores run_state_probe from the persisted claim decomposition", async () => {
+  test.each([true, false])("Tier 2 takeover with available policy %s", async (policyAvailable) => {
     const world = createWorld({ leaseMs: 1_000 })
     const claim = { targetContracts: ["Vault"], targetFunctions: ["withdraw"], rootCause: "bad auth", attackScenario: "attacker calls", callerAssumptions: [], claimedImpact: "totalSupply changes", claimedState: "totalSupply" }
     const stages = {
@@ -705,9 +749,18 @@ describe("JudgeRunner: recovery by hydration", () => {
     world.store.heal()
     world.clock.advance(2_000)
 
-    const b = world.worker({ ...stages, script: [toolCallResponse([{ id: "probe-1", name: "run_state_probe", arguments: { stateVariables: ["totalSupply"] } }]), verdictText] })
-    expect(await b.start("worker-b", input)).toMatchObject({ kind: "committed", state: "completed" })
-    expect(b.verification.stateProbeCalls).toHaveLength(1)
+    const b = world.worker({
+      ...stages,
+      ...(policyAvailable ? {} : { sanitizerResult: { kind: "unavailable", findings: [{ ruleId: "policy_unverified", message: "Policy no longer available" }] } }),
+      script: [toolCallResponse([{ id: "probe-1", name: "run_state_probe", arguments: { stateVariables: ["totalSupply"] } }]), verdictText],
+    })
+    const result = await b.start("worker-b", input)
+    expect(result).toMatchObject({ kind: "committed", state: "completed" })
+    expect(b.verification.stateProbeCalls).toHaveLength(policyAvailable ? 1 : 0)
+    if (!policyAvailable) {
+      expect(result).toMatchObject({ verdict: { validity: "unverified", verificationStatus: "UNVERIFIED" } })
+      expect(b.gateway.callCount).toBe(0)
+    }
   })
 
   test("partial initial context (no trace, no allocation): failed with persistence_failure and no model call", async () => {

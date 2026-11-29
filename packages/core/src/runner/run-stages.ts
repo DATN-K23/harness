@@ -36,6 +36,7 @@ export interface StageContext {
   deps: JudgeRunnerDeps
   runId: string
   input: JudgeRunInput
+  invalidReport: boolean
   persist: Persist
   systemPrompt: string
   signal?: AbortSignal
@@ -108,6 +109,13 @@ const InvalidClaim: VerdictWording = {
   summary: "The report claim is incomplete and cannot be verified.",
   reasoning: "The deconstructed claim lacks required target or semantic fields.",
 }
+
+const pocNotAdmitted = (kind: "unavailable" | "unsupported"): VerdictWording => ({
+  summary: "The PoC could not be admitted for verification.",
+  reasoning: kind === "unavailable"
+    ? "The local toolchain or verification policy is unavailable, so execution did not provide evidence about the claim."
+    : "The submitted PoC is outside the supported verification policy, so execution did not provide evidence about the claim.",
+})
 
 const fieldLabels: Record<ClaimField, string> = {
   target: "the target function",
@@ -248,7 +256,9 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
   const ingested = await runStage(
     context,
     "ingestion",
-    () => deps.ingestion.ingest({ ...stage, finding: input.finding }, signal),
+    () => context.invalidReport
+      ? Promise.resolve<IngestionResult>({ kind: "invalid_report" })
+      : deps.ingestion.ingest({ ...stage, finding: input.finding }, signal),
     (result) => admissionRejection(admit(result)),
   )
   let admission = admit(ingested)
@@ -274,10 +284,19 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
     context,
     "sanitizer",
     () => deps.sanitizer.sanitize({ ...stage, pocCode }, signal),
-    (result) => (result.kind === "cheat_detected" ? "NON_FAITHFUL_OVERRIDE" : undefined),
+    (result) => {
+      switch (result.kind) {
+        case "cheat_detected": return "NON_FAITHFUL_OVERRIDE"
+        case "unavailable": return "POC_POLICY_UNAVAILABLE"
+        case "unsupported": return "POC_UNSUPPORTED"
+        case "ok": return undefined
+      }
+    },
   )
   if (sanitized.kind === "cheat_detected")
     return reject({ reasonCode: "NON_FAITHFUL_OVERRIDE", findings: sanitized.findings })
+  if (sanitized.kind !== "ok")
+    return unverified(pocNotAdmitted(sanitized.kind), "UNRESOLVED")
 
   const beforeVerification = await checkBoundary(deps.cancellation, runId, "before_stages", { stage: "verification", signal })
   if (beforeVerification.kind === "cancel") return cancelled(beforeVerification.boundary)
@@ -396,6 +415,18 @@ export const recoverTools = async (context: StageContext, history: HydratedHisto
   const sanitized = await deps.sanitizer
     .sanitize({ runId, snapshotId: input.snapshotId, pocCode }, signal)
     .catch(asFault("worker_interrupted"))
+  if (sanitized.kind === "unavailable" || sanitized.kind === "unsupported")
+    return {
+      kind: "ended",
+      terminal: {
+        state: "completed",
+        verdict: unverifiedVerdict(
+          { runId, findingId: input.finding.findingId, traceDigest },
+          "UNRESOLVED",
+          pocNotAdmitted(sanitized.kind),
+        ),
+      },
+    }
   if (sanitized.kind !== "ok")
     return {
       kind: "ended",

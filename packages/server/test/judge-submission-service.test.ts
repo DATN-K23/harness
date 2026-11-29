@@ -59,6 +59,28 @@ describe("Judge submission service", () => {
     expect(admissions).toBe(0)
   })
 
+  test("rejects report metadata at admission without storing a run", async () => {
+    let admissions = 0
+    const service = createJudgeSubmissionService({
+      store: { admit: async () => { admissions++; return { kind: "accepted", runId: "unwanted-run" } } } as never,
+      snapshots: new InMemorySnapshot({ snapshotId: "snap-1", files: { "A.sol": "contract A {}" } }),
+      ids: createIdGenerator({ clock: () => 1, random: (size) => new Uint8Array(size) }),
+      config: {},
+    })
+    const api = (await import("../src/judge-api")).createJudgeApi({ submit: service.submit, credential: "test-secret" })
+    const response = await api.fetch(new Request("http://localhost/v1/judge/runs", {
+      method: "POST",
+      headers: { authorization: localAuthorization("test-secret"), "idempotency-key": "metadata-key" },
+      body: JSON.stringify({
+        finding: { findingId: "finding-1", reportMarkdown: 'Claim\n```text\n{"nested":{"groundTruthLabel":"canary"}}\n```' },
+        snapshotId: "snap-1",
+      }),
+    }))
+    expect(response.status).toBe(400)
+    expect(admissions).toBe(0)
+    expect(await response.text()).not.toContain("canary")
+  })
+
   test("same idempotency key and canonical request reuse the original accepted run", async () => {
     let admissions = 0
     const snapshot = new InMemorySnapshot({ snapshotId: "snapshot-1", files: { "A.sol": "contract A {}" } })
@@ -113,7 +135,7 @@ describe("Judge submission service", () => {
       config: { profileId: "p1" },
     })
     const request = {
-      finding: { findingId: "finding-1", reportMarkdown: "Report" },
+      finding: { findingId: "finding-1", reportMarkdown: "Report sk-synthetic-first-idempotency-key" },
       snapshotId: "snapshot-1",
       idempotencyKey: "race-key",
     }
@@ -122,6 +144,11 @@ describe("Judge submission service", () => {
       { kind: "accepted", runId: "db-run-1" },
       { kind: "replayed", runId: "db-run-1" },
     ])
+    // Requests that redact to the same persisted report still have distinct admission identities.
+    expect(await service.submit({
+      ...request,
+      finding: { ...request.finding, reportMarkdown: "Report sk-synthetic-other-idempotency-key" },
+    })).toEqual({ kind: "conflict" })
   })
 
   test("outbox worker dispatches only stable run ID and is independent of request abort", async () => {
@@ -234,13 +261,18 @@ describe("Judge submission service", () => {
         random: new SeededRandom(1), sleep: new FakeSleep(clock), ids: createIdGenerator({ clock: () => clock.nowMs(), random: (size) => new Uint8Array(size) }),
       }),
     })
+    const canary = "sk-synthetic-admission-canary-0123456789"
+    const reportMarkdown = "Target: Vault.withdraw\nRoot cause: external call before balance update\nAttack scenario: reenter withdraw\nImpact: fund loss\nState: balance reduced" +
+      "\n```text\nfixture markers " + canary + " local-secret\n```"
     const submit = await runtime.api.fetch(new Request("http://localhost/v1/judge/runs", {
       method: "POST",
       headers: { authorization: localAuthorization("local-secret"), "content-type": "application/json", "idempotency-key": "e2e-key" },
-      body: JSON.stringify({ finding: { findingId: "finding-7", reportMarkdown: "Target: Vault.withdraw\nRoot cause: external call before balance update\nAttack scenario: reenter withdraw\nImpact: fund loss\nState: balance reduced" }, snapshotId: "snap-1" }),
+      body: JSON.stringify({ finding: { findingId: "finding-7", reportMarkdown }, snapshotId: "snap-1" }),
     }))
     expect(submit.status).toBe(202)
     const { runId } = await submit.json() as { runId: string }
+    const stored = (await inMemory.loadRun(runId))?.prompt
+    expect(stored).toBe(reportMarkdown.replace(canary, "<redacted>").replace("local-secret", "<redacted>"))
     expect(await runtime.worker.runOnce()).toBe(1)
     const run = await runtime.api.fetch(new Request(`http://localhost/v1/judge/runs/${runId}`, { headers: { authorization: localAuthorization("local-secret") } }))
     expect(await run.json()).toMatchObject({
@@ -249,10 +281,14 @@ describe("Judge submission service", () => {
       verdict: { validity: "unverified", verificationStatus: "UNVERIFIED" },
     })
     expect(gateway.calls.every((call) => !JSON.stringify(call).match(/groundTruthLabel|adjudicationReport|scoringMetadata/i))).toBe(true)
+    expect(JSON.stringify(gateway.calls)).not.toContain(canary)
+    expect(JSON.stringify(gateway.calls)).not.toContain("local-secret")
     const eventsResponse = await runtime.api.fetch(new Request(`http://localhost/v1/judge/runs/${runId}/events`, { headers: { authorization: localAuthorization("local-secret") } }))
     const events = await eventsResponse.text()
     expect(events).not.toMatch(/groundTruthLabel|adjudicationReport|scoringMetadata/i)
     expect(events).not.toContain("test-only-sensitive-marker")
+    expect(events).not.toContain(canary)
+    expect(events).not.toContain("local-secret")
   })
 
 })

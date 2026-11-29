@@ -7,7 +7,12 @@ type StoredRun = Awaited<ReturnType<NonNullable<import("@harness/protocol").RunS
 type StoredEvent = import("@harness/protocol").TrajectoryEvent
 
 export interface JudgeSubmissionService {
-  submit(input: JudgeSubmitRequest & { idempotencyKey: string }): Promise<{ kind: "accepted" | "replayed"; runId: string } | { kind: "conflict" } | { kind: "not_found"; resource: "snapshot" }>
+  submit(input: JudgeSubmitRequest & { idempotencyKey: string }): Promise<
+    | { kind: "accepted" | "replayed"; runId: string }
+    | { kind: "conflict" }
+    | { kind: "invalid_report" }
+    | { kind: "not_found"; resource: "snapshot" }
+  >
 }
 
 export interface JudgeQueryStore {
@@ -157,6 +162,8 @@ export const createJudgeApi = (deps: {
     } catch {
       return Response.json({ error: { code: "execution_error", message: "Unable to accept Judge run" } }, { status: 503 })
     }
+    if (result.kind === "invalid_report")
+      return Response.json({ error: { code: "invalid_request", message: "Report contains unsafe or malformed metadata" } }, { status: 400 })
     if (result.kind === "conflict")
       return Response.json({ error: { code: "idempotency_conflict", message: "Idempotency key was used for a different request" } }, { status: 409 })
     if (result.kind === "not_found")

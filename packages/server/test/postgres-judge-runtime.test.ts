@@ -6,6 +6,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createIdGenerator, createO200kTokenizer, DiskSourceSnapshot, ProductionContextEngine, ProductionSecurityFilter, SnapshotIngestion, SnapshotManager, ToolRegistry } from "@harness/core"
 import type { ModelAttemptRequest, ModelAttemptResponse, ModelGatewayPort } from "@harness/protocol"
+import { ScriptedModelGateway, textResponse } from "@harness/core/testing"
 import { PostgresCancellation, PostgresRunStore, runMigrations } from "@harness/schema"
 import { ConservativePocPolicy } from "../src/poc-policy"
 import { createJudgeRuntime } from "../src/judge-runtime"
@@ -123,12 +124,14 @@ if (enabled && !await checkPostgresReachable(testDatabaseUrl!)) {
 
 if (enabled) {
   describe("Judge runtime PostgreSQL composition", () => {
-    test("serves a persisted UNVERIFIED run through the production listener without provider calls", async () => {
+    test("serves an UNVERIFIED run after one sanitized claim extraction through the production listener", async () => {
       await runMigrations({ url: testDatabaseUrl })
       const sourceRoot = await mkdtemp(join(tmpdir(), "harness-listener-source-"))
       const snapshotRoot = await mkdtemp(join(tmpdir(), "harness-listener-snapshots-"))
       const credential = "test-only-listener-credential"
-      let providerCalls = 0
+      const gateway = new ScriptedModelGateway([
+        textResponse('{"target":null,"rootCause":null,"attackScenario":null,"impact":null,"state":null}'),
+      ])
 
       try {
         await mkdir(join(sourceRoot, "src"))
@@ -142,14 +145,14 @@ if (enabled) {
           resolveSnapshotRoot: async (dir) => dir,
           startCheckedLocalServer: (await import("../src/production-startup")).startCheckedLocalServer,
           getCredential: async () => credential,
-          createGateway: () => ({ async executeAttempt(_request: ModelAttemptRequest): Promise<ModelAttemptResponse> { providerCalls++; throw new Error("provider must not be called for an unsupported report") } }),
+          createGateway: () => gateway,
         })
         try {
           const baseUrl = `http://${server.server.hostname}:${server.server.port}`
           const auth = { authorization: localAuthorization(credential) }
           expect((await fetch(`${baseUrl}/v1/health`, { headers: auth })).status).toBe(200)
           expect((await fetch(`${baseUrl}/v1/judge/runs`, { method: "POST" })).status).toBe(401)
-          const submit = await fetch(`${baseUrl}/v1/judge/runs`, { method: "POST", headers: { ...auth, "content-type": "application/json", "idempotency-key": `listener-e2e-${crypto.randomUUID()}` }, body: JSON.stringify({ finding: { findingId: "finding-listener-e2e", reportMarkdown: "Unsupported narrative." }, snapshotId: ingested.snapshotId }) })
+          const submit = await fetch(`${baseUrl}/v1/judge/runs`, { method: "POST", headers: { ...auth, "content-type": "application/json", "idempotency-key": `listener-e2e-${crypto.randomUUID()}` }, body: JSON.stringify({ finding: { findingId: "finding-listener-e2e", reportMarkdown: "Unsupported narrative.\nFixture marker test-only-model-secret" }, snapshotId: ingested.snapshotId }) })
           expect(submit.status).toBe(202)
           const { runId } = await submit.json() as { runId: string }
           let result: Response | undefined
@@ -160,9 +163,14 @@ if (enabled) {
           }
           expect(result?.status).toBe(200)
           expect(await result?.json()).toMatchObject({ runId, state: "completed", verdict: { validity: "unverified", verificationStatus: "UNVERIFIED", reasonCode: "UNRESOLVED" } })
-          expect((await fetch(`${baseUrl}/v1/judge/runs/${runId}/events`, { headers: auth })).status).toBe(200)
+          const trace = await fetch(`${baseUrl}/v1/judge/runs/${runId}/events`, { headers: auth })
+          expect(trace.status).toBe(200)
+          expect(await trace.text()).not.toContain("test-only-model-secret")
           expect((await fetch(`${baseUrl}/v1/judge/runs/${runId}/cancel`, { method: "POST", headers: auth })).status).toBe(409)
-          expect(providerCalls).toBe(0)
+          expect(gateway.calls).toHaveLength(1)
+          expect(gateway.calls[0].toolsDisabled).toBe(true)
+          expect(JSON.stringify(gateway.calls[0].items)).toContain("Fixture marker <redacted>")
+          expect(JSON.stringify(gateway.calls[0].items)).not.toContain("test-only-model-secret")
         } finally { await server.stop() }
       } finally {
         await rm(sourceRoot, { recursive: true, force: true })
@@ -170,7 +178,7 @@ if (enabled) {
       }
     })
 
-    test("completes an invalid report as UNVERIFIED without a provider request", async () => {
+    test("rejects scorer metadata before PostgreSQL admission or a provider request", async () => {
       await runMigrations({ url: testDatabaseUrl })
       const sourceRoot = await mkdtemp(join(tmpdir(), "harness-judge-source-"))
       const snapshotRoot = await mkdtemp(join(tmpdir(), "harness-judge-snapshots-"))
@@ -225,23 +233,13 @@ if (enabled) {
         const submit = await runtime.api.fetch(new Request("http://localhost/v1/judge/runs", {
           method: "POST",
           headers: { authorization: localAuthorization("postgres-e2e-credential"), "content-type": "application/json", "idempotency-key": `postgres-e2e-${crypto.randomUUID()}` },
-          body: JSON.stringify({ finding: { findingId: "finding-postgres-e2e", reportMarkdown: "This narrative has no supported report fields." }, snapshotId: ingested.snapshotId }),
+          body: JSON.stringify({ finding: { findingId: "finding-postgres-e2e", reportMarkdown: "Claim.\n\n**Ground truth:** synthetic" }, snapshotId: ingested.snapshotId }),
         }))
-        expect(submit.status).toBe(202)
-        const { runId } = await submit.json() as { runId: string }
-        expect(await runtime.worker.runOnce()).toBe(1)
-
-        const result = await runtime.api.fetch(new Request(`http://localhost/v1/judge/runs/${runId}`, {
-          headers: { authorization: localAuthorization("postgres-e2e-credential") },
-        }))
-        expect(result.status).toBe(200)
-        expect(await result.json()).toMatchObject({
-          runId,
-          state: "completed",
-          verdict: { validity: "unverified", verificationStatus: "UNVERIFIED", reasonCode: "UNRESOLVED" },
-        })
+        expect(submit.status).toBe(400)
+        expect(await submit.text()).not.toContain("synthetic")
+        expect(await store.findActiveRunsBySnapshot(ingested.snapshotId)).toEqual([])
+        expect(await runtime.worker.runOnce()).toBe(0)
         expect(providerCalls).toBe(0)
-        expect((await store.loadRun(runId))?.state).toBe("completed")
       } finally {
         await store.close()
         await rm(sourceRoot, { recursive: true, force: true })

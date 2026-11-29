@@ -18,7 +18,8 @@ export const redactSecrets = (text: string, explicitSecrets: readonly string[] =
   if (!text) return text
   let result = text
 
-  result = result.replace(CONNECTION_URL_CREDENTIALS, (_match, protocol: string) => {
+  result = result.replace(CONNECTION_URL_CREDENTIALS, (match, protocol: string, user: string, password: string) => {
+    if (user === "<redacted>" && password === "<redacted>") return match
     return `${protocol}${RedactedPlaceholder}:${RedactedPlaceholder}@`
   })
   result = result.replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, `Bearer ${RedactedSecretPlaceholder}`)

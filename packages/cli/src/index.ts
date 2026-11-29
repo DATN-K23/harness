@@ -556,13 +556,18 @@ async function runCommand(
       }
 
       if (parsed.finding !== undefined) {
-        const { JudgeRunner } = await import("@harness/core")
+        const { JudgeRunner, sanitizeJudgeReport } = await import("@harness/core")
         const findingId = `finding-${Date.now()}`
         const runId = `run-${Date.now()}`
         // A JSON finding keeps only its claim fields, so adjudication metadata never reaches the run (R2).
-        const reportMarkdown = claimMarkdown(findingMarkdown)
-        if (reportMarkdown === undefined) {
+        const claim = claimMarkdown(findingMarkdown)
+        if (claim === undefined) {
           stderr(`Error: Finding file '${parsed.finding}' is JSON but not one finding object with claim fields (title, description …).`)
+          return 1
+        }
+        const reportMarkdown = sanitizeJudgeReport(claim, secrets)
+        if (reportMarkdown === undefined) {
+          stderr("Error: Finding report contains unsafe or malformed metadata.")
           return 1
         }
         const judgeInput: import("@harness/core").JudgeRunInput = {
@@ -684,6 +689,7 @@ async function runCommand(
           security,
           ingestion,
           sanitizer,
+          secrets,
           verification: unavailableVerification,
           cancellation,
           clock,

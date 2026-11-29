@@ -30,6 +30,7 @@ import {
   type TrajectoryEvent,
 } from "@harness/protocol"
 import { verificationPromptDigest } from "../judge/bidirectional-verifier"
+import { sanitizeJudgeReport } from "../ingestion/judge-report"
 import { claimExtractionPrompt } from "../judge/claim-extraction"
 import { DefaultEvidenceSaturationReads, DefaultVerificationStepBudget } from "../judge/step-budget"
 import { structuredOutputPrompt } from "../judge/structured-output"
@@ -116,6 +117,7 @@ export interface JudgeRunInput {
 
 export interface JudgeRunnerDeps {
   store: RunStorePort
+  secrets?: readonly string[]
   contextEngine: ContextEnginePort
   gateway: ModelGatewayPort
   tools: ToolRegistryPort
@@ -205,6 +207,8 @@ const addUsage = (left: ModelUsage, right: ModelUsage): ModelUsage => ({
 /** One run of one worker: the loop state lives here, so the never-throw wrapper can report what was spent. */
 class RunExecution {
   private readonly runId: string
+  private readonly input: JudgeRunInput
+  private readonly invalidReport: boolean
   private readonly systemPrompt: string
   private readonly retryPolicy: RetryPolicy
   private writer: RunWriter | undefined
@@ -224,9 +228,12 @@ class RunExecution {
   constructor(
     private readonly deps: JudgeRunnerDeps,
     private readonly claim: RunClaim,
-    private readonly input: JudgeRunInput,
+    input: JudgeRunInput,
   ) {
     this.runId = claim.runId
+    const reportMarkdown = sanitizeJudgeReport(input.finding.reportMarkdown, deps.secrets)
+    this.invalidReport = reportMarkdown === undefined
+    this.input = { ...input, finding: { ...input.finding, reportMarkdown: reportMarkdown ?? "" } }
     this.systemPrompt = deps.systemPrompt ?? loadPrompt("judge-system.v2").text
     this.retryPolicy = createRetryPolicy({
       gateway: deps.gateway,
@@ -321,6 +328,14 @@ class RunExecution {
       return this.write.commit({ state: "failed", reason: hydration.reason, message: hydration.message })
     const { history } = hydration
     if (history.terminalPending !== undefined) return this.write.finishPending(history.terminalPending)
+    if (history.items.length > 0 && (this.invalidReport || history.items.some((item) => {
+      if (item.type !== "candidate_finding" && item.type !== "submitter_poc") return false
+      return sanitizeJudgeReport(item.content, this.deps.secrets) !== item.content
+    }))) {
+      return this.write.commit({
+        state: "failed", reason: "persistence_failure", message: "persisted candidate context does not pass report sanitization",
+      })
+    }
 
     const built = await this.snapshot()
     const started = events.find((event) => event.type === "run.started")
@@ -444,6 +459,7 @@ class RunExecution {
       deps: this.deps,
       runId: this.runId,
       input: this.input,
+      invalidReport: this.invalidReport,
       persist: this.write.persist,
       systemPrompt: this.systemPrompt,
       signal: this.signal,

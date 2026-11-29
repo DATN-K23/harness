@@ -24,6 +24,6 @@ export interface StateProbeResult {
 export interface VerificationPort {
   readonly supportsStateProbe?: boolean
   readonly executionProfile?: Extract<LocalExecutionProfile, { backend: "host" | "scripted" }>
-  runSingleShot(input: StageInput & { testFile: string }, signal?: AbortSignal): Promise<VerificationResult>
+  runSingleShot(input: StageInput & { testFile: string; claimId?: string }, signal?: AbortSignal): Promise<VerificationResult>
   runStateProbe(input: StageInput & { probedTestFile: string }, signal?: AbortSignal): Promise<StateProbeResult>
 }

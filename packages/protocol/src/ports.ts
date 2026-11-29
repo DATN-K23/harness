@@ -1,6 +1,7 @@
 import type { RunState, TrajectoryEvent } from "./events"
 import type { TerminalReason } from "./stop-conditions"
 import { z } from "zod"
+import { Sha256DigestSchema } from "./run-config"
 
 // Every type in this file that the agent can see (findings, tool results, stage results, snapshot reads)
 // is free of labels, ground truth, adjudication reports and scores; scorer data never crosses these ports.
@@ -88,9 +89,25 @@ export interface ExtractedClaimFields {
   state?: string
 }
 
+export const ReportPocArtifactSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("absent") }),
+  z.strictObject({ kind: z.literal("ambiguous") }),
+  z.strictObject({
+    kind: z.literal("selected"),
+    findingId: z.string().min(1),
+    snapshotId: z.string().min(1),
+    targetContract: z.string().min(1),
+    targetFunction: z.string().min(1),
+    startLine: z.number().int().positive(),
+    endLine: z.number().int().positive(),
+    digest: Sha256DigestSchema,
+  }),
+])
+export type ReportPocArtifact = z.infer<typeof ReportPocArtifactSchema>
+
 export type IngestionResult =
   | { kind: "missing_poc" }
-  | { kind: "narrative_only"; pocCode?: string; claim: DeconstructedClaim }
+  | { kind: "narrative_only"; pocCode?: string; pocArtifact?: ReportPocArtifact; claim: DeconstructedClaim }
   | {
       kind: "incomplete"
       reason: "unsupported_report" | "target_not_found"

@@ -5,8 +5,10 @@ import type { LocalExecutionProfile, SourceSnapshotPort, VerificationTelemetry }
 import { createLocalExecution, isStagedPath, type PinnedExecutable } from "../execution"
 import { isDeniedSourceFile } from "../source/source-snapshot"
 import { digestOf, textDigest } from "../util/digest"
+import { createTimeoutSignal } from "../util/timeout-signal"
 import type { VerificationPort, VerificationResult } from "./contracts"
 import { unavailableVerification } from "./unavailable-verification"
+import { checkReviewedFixture, ReviewedFixturePolicyVersion } from "./reviewed-fixture-policy"
 
 const TestPath = "test/HarnessFixture.t.sol"
 const TimeoutMs = 65_000
@@ -32,6 +34,16 @@ interface VersionedExecutable extends PinnedExecutable { readonly version: strin
 
 export interface ReviewedFoundryFixture {
   readonly snapshotId: string
+  readonly review: {
+    readonly fixtureId: string
+    readonly claimId: string
+    readonly policyVersion: number
+    readonly templateVersion: string
+    readonly workerProfile?: string
+    readonly templateFiles: readonly string[]
+    /** Exact assertion the maintainer reviewed inside the selected test. */
+    readonly assertion: string
+  }
   /** Path to digest of the canonical projection (snapshot lines joined by LF). */
   readonly files: Readonly<Record<string, string>>
   readonly testDigest: string
@@ -73,15 +85,21 @@ const testStatus = (output: string, contract: string, test: string) => {
 export const createReviewedFoundryVerification = (options: {
   enabled: boolean
   snapshot: SourceSnapshotPort
-  approvedFixture: ReviewedFoundryFixture
+  approvedFixture?: ReviewedFoundryFixture
+  worker?: { id: string; preflight: (signal: AbortSignal) => Promise<void> }
 }): VerificationPort => {
-  if (!options.enabled) return unavailableVerification
+  if (!options.enabled || !options.approvedFixture) return unavailableVerification
 
   const snapshot = options.snapshot
   const approved = structuredClone(options.approvedFixture)
   const entries = Object.entries(approved.files)
+  const inventory = new Set([TestPath, ...entries.map(([path]) => path)])
+  const { review } = approved
   const { forge, solc, platform, architecture } = approved.toolchain
   const validManifest = isDigest(approved.testDigest) &&
+    Boolean(review?.fixtureId && review.claimId && review.templateVersion && review.assertion) &&
+    review.policyVersion === ReviewedFixturePolicyVersion &&
+    review.templateFiles.length > 0 && review.templateFiles.every((path) => Object.hasOwn(approved.files, path)) &&
     identifier.test(approved.contract) && /^test[A-Za-z0-9_]+$/.test(approved.test) &&
     isDigest(forge.digest) && isDigest(solc.digest) && Boolean(forge.version && solc.version) &&
     entries.every(([path, digest]) => isSnapshotPath(path) && isDigest(digest)) &&
@@ -89,7 +107,11 @@ export const createReviewedFoundryVerification = (options: {
 
   const executionProfile: Extract<LocalExecutionProfile, { backend: "host" }> = Object.freeze({
     version: 1, backend: "host", platform, architecture,
-    policyDigest: digestOf({ version: 1, config: BuildConfig, args: forgeArgs("<workspace>", "<compiler>", approved.contract, approved.test) }),
+    policyDigest: digestOf({
+      version: ReviewedFixturePolicyVersion, review: review ?? null, snapshotId: approved.snapshotId,
+      template: review?.templateFiles.map((path) => [path, approved.files[path] ?? null]) ?? [],
+      config: BuildConfig, args: forgeArgs("<workspace>", "<compiler>", approved.contract, approved.test),
+    }),
     toolchainDigest: digestOf({ platform, architecture, forge: [forge.version, forge.digest], solc: [solc.version, solc.digest] }),
     snapshotDigest: digestOf(approved.files), testDigest: approved.testDigest,
     timeoutMs: TimeoutMs, maxOutputBytes: MaxOutputBytes,
@@ -106,6 +128,7 @@ export const createReviewedFoundryVerification = (options: {
       let outputBytes = 0
       let maxRssBytes: number | undefined
       let permissionDecision: VerificationTelemetry["permissionDecision"] = "not_evaluated"
+      let policyFinding: { ruleId: string; line?: number } | undefined
       const result = (outcome: VerificationResult["outcome"], exitCode = -1): VerificationResult => {
         const durationMs = performance.now() - start
         return {
@@ -118,12 +141,14 @@ export const createReviewedFoundryVerification = (options: {
             preparationMs: preparationMs || (processMs === 0 && cleanupMs === 0 ? durationMs : 0),
             processMs, cleanupMs, totalMs: durationMs,
             ...(maxRssBytes === undefined ? {} : { maxRssBytes }),
+            ...(policyFinding === undefined ? {} : { policyRuleId: policyFinding.ruleId, policyLine: policyFinding.line }),
           },
         }
       }
       if (signal?.aborted) return result("cancelled")
       const { snapshotId, testFile } = input
-      if (!validManifest || snapshotId !== approved.snapshotId || textDigest(testFile) !== approved.testDigest) {
+      if (!validManifest || snapshotId !== approved.snapshotId || input.claimId !== review.claimId ||
+          textDigest(testFile) !== approved.testDigest) {
         permissionDecision = "denied"
         return result("denied")
       }
@@ -131,9 +156,29 @@ export const createReviewedFoundryVerification = (options: {
         permissionDecision = "unavailable"
         return result("unavailable")
       }
+      policyFinding = checkReviewedFixture({
+        code: testFile, path: TestPath, files: inventory,
+        test: { contract: approved.contract, name: approved.test, assertion: review.assertion },
+      })
+      if (policyFinding !== undefined) {
+        permissionDecision = "denied"
+        return result("denied")
+      }
 
-      const deadline = AbortSignal.timeout(TimeoutMs)
-      const abort = signal ? AbortSignal.any([signal, deadline]) : deadline
+      const deadline = createTimeoutSignal(TimeoutMs)
+      const abort = signal ? AbortSignal.any([signal, deadline.signal]) : deadline.signal
+      if (review.workerProfile !== undefined) {
+        try {
+          if (options.worker?.id !== review.workerProfile) throw new Error("Fixture worker profile mismatch")
+          await options.worker.preflight(abort)
+          abort.throwIfAborted()
+        } catch {
+          deadline.dispose()
+          permissionDecision = "unavailable"
+          policyFinding = { ruleId: "fixture_worker_profile" }
+          return result(signal?.aborted ? "cancelled" : deadline.signal.aborted ? "timed_out" : "unavailable")
+        }
+      }
       let cwd: string | undefined
       let cleanupConfirmed = true
       let outcome: VerificationResult["outcome"] = "setup_failed"
@@ -152,11 +197,19 @@ export const createReviewedFoundryVerification = (options: {
           const read = (endLine: number) => snapshot.readLines({ snapshotId, path, startLine: 1, endLine }, abort)
           const first = await read(Number.MAX_SAFE_INTEGER)
           const content = first.kind === "out_of_range" && first.lineCount > 0 ? await read(first.lineCount) : first
-          if (content.kind !== "ok") throw new Error("fixture input unavailable")
+          if (content.kind !== "ok") {
+            policyFinding = { ruleId: "fixture_dependency" }
+            throw new Error("fixture input unavailable")
+          }
           const projected = content.lines.join("\n")
           if (textDigest(projected) !== digest) {
             permissionDecision = "denied"
             throw new Error("fixture input changed")
+          }
+          policyFinding = checkReviewedFixture({ code: projected, path, files: inventory })
+          if (policyFinding !== undefined) {
+            permissionDecision = "denied"
+            throw new Error("fixture dependency is outside the reviewed policy")
           }
           await stage(path, projected)
         }
@@ -184,12 +237,13 @@ export const createReviewedFoundryVerification = (options: {
           outcome = status === "Success" && exitCode === 0 ? "passed"
             : status === "Failure" && exitCode !== 0 ? "assertion_failed" : "setup_failed"
         } else {
-          outcome = ran.outcome === "cancelled" && deadline.aborted && !signal?.aborted ? "timed_out" : ran.outcome
+          outcome = ran.outcome === "cancelled" && deadline.signal.aborted && !signal?.aborted ? "timed_out" : ran.outcome
         }
       } catch (error) {
-        outcome = signal?.aborted ? "cancelled" : deadline.aborted || (error instanceof DOMException && error.name === "TimeoutError")
+        outcome = signal?.aborted ? "cancelled" : deadline.signal.aborted || (error instanceof DOMException && error.name === "TimeoutError")
           ? "timed_out" : permissionDecision === "denied" ? "denied" : "setup_failed"
       } finally {
+        deadline.dispose()
         if (preparationMs === 0) preparationMs = performance.now() - start
         if (cwd !== undefined && cleanupConfirmed) {
           const cleanupStart = performance.now()

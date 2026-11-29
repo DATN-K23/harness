@@ -130,6 +130,8 @@ export const VerificationTelemetrySchema = z.object({
   preparationMs: z.number().nonnegative(), processMs: z.number().nonnegative(),
   cleanupMs: z.number().nonnegative(), totalMs: z.number().nonnegative(),
   maxRssBytes: z.number().int().nonnegative().optional(),
+  policyRuleId: z.string().regex(/^[a-z_]+$/).optional(),
+  policyLine: z.number().int().positive().optional(),
 })
 export type VerificationTelemetry = z.infer<typeof VerificationTelemetrySchema>
 

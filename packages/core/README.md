@@ -109,6 +109,15 @@ Source digests cover snapshot lines joined with LF. Run reviewed fixtures in a s
 accessible research labels or scorer credentials. The flag alone cannot admit a new PoC. Server and ordinary CLI
 Judge use unavailable verification, and real state probes remain unavailable.
 
+The fixture manifest binds the claim ID, snapshot, test digest, selected test, assertion, policy version and setup
+file inventory. The reviewed fixture policy checks that imports resolve within the pinned inventory and that the
+selected test contains the reviewed assertion as its sole statement. Forge checks Solidity syntax during compilation.
+Review the manifest again whenever a fixture byte, claim, setup dependency or toolchain artifact changes.
+
+Report ingestion records the position and digest of a unique test-shaped excerpt. Its digest includes internal line
+endings and whitespace and excludes the line terminator before the closing fence. An ambiguous excerpt stays
+unselected. Report excerpts provide narrative evidence and cannot authorize a native process.
+
 The driver checks runtime and toolchain availability on the host. This does not establish full Harness support
 for that platform. Prepare the official Forge and solc releases offline and verify their release checksums before
 passing their absolute executable paths and `sha256:` digests to the opt-in fixture test:
@@ -127,6 +136,28 @@ resolved snapshot digest for frozen experiment identity. A backend, platform, po
 change requires a new profile. The verifier records safe permission decisions, output bytes, phase timings and
 observed peak RSS when available. Raw compiler output stays private to the verification operation. Historical
 sandbox stages and configuration remain readable with their original payloads and digests.
+
+### Isolated acceptance for the synthetic value fixture
+
+Use the optional test launcher with matching Linux Forge and solc binaries. It verifies both SHA-256 digests before
+building, and the local verifier checks the copies again before spawn. The build copies workspace manifests, Core
+and Protocol source, and the selected test files into a temporary context. The container uses a read-only root,
+64 MiB of writable tmpfs, no network, no host bind mounts, a non-root user and limits for CPU, memory and PIDs.
+Preflight checks the effective profile before Forge runs. The launcher removes its container, image tag and
+temporary context after settlement, interruption or its 120-second execution deadline.
+
+```sh
+HARNESS_TEST_FORGE=/absolute/path/to/linux-forge \
+HARNESS_TEST_FORGE_SHA256=sha256:REPLACE_WITH_VERIFIED_FORGE_DIGEST \
+HARNESS_TEST_SOLC=/absolute/path/to/linux-solc \
+HARNESS_TEST_SOLC_SHA256=sha256:REPLACE_WITH_VERIFIED_SOLC_DIGEST \
+HARNESS_TEST_SOLC_VERSION=0.8.31 \
+bun run packages/core/test/verification/run-isolated-fixture.ts
+```
+
+The acceptance profile for Linux ARM64 uses Bun 1.3.14, Forge 1.5.1 and solc 0.8.31. Fixture bytes and their reviewed
+digests are recorded in [reviewed-value-fixture.ts](test/verification/reviewed-value-fixture.ts). This test launcher
+is separate from the portable host driver and the production Judge composition.
 
 ### Replacement evidence
 

@@ -85,6 +85,31 @@ describe("JudgeRunner: zero-token fast-reject", () => {
     expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ enablePocExecution: true })
   })
 
+  test("records report artifact provenance without sending the excerpt to verification", async () => {
+    const world = createWorld()
+    const snapshot = new InMemorySnapshot({
+      snapshotId: "snap-1", files: { "src/Vault.sol": "contract Vault { function withdraw() external {} }" },
+    })
+    const worker = world.worker({
+      ingestionPort: new SnapshotIngestion({ source: snapshot }), script: [verdictText],
+    })
+    const input = runInput({ enablePocExecution: true, enableBidirectionalVerification: false })
+    const reportMarkdown = [
+      "Target: Vault.withdraw", "Root cause: sample claim", "Impact: expected output",
+      "```solidity", "contract Sample { function testValue() public { assert(true); } }", "```",
+    ].join("\n")
+    const result = await worker.start("worker-a", { ...input, finding: { ...input.finding, reportMarkdown } })
+    expect(result).toMatchObject({ kind: "committed", state: "completed" })
+    expect((await world.events("stage.finished"))[0].payload).toMatchObject({
+      stage: "ingestion", pocArtifact: {
+        kind: "selected", snapshotId: "snap-1", targetContract: "Vault", targetFunction: "withdraw",
+        startLine: 5, endLine: 5, digest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
+      },
+    })
+    expect(worker.sanitizer.sanitizeCalls).toHaveLength(0)
+    expect(worker.verification.singleShotCalls).toHaveLength(0)
+  })
+
   test("explicit opt-in does not make narrative-only input generate or execute a witness", async () => {
     const world = createWorld()
     const claim = { targetContracts: ["Vault"], targetFunctions: ["withdraw"], rootCause: "bad auth", attackScenario: "attacker calls", callerAssumptions: [], claimedImpact: "fund loss", claimedState: "balance reduced" }

@@ -4,6 +4,7 @@ import { ModelAttemptErrorClassifications, ModelPricingStatuses, ModelUsageSchem
 import { RunConfigSnapshotSchema, Sha256DigestSchema, VerificationTelemetrySchema } from "./run-config"
 import { BudgetTerminalReasonSchema, TerminalReasonSchema } from "./stop-conditions"
 import { VerdictReasonCodes, JudgeVerdictSchema } from "./verdict"
+import { ReportPocArtifactSchema } from "./ports"
 
 export const RunStates = [
   "accepted",
@@ -237,6 +238,7 @@ export const EventPayloadSchemas = {
     reasonCode: z.string().optional(),
     durationMs: z.number().int().nonnegative(),
     verification: VerificationTelemetrySchema.optional(),
+    pocArtifact: ReportPocArtifactSchema.optional(),
   }),
   "step.started": z.object({ stepIndex: z.number().int().positive(), toolsDisabled: z.boolean() }),
 } satisfies Record<EventType, z.ZodType>

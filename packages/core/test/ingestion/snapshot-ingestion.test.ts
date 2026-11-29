@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { InMemorySnapshot } from "../../src/source/in-memory-snapshot"
 import { SnapshotIngestion } from "../../src/ingestion/snapshot-ingestion"
+import { textDigest } from "../../src/util/digest"
 
 const files = {
   "src/Vault.sol": "pragma solidity ^0.8.20;\ncontract Vault {\n    function withdraw() external {}\n}\n",
@@ -15,6 +16,7 @@ describe("SnapshotIngestion", () => {
     const result = await new SnapshotIngestion({ source }).ingest({ runId: "run-1", snapshotId: "snap-1", finding: finding(narrative) })
     expect(result).toEqual({
       kind: "narrative_only",
+      pocArtifact: { kind: "absent" },
       claim: { targetContracts: ["Vault"], targetFunctions: ["withdraw"], rootCause: "access check missing", attackScenario: "attacker withdraws", callerAssumptions: [], claimedImpact: "funds stolen", claimedState: "vault balance decreases" },
     })
     // The explicit target is confirmed in the file named after the contract; nothing else is read.
@@ -27,13 +29,48 @@ describe("SnapshotIngestion", () => {
     expect(result).toMatchObject({ kind: "narrative_only", pocCode: "contract Exploit { function testExploit() public { require(true); } }" })
   })
 
+  const scan = (reportMarkdown: string) =>
+    new SnapshotIngestion({ source: snapshot() }).ingest({ runId: "run-1", snapshotId: "snap-1", finding: finding(reportMarkdown) })
+  const fence = (code: string) => "\n```solidity\n" + code + "\n```"
+  const reviewedExample = "contract Example { function testValue() public { assert(true); } }"
+
+  test("reports the unique test and its source span even when a Solidity example comes first", async () => {
+    for (const blocks of [[fence("contract Illustration {}"), fence(reviewedExample)], [fence(reviewedExample), fence("contract Illustration {}")]]) {
+      const report = narrative + blocks.join("\n")
+      const line = report.slice(0, report.indexOf(reviewedExample)).split("\n").length
+      expect(await scan(report)).toMatchObject({
+        pocCode: reviewedExample,
+        pocArtifact: { kind: "selected", findingId: "candidate-1", snapshotId: "snap-1", targetContract: "Vault", targetFunction: "withdraw", startLine: line, endLine: line },
+      })
+    }
+  })
+
+  test.each([
+    [fence(reviewedExample) + "\n" + fence(reviewedExample.replace("Example", "Other")), "ambiguous"],
+    [fence("assert(true);"), "absent"],
+    ["\n```solidity\n" + reviewedExample, "ambiguous"],
+    ["", "absent"],
+  ])("labels report candidate %p as %s without promoting it to a test", async (code, expected) => {
+    const result = await scan(narrative + code)
+    expect(result).toMatchObject({ kind: "narrative_only", pocArtifact: { kind: expected } })
+    expect(result).not.toHaveProperty("pocCode")
+  })
+
+  test("the digest covers the returned excerpt including whitespace and internal CRLF", async () => {
+    const excerpt = "  contract Example {\r\n    function testValue() public { assert(true); }\r\n  }  "
+    expect(await scan(narrative + fence(excerpt).replaceAll("\n", "\r\n").replaceAll("\r\r", "\r"))).toMatchObject({
+      pocCode: excerpt,
+      pocArtifact: { kind: "selected", digest: textDigest(excerpt) },
+    })
+  })
+
   test("pairs code fences in order, so prose between two fences is never taken as the PoC", async () => {
     const ingest = (report: string) =>
       new SnapshotIngestion({ source: snapshot() }).ingest({ runId: "run-1", snapshotId: "snap-1", finding: finding(report) })
     const textOnly = `${narrative}\n\n\`\`\`text\nx = y + z\n\`\`\`\n\nprose between fences\n\n\`\`\`text\na = b\n\`\`\``
     expect(await ingest(textOnly)).not.toHaveProperty("pocCode")
-    const withPoc = `${narrative}\n\n\`\`\`text\nx = y + z\n\`\`\`\n\nprose\n\n\`\`\`solidity\ncontract Exploit {}\n\`\`\``
-    expect(await ingest(withPoc)).toMatchObject({ pocCode: "contract Exploit {}" })
+    const withPoc = textOnly + fence(reviewedExample)
+    expect(await ingest(withPoc)).toMatchObject({ pocCode: reviewedExample })
   })
 
   test("does not interpret code-fenced Solidity as report metadata or JSON", async () => {

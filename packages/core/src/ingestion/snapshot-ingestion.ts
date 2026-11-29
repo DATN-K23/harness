@@ -1,5 +1,6 @@
 import type { DeconstructedClaim, IngestionPort, IngestionResult, SourceSnapshotPort } from "@harness/protocol"
 import { hasProhibitedJudgeMetadata } from "./judge-report"
+import { indexReportPoc } from "./report-poc-artifact"
 import { draftClaim, missingFields, withExtracted, type ClaimDraft } from "./report-normalizer"
 import { MaxResolutionLines, resolveTarget, type ResolvedTarget } from "./target-resolver"
 
@@ -31,10 +32,6 @@ export class SnapshotIngestion implements IngestionPort {
     const { reportMarkdown } = input.finding
     if (new TextEncoder().encode(reportMarkdown).byteLength > (this.options.maxReportBytes ?? MaxReportBytes)) return { kind: "invalid_report" }
     if (hasProhibitedJudgeMetadata(reportMarkdown)) return { kind: "invalid_report" }
-    // matchAll consumes fences pairwise; a single search could open at one block's closing fence and capture prose.
-    const pocCode = [...reportMarkdown.matchAll(/```([^\n]*)\n([\s\S]*?)```/g)]
-      .find((fence) => /^(?:solidity|sol|forge)?\s*$/i.test(fence[1]!))?.[2]
-      ?.trim()
     // Any platform's layout is mapped onto the claim fields by excerpt; the report itself is never rewritten.
     const draft = withExtracted(draftClaim(reportMarkdown), input.extracted, reportMarkdown)
 
@@ -49,6 +46,10 @@ export class SnapshotIngestion implements IngestionPort {
       return { kind: "incomplete", reason: unresolvedTarget ? "target_not_found" : "unsupported_report", missingFields: missing }
     }
     // The model reads the source it needs through the snapshot tools; ingestion only maps the report onto a claim.
-    return { kind: "narrative_only", claim: toClaim(draft, target), ...(pocCode ? { pocCode } : {}) }
+    const artifact = indexReportPoc(reportMarkdown, {
+      findingId: input.finding.findingId, snapshotId: input.snapshotId,
+      targetContract: target.contract, targetFunction: target.functionName,
+    })
+    return { kind: "narrative_only", claim: toClaim(draft, target), ...artifact }
   }
 }

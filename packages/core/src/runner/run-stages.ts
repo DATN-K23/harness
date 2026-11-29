@@ -4,7 +4,9 @@ import {
   type ClaimField,
   type ContextItem,
   type DeconstructedClaim,
+  type EventPayload,
   type IngestionResult,
+  type ReportPocArtifact,
   type StopReason,
   type ToolRegistryPort,
 } from "@harness/protocol"
@@ -67,7 +69,7 @@ const runStage = async <Result>(
   stage: StageName,
   call: () => Promise<Result>,
   rejected: (result: Result) => string | undefined,
-  telemetry?: (result: Result) => import("@harness/protocol").VerificationTelemetry | undefined,
+  telemetry?: (result: Result) => Pick<EventPayload<"stage.finished">, "verification" | "pocArtifact"> | undefined,
 ) => {
   const { clock } = context.deps
   const startedAt = clock.nowMs()
@@ -81,12 +83,11 @@ const runStage = async <Result>(
     throw error instanceof StepFault ? error : new StepFault("worker_interrupted", error)
   })
   const reasonCode = rejected(result)
-  const verification = telemetry?.(result)
   await context.persist("stage.finished", {
     stage,
     outcome: reasonCode === undefined ? "ok" : "rejected",
     ...(reasonCode === undefined ? {} : { reasonCode }),
-    ...(verification === undefined ? {} : { verification }),
+    ...telemetry?.(result),
     durationMs: durationMs(),
   })
   return result
@@ -94,7 +95,7 @@ const runStage = async <Result>(
 
 /** What an ingestion result means for the run: a claim to judge, a zero-token fast-reject, or an unresolved end. */
 type Admission =
-  | { kind: "judge"; claim?: DeconstructedClaim; pocCode?: string }
+  | { kind: "judge"; claim?: DeconstructedClaim; pocCode?: string; pocArtifact?: ReportPocArtifact; fixtureEligible: boolean }
   | { kind: "fast_reject"; reject: FastReject }
   /** `missing` is set when the report only lacked claim fields, which claim extraction may still locate. */
   | { kind: "unresolved"; wording: VerdictWording; missing?: ClaimField[] }
@@ -150,6 +151,7 @@ const admit = (ingested: IngestionResult): Admission => {
       // A malformed claim next to a PoC is dropped: the PoC is still judged, without claim-driven verification.
       return {
         kind: "judge",
+        fixtureEligible: true,
         pocCode: pocOf(ingested.pocCode),
         ...(ingested.claim !== undefined && isValidDeconstructedClaim(ingested.claim) ? { claim: ingested.claim } : {}),
       }
@@ -159,7 +161,10 @@ const admit = (ingested: IngestionResult): Admission => {
         return { kind: "unresolved", wording: insufficient(ingested.missingFields, false), missing: ingested.missingFields }
       if (ingested.claim === undefined) return { kind: "unresolved", wording: unmapped(ingested.kind === "incomplete" ? ingested.reason : ingested.kind) }
       if (!isValidDeconstructedClaim(ingested.claim)) return { kind: "unresolved", wording: InvalidClaim }
-      return { kind: "judge", claim: ingested.claim, pocCode: pocOf(ingested.pocCode) }
+      return {
+        kind: "judge", claim: ingested.claim, pocCode: pocOf(ingested.pocCode), fixtureEligible: false,
+        ...(ingested.kind === "narrative_only" ? { pocArtifact: ingested.pocArtifact } : {}),
+      }
     }
   }
 }
@@ -260,6 +265,7 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
       ? Promise.resolve<IngestionResult>({ kind: "invalid_report" })
       : deps.ingestion.ingest({ ...stage, finding: input.finding }, signal),
     (result) => admissionRejection(admit(result)),
+    (result) => result.kind === "narrative_only" ? { pocArtifact: result.pocArtifact } : undefined,
   )
   let admission = admit(ingested)
   if (admission.kind === "unresolved" && admission.missing !== undefined && input.config.enableClaimExtraction === true) {
@@ -268,6 +274,7 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
       "claim_extraction",
       () => extractClaim(context),
       (result) => (result.kind === "ended" ? result.code : result.admission.kind === "judge" ? undefined : "INSUFFICIENT_REPORT"),
+      (result) => result.kind === "admitted" && result.admission.kind === "judge" ? { pocArtifact: result.admission.pocArtifact } : undefined,
     )
     if (extraction.kind === "ended") return end(extraction.terminal)
     admission = extraction.admission
@@ -279,6 +286,8 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
   const { pocCode } = admission
   if (pocCode === undefined) return { kind: "passed", ...judged, trace: "" }
   if (!input.config.enablePocExecution) return { kind: "passed", ...judged, pocCode, trace: "" }
+  // Excerpts indexed by report ingestion remain narrative evidence. An internal composition supplies approved fixtures separately.
+  if (!admission.fixtureEligible) return { kind: "passed", ...judged, pocCode, trace: "" }
 
   const sanitized = await runStage(
     context,
@@ -305,7 +314,7 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
     "verification",
     () => deps.verification.runSingleShot({ ...stage, testFile: sanitized.stitchedTestFile }, signal),
     (result) => (result.outcome === "passed" ? undefined : "EXECUTION_FAILED"),
-    (result) => result.telemetry,
+    (result) => result.telemetry === undefined ? undefined : { verification: result.telemetry },
   ).catch((error: unknown) => {
     if (error instanceof VerificationCallFailed) return undefined
     throw error

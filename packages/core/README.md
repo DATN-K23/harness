@@ -156,8 +156,27 @@ bun run packages/core/test/verification/run-isolated-fixture.ts
 ```
 
 The acceptance profile for Linux ARM64 uses Bun 1.3.14, Forge 1.5.1 and solc 0.8.31. Fixture bytes and their reviewed
-digests are recorded in [reviewed-value-fixture.ts](test/verification/reviewed-value-fixture.ts). This test launcher
-is separate from the portable host driver and the production Judge composition.
+digests are recorded in [reviewed-value-fixture.ts](src/verification/reviewed-value-fixture.ts). The test launcher
+also checks both arms of the internal fixture CLI in the isolated worker.
+
+### Internal fixture CLI
+
+From the repository root, the off arm records the reviewed case and the disabled execution profile as JSON.
+
+```sh
+bun run packages/cli/src/index.ts judge-fixture --fixture reviewed-value
+```
+
+Inside the isolated Linux ARM64 worker with the pinned binaries in `/usr/local/lib/harness-fixture`, opt in with
+`judge-fixture --fixture reviewed-value --poc`. A missing profile or toolchain returns an unavailable outcome
+and a nonzero exit code. The built-in catalog owns the test bytes, snapshot and executable hashes. The command
+exports an in-memory trajectory as JSON and uses zero provider attempts. It is available before local application
+environment files are loaded.
+
+The `run.started` event records the fixture input digest and, when enabled, the host execution profile.
+The verification event carries versioned runtime evidence only when the result matches the reviewed fixture,
+claim, snapshot, profile, suite and test. The final fixture verdict stays `unverified` because the runtime result
+is a synthetic assertion outcome. New source-only Judge verdicts carry a static basis in their completion event.
 
 ### Replacement evidence
 

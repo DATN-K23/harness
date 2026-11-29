@@ -57,6 +57,19 @@ describe("canonicalize", () => {
 })
 
 describe("run configuration snapshot", () => {
+  test("binds the enabled reviewed fixture to the profile test digest", () => {
+    const reviewedFixture = { fixtureId: "reviewed-value", claimId: "value-is-seven", snapshotId: "snap-1", inputDigest: digest("1") }
+    const value = {
+      ...snapshot(), reviewedFixture, enablePocExecution: true,
+      localExecution: { version: 1, backend: "host", platform: "linux", architecture: "arm64",
+        testDigest: reviewedFixture.inputDigest, toolchainDigest: digest("2"), policyDigest: digest("3"),
+        snapshotDigest: digest("4"), timeoutMs: 1000, maxOutputBytes: 1024 },
+    }
+    expect(RunConfigSnapshotSchema.safeParse(value).success).toBe(true)
+    expect(RunConfigSnapshotSchema.safeParse({ ...value, reviewedFixture: { ...reviewedFixture, inputDigest: digest("5") } }).success)
+      .toBe(false)
+  })
+
   test("equal configuration in a different key order canonicalizes identically", () => {
     const base = snapshot()
     expect(canonicalize(reversed(base))).toBe(canonicalize(base))

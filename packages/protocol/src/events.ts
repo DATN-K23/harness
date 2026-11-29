@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { ContextItemSchema, PrepareTelemetrySchema, TransformationSchema } from "./context"
 import { ModelAttemptErrorClassifications, ModelPricingStatuses, ModelUsageSchema, ProviderErrorCategorySchema, ReasoningEfforts, TokenUsageSchema, FinishReasons } from "./model-gateway"
-import { RunConfigSnapshotSchema, Sha256DigestSchema, VerificationTelemetrySchema } from "./run-config"
+import { RunConfigSnapshotSchema, RuntimeEvidenceSchema, Sha256DigestSchema, VerificationTelemetrySchema } from "./run-config"
 import { BudgetTerminalReasonSchema, TerminalReasonSchema } from "./stop-conditions"
 import { VerdictReasonCodes, JudgeVerdictSchema } from "./verdict"
 import { ReportPocArtifactSchema } from "./ports"
@@ -205,6 +205,7 @@ export const EventPayloadSchemas = {
   "run.completed": z
     .object({
       verdict: JudgeVerdictSchema.optional(),
+      verdictBasis: z.literal("static").optional(),
       output: z.string().optional(),
       outputTruncated: z.boolean().optional(),
       observedLimits: z.array(BudgetTerminalReasonSchema).optional(),
@@ -239,6 +240,14 @@ export const EventPayloadSchemas = {
     durationMs: z.number().int().nonnegative(),
     verification: VerificationTelemetrySchema.optional(),
     pocArtifact: ReportPocArtifactSchema.optional(),
+    runtimeEvidence: RuntimeEvidenceSchema.optional(),
+  }).superRefine((payload, ctx) => {
+    if (payload.runtimeEvidence && (payload.stage !== "verification" ||
+        payload.verification?.outcome !== payload.runtimeEvidence.outcome ||
+        payload.verification?.permissionDecision !== "allowed" || !payload.verification.processMs ||
+        payload.outcome !== (payload.runtimeEvidence.outcome === "passed" ? "ok" : "rejected"))) {
+      ctx.addIssue({ code: "custom", path: ["runtimeEvidence"], message: "Runtime evidence must match the verification stage result" })
+    }
   }),
   "step.started": z.object({ stepIndex: z.number().int().positive(), toolsDisabled: z.boolean() }),
 } satisfies Record<EventType, z.ZodType>

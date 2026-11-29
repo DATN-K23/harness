@@ -1,4 +1,4 @@
-import type { LocalExecutionProfile, StageInput, VerificationTelemetry } from "@harness/protocol"
+import type { LocalExecutionProfile, RuntimeEvidence, StageInput, VerificationTelemetry } from "@harness/protocol"
 
 export interface VerificationResult {
   outcome: VerificationTelemetry["outcome"]
@@ -6,6 +6,7 @@ export interface VerificationResult {
   trace: string
   durationMs: number
   telemetry?: VerificationTelemetry
+  evidence?: RuntimeEvidence
 }
 
 export interface StateDelta {

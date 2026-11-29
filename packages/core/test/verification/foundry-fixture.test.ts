@@ -5,8 +5,8 @@ import { join } from "node:path"
 import { createReviewedFoundryVerification, type ReviewedFoundryFixture } from "@harness/core/verification"
 import { InMemorySnapshot } from "@harness/core/testing"
 import { textDigest } from "../../src/util/digest"
-import { assertion, files, reviewedCases, reviewedFiles, snapshotId, testFile } from "./reviewed-value-fixture"
-import { IsolatedProfileId, requireIsolatedProfile } from "./isolated-profile"
+import { assertion, files, reviewedCases, reviewedFiles, snapshotId, testFile } from "../../src/verification/reviewed-value-fixture"
+import { IsolatedProfileId, requireIsolatedProfile } from "../../src/verification/isolated-profile"
 
 const source = new InMemorySnapshot({ snapshotId, files })
 const isolatedProfile = Bun.env.HARNESS_TEST_ISOLATED_PROFILE === IsolatedProfileId
@@ -149,9 +149,14 @@ test.skipIf(!forgePath || !forgeDigest || !solcPath || !solcDigest)("runs pinned
   const verification = createNativeVerifier(approvedManifest(positive, pinned))
   const pass = await verification.runSingleShot({ ...input, testFile: positive.code })
   expect(pass).toMatchObject({ outcome: "passed", exitCode: 0, telemetry: { permissionDecision: "allowed" } })
+  expect(pass.evidence).toMatchObject({
+    version: 1, source: "reviewed_foundry", fixtureId: positive.id, claimId: input.claimId,
+    snapshotId, suite: "ReviewedTest", test: "testValue", outcome: "passed",
+  })
   expect(pass.trace).not.toContain(forgePath!)
   const failure = await createNativeVerifier(approvedManifest(negative, pinned)).runSingleShot({ ...input, testFile: negative.code })
   expect(failure).toMatchObject({ outcome: "assertion_failed", telemetry: { permissionDecision: "allowed" } })
+  expect(failure.evidence).toMatchObject({ fixtureId: negative.id, outcome: "assertion_failed", claimId: input.claimId })
   expect(failure.trace).not.toContain("fixture value mismatch")
   expect(await verification.runSingleShot({ ...input, testFile: positive.code + "\n" }))
     .toMatchObject({ outcome: "denied", trace: "", telemetry: { processMs: 0 } })

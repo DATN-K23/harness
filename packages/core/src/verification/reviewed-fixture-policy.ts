@@ -9,6 +9,13 @@ const tokensOf = (code: string) =>
   [...code.matchAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[\w$]+|[^\s]/g)]
     .filter(([value]) => !value.startsWith("//") && !value.startsWith("/*"))
 
+/** Only a reviewed literal require message can bind a failed result to this assertion. */
+export const reviewedAssertionReason = (assertion: string): string | undefined => {
+  const tokens = tokensOf(assertion).map(([value]) => value)
+  if (tokens[0] !== "require" || tokens.at(-4) !== ",") return undefined
+  return /^"([^"\\]+)"$/.exec(tokens.at(-3) ?? "")?.[1]
+}
+
 const braceEnd = (tokens: string[], start: number) => {
   let depth = 0
   for (let i = start; i < tokens.length; i++) {

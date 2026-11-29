@@ -215,6 +215,22 @@ describe("event payloads", () => {
     expect(TrajectoryEventSchema.safeParse(event({ type: "run.started", payload })).success).toBe(true)
   })
 
+  test("runtime evidence belongs to a compatible verification outcome", () => {
+    const runtimeEvidence = {
+      version: 1, source: "reviewed_foundry", fixtureId: "reviewed-value", claimId: "target-returns-expected-value",
+      snapshotId: "snap-1", profileDigest: digest("1"), suite: "ReviewedTest", test: "testValue", outcome: "passed",
+    }
+    const verification = { outcome: "passed", permissionDecision: "allowed", outputBytes: 4, preparationMs: 1, processMs: 2, cleanupMs: 1, totalMs: 4 }
+    const payload = { stage: "verification", outcome: "ok", durationMs: 4, runtimeEvidence, verification }
+    expect(TrajectoryEventSchema.safeParse(event({ type: "stage.finished", payload })).success).toBe(true)
+    expect(failure(event({ type: "stage.finished", payload: { ...payload, stage: "sanitizer" } }))[0].path)
+      .toEqual(["payload", "runtimeEvidence"])
+    expect(failure(event({ type: "stage.finished", payload: { ...payload, verification: { ...verification, outcome: "assertion_failed" } } }))[0].path)
+      .toEqual(["payload", "runtimeEvidence"])
+    expect(failure(event({ type: "stage.finished", payload: { ...payload, verification: { ...verification, permissionDecision: "denied" } } }))[0].path)
+      .toEqual(["payload", "runtimeEvidence"])
+  })
+
   test("run.started records optional provider profile and accepts legacy cost-budget telemetry", () => {
     const payload = {
       ...payloads["run.started"],

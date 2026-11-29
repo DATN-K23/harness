@@ -1,5 +1,6 @@
 import {
   DefaultMaxProbeRuns,
+  RuntimeEvidenceSchema,
   isValidDeconstructedClaim,
   type ClaimField,
   type ContextItem,
@@ -24,7 +25,8 @@ import { MaxExtractionOutputTokens, claimExtractionItems, parseExtractedFields }
 import { structuredOutputPrompt, withSubmissionTools } from "../judge/structured-output"
 import { VerificationUnverified, unverifiedVerdict, type VerdictWording } from "../judge/unverified-verdict"
 import { isDeniedSourceFile } from "../source/source-snapshot"
-import { textDigest } from "../util/digest"
+import { digestOf, textDigest } from "../util/digest"
+import type { VerificationResult } from "../verification"
 import { checkBoundary, type CancellationBoundary } from "./cancellation"
 import { fastRejectVerdict, type FastReject } from "./fast-reject"
 import type { HydratedHistory } from "./history-hydrator"
@@ -69,7 +71,7 @@ const runStage = async <Result>(
   stage: StageName,
   call: () => Promise<Result>,
   rejected: (result: Result) => string | undefined,
-  telemetry?: (result: Result) => Pick<EventPayload<"stage.finished">, "verification" | "pocArtifact"> | undefined,
+  telemetry?: (result: Result) => Pick<EventPayload<"stage.finished">, "verification" | "pocArtifact" | "runtimeEvidence"> | undefined,
 ) => {
   const { clock } = context.deps
   const startedAt = clock.nowMs()
@@ -117,6 +119,67 @@ const pocNotAdmitted = (kind: "unavailable" | "unsupported"): VerdictWording => 
     ? "The local toolchain or verification policy is unavailable, so execution did not provide evidence about the claim."
     : "The submitted PoC is outside the supported verification policy, so execution did not provide evidence about the claim.",
 })
+
+const runReviewedFixture = async (
+  context: StageContext, fixture: NonNullable<JudgeRunnerDeps["reviewedFixture"]>,
+): Promise<Staged> => {
+  const { deps, runId, input, signal } = context
+  const identity = { runId, findingId: input.finding.findingId }
+  const end = (wording: VerdictWording, reason: "UNRESOLVED" | "EXECUTION_FAILED" = "UNRESOLVED"): Staged =>
+    ({ kind: "ended", terminal: { state: "completed", verdict: unverifiedVerdict(identity, reason, wording) } })
+  const before = await checkBoundary(deps.cancellation, runId, "before_stages", { stage: "verification", signal })
+  if (before.kind === "cancel") return { kind: "ended", terminal: { state: "cancelled", boundary: before.boundary } }
+  if (context.invalidReport || input.snapshotId !== fixture.snapshotId || identity.findingId !== fixture.claimId)
+    return end(InvalidReport)
+  if (!input.config.enablePocExecution) return end({
+    summary: "The reviewed fixture was recorded with execution disabled.",
+    reasoning: "This internal fixture run recorded the case and its disabled configuration without collecting runtime evidence.",
+  })
+
+  const profile = deps.verification.executionProfile
+  const execute = async (): Promise<VerificationResult> => {
+    if (profile?.backend !== "host" || profile.testDigest !== textDigest(fixture.testFile))
+      return { outcome: "unavailable", exitCode: -1, trace: "", durationMs: 0 }
+    const result = await deps.verification.runSingleShot({
+      runId, snapshotId: fixture.snapshotId, claimId: fixture.claimId, testFile: fixture.testFile,
+    }, signal)
+    const parsed = RuntimeEvidenceSchema.safeParse(result.evidence)
+    const evidence = parsed.data
+    const validExit = result.outcome === "passed" ? result.exitCode === 0 : result.exitCode > 0
+    const matches = evidence && result.telemetry?.outcome === result.outcome &&
+      result.telemetry.permissionDecision === "allowed" && result.telemetry.processMs > 0 && validExit &&
+      evidence.outcome === result.outcome && evidence.fixtureId === fixture.fixtureId && evidence.claimId === fixture.claimId &&
+      evidence.snapshotId === fixture.snapshotId && evidence.profileDigest === digestOf(profile) &&
+      evidence.suite === fixture.suite && evidence.test === fixture.test
+    if (matches) return { ...result, evidence }
+    const outcome = result.outcome === "passed" || result.outcome === "assertion_failed" ? "setup_failed" : result.outcome
+    return {
+      ...result, outcome, evidence: undefined,
+      ...(result.telemetry ? { telemetry: {
+        ...result.telemetry, outcome,
+        ...(outcome !== result.outcome ? { evidenceReason: "binding_mismatch" as const } : {}),
+      } } : {}),
+    }
+  }
+  const result = await runStage(
+    context, "verification", execute,
+    (result) => result.outcome === "passed" ? undefined : `FIXTURE_${result.outcome.toUpperCase()}`,
+    (result) => ({ verification: result.telemetry, runtimeEvidence: result.evidence }),
+  ).catch((error: unknown) => {
+    if (error instanceof VerificationCallFailed) return undefined
+    throw error
+  })
+  if (signal?.aborted || result?.outcome === "cancelled") {
+    const cancelled = await checkBoundary(deps.cancellation, runId, "before_stages", { stage: "verification", signal })
+    if (cancelled.kind === "cancel") return { kind: "ended", terminal: { state: "cancelled", boundary: cancelled.boundary } }
+    if (signal?.reason === "wall_clock_timeout")
+      return { kind: "ended", terminal: { state: "budget_exhausted", reason: "wall_clock_timeout", observed: ["wall_clock_timeout"] } }
+  }
+  return result?.evidence ? end({
+    summary: "The reviewed fixture produced runtime evidence.",
+    reasoning: "The evidence records the reviewed test outcome for this synthetic claim. This run does not issue a vulnerability conclusion.",
+  }) : end(VerificationUnverified, "EXECUTION_FAILED")
+}
 
 const fieldLabels: Record<ClaimField, string> = {
   target: "the target function",
@@ -247,6 +310,7 @@ const extractClaim = async (context: StageContext): Promise<Extraction> => {
  */
 export const runStages = async (context: StageContext): Promise<Staged> => {
   const { deps, runId, input, signal } = context
+  if (deps.reviewedFixture) return runReviewedFixture(context, deps.reviewedFixture)
   const stage = { runId, snapshotId: input.snapshotId }
   const identity = { runId, findingId: input.finding.findingId }
   const end = (terminal: TerminalCommit): Staged => ({ kind: "ended", terminal })

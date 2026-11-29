@@ -5,6 +5,8 @@ import {
   type CandidateFinding,
   type ContextItem,
   type ContextPolicy,
+  type LocalExecutionProfile,
+  type RuntimeEvidence,
   type RunClaim,
   type RunStorePort,
 } from "@harness/protocol"
@@ -13,6 +15,7 @@ import { SnapshotIngestion } from "../../src/ingestion/snapshot-ingestion"
 import { InMemorySnapshot } from "../../src/source/in-memory-snapshot"
 import { ScriptedContextEngine } from "../../src/testing/fake-context-engines"
 import { errorResponse, textResponse, toolCallResponse, usageOf } from "../../src/testing/scripted-model-gateway"
+import { digestOf, textDigest } from "../../src/util/digest"
 import {
   RunId,
   createWorld,
@@ -614,6 +617,9 @@ describe("JudgeRunner: TV4 conclusion rules", () => {
     expect(result).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "valid", verificationStatus: "PASS" } })
     const [started] = await world.events("run.started")
     expect(started.payload.snapshot).toMatchObject({ enableStaticVerdicts: true })
+    expect((await world.events("run.completed"))[0].payload).toMatchObject({
+      verdictBasis: "static", verdict: { validity: "valid", verificationStatus: "PASS" },
+    })
   })
 
   test("an agreed-invalid claim asks the model for the guard, and a rejection citing no guard is withheld", async () => {
@@ -626,6 +632,79 @@ describe("JudgeRunner: TV4 conclusion rules", () => {
     const result = await w.start("worker-a", runInput())
     expect(w.gateway.callCount).toBe(3)
     expect(result).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "unverified", summary: "No blocking guard was confirmed in the cited source." } })
+  })
+})
+
+describe("JudgeRunner: reviewed fixture evidence", () => {
+  const fixture = {
+    fixtureId: "reviewed-value", claimId: finding.findingId, snapshotId: "snap-1",
+    suite: "ReviewedTest", test: "testValue", testFile: "synthetic fixture test",
+  }
+  const profile: LocalExecutionProfile = {
+    version: 1, backend: "host", platform: "linux", architecture: "arm64",
+    policyDigest: textDigest("policy"), toolchainDigest: textDigest("tools"), snapshotDigest: textDigest("snapshot"),
+    testDigest: textDigest(fixture.testFile), timeoutMs: 1000, maxOutputBytes: 1024,
+  }
+  const evidence: RuntimeEvidence = {
+    version: 1, source: "reviewed_foundry", fixtureId: fixture.fixtureId, claimId: fixture.claimId,
+    snapshotId: fixture.snapshotId, profileDigest: digestOf(profile), suite: fixture.suite, test: fixture.test, outcome: "passed",
+  }
+  test.each([
+    ["passed", evidence, "passed"],
+    ["passed", { ...evidence, claimId: "wrong-claim" }, "setup_failed"],
+    ["passed", { ...evidence, test: "testOther" }, "setup_failed"],
+    ["passed", { ...evidence, profileDigest: textDigest("different-toolchain") }, "setup_failed"],
+    ["passed", undefined, "setup_failed"],
+    ["assertion_failed", { ...evidence, outcome: "assertion_failed" }, "assertion_failed"],
+    ["timed_out", undefined, "timed_out"],
+    ["infrastructure_failed", undefined, "infrastructure_failed"],
+  ] as const)("binds runtime outcome %s to reviewed evidence, case %#", async (outcome, reported, expected) => {
+    const world = createWorld()
+    const worker = world.worker({
+      reviewedFixture: fixture,
+      wrapVerification: (scripted) => ({
+        executionProfile: profile,
+        runStateProbe: scripted.runStateProbe.bind(scripted),
+        async runSingleShot(input) {
+          expect(input).toMatchObject({ claimId: fixture.claimId, snapshotId: fixture.snapshotId, testFile: fixture.testFile })
+          return {
+            outcome, evidence: reported, exitCode: outcome === "passed" ? 0 : 1, trace: "", durationMs: 1,
+            telemetry: { outcome, permissionDecision: "allowed", outputBytes: 0, preparationMs: 0, cleanupMs: 0, processMs: 1, totalMs: 1 },
+          }
+        },
+      }),
+    })
+    expect(await worker.start()).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "unverified" } })
+    const stage = (await world.events("stage.finished"))[0].payload
+    expect(stage.verification).toMatchObject({ outcome: expected })
+    if (expected !== outcome) expect(stage.verification).toMatchObject({ evidenceReason: "binding_mismatch" })
+    expect(stage.runtimeEvidence).toEqual(expected === "passed" || expected === "assertion_failed" ? reported : undefined)
+    expect(worker.gateway.calls).toHaveLength(0)
+  })
+
+  test("takeover does not rerun a fixture after the verification stage was persisted", async () => {
+    const world = createWorld({ leaseMs: 1_000 })
+    let executions = 0
+    const worker = () => world.worker({
+      reviewedFixture: fixture,
+      wrapVerification: (scripted) => ({
+        executionProfile: profile,
+        runStateProbe: scripted.runStateProbe.bind(scripted),
+        async runSingleShot() {
+          executions++
+          return { outcome: "unavailable", exitCode: -1, trace: "", durationMs: 1 }
+        },
+      }),
+    })
+    world.store.failWhen((event) => event.type === "run.completed", { sticky: true })
+    expect((await worker().start("worker-a")).kind).toBe("error")
+    world.store.heal()
+    world.clock.advance(2_000)
+    expect(await worker().start("worker-b")).toMatchObject({
+      kind: "committed", state: "failed", terminalReason: "worker_interrupted",
+    })
+    expect(executions).toBe(1)
+    expect(await world.events("stage.finished")).toHaveLength(1)
   })
 })
 

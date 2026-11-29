@@ -24,6 +24,7 @@ import { redactSecrets } from "./redaction"
 import { createProductionHealthHandler, localAuthorization, startProductionJudgeHandler, startProductionLocalServer } from "@harness/server"
 import { waitForServerShutdown } from "./server-lifecycle"
 import { judgeViaServer } from "./commands/judge"
+import { runJudgeFixture } from "./commands/judge-fixture"
 import { ensureSharedServer, findSharedServer, runSharedDaemon, type ServerContextFlags } from "./shared-server"
 import { runSharedCommand, serveSharedCommand } from "./shared-commands"
 
@@ -46,6 +47,7 @@ Usage:
   bun run cli:view -- --id <runId> [--json]
   bun run cli:serve [status|stop]
   bun run cli:judge -- --snapshot <id> --finding <path> [--server <loopback-url>]
+  bun run packages/cli/src/index.ts judge-fixture --fixture reviewed-value [--poc]
 
 Commands:
   repo add       Ingest a repository into an immutable source snapshot
@@ -54,6 +56,7 @@ Commands:
   view           Inspect a historical run and its trajectory
   serve          Start or reuse the shared local HTTP server (status/stop to manage it)
   judge          Submit a finding through a local server and wait for the result
+  judge-fixture  Record an internal run for a bundled regression fixture
 
 Options:
   --prompt <text>             Prompt text to evaluate (required for run unless --finding is used)
@@ -77,6 +80,7 @@ Options:
   --no-claim-extraction       Judge: skip the model call that locates missing claim fields (recorded in the run config)
   --no-live                   Judge: do not print each step (model calls, tools, reads, answers) while the run goes
   --server <url>              Judge: connect to an explicitly selected loopback server
+  --poc                       Judge-fixture: opt in to the pinned isolated worker
   --foreground                Serve: run an explicit foreground listener with configured credentials
   --obs-masking               run --finding and serve: hide tool results older than the newest 10,000 tokens behind one-line
                               notes (recorded)
@@ -91,6 +95,8 @@ export interface CliParsedArgs {
   positionals: string[]
   prompt?: string
   finding?: string
+  fixture?: string
+  poc?: boolean
   server?: string
   managed?: boolean
   foreground?: boolean
@@ -133,6 +139,15 @@ export interface RunCliDependencies {
 
 export function parseCliArgs(args: string[]): CliParsedArgs {
   if (args.includes("--max-cost-usd")) throw new Error("Unknown option '--max-cost-usd'. See --help.")
+  if (args[0] === "judge-fixture") {
+    const { values } = parseArgs({ args: args.slice(1), options: {
+      fixture: { type: "string" }, poc: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    } })
+    return { command: "judge-fixture", fixture: values.fixture, poc: values.poc, help: values.help,
+      positionals: [], includeRoots: [] }
+  }
+  if (args.some((arg) => arg === "--poc" || arg.startsWith("--poc=")))
+    throw new Error("--poc is only available with judge-fixture")
   if (args[0] === "judge") {
     const { values } = parseArgs({ args: args.slice(1), options: {
       snapshot: { type: "string" }, finding: { type: "string" }, server: { type: "string" },
@@ -225,6 +240,25 @@ export async function runCli(
   if (parsed.help || (!parsed.command && argv.length === 0)) {
     stdout(HelpMessage.trim())
     return 0
+  }
+
+  if (parsed.command === "judge-fixture") {
+    const controller = new AbortController()
+    const cancel = () => controller.abort()
+    process.once("SIGINT", cancel)
+    process.once("SIGTERM", cancel)
+    try {
+      if (!parsed.fixture) throw new Error("judge-fixture requires --fixture")
+      const result = await runJudgeFixture(parsed.fixture, parsed.poc === true, controller.signal)
+      stdout(JSON.stringify(result.report))
+      return result.code
+    } catch (error) {
+      stderr(`Error: ${safeError(error, [])}`)
+      return controller.signal.aborted ? 130 : 1
+    } finally {
+      process.off("SIGINT", cancel)
+      process.off("SIGTERM", cancel)
+    }
   }
 
   if (deps.env === undefined) ensureRootEnvLoaded()

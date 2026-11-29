@@ -1,14 +1,15 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
-import type { LocalExecutionProfile, SourceSnapshotPort, VerificationTelemetry } from "@harness/protocol"
+import { RuntimeEvidenceSchema, type LocalExecutionProfile, type SourceSnapshotPort, type VerificationTelemetry } from "@harness/protocol"
 import { createLocalExecution, isStagedPath, type PinnedExecutable } from "../execution"
 import { isDeniedSourceFile } from "../source/source-snapshot"
 import { digestOf, textDigest } from "../util/digest"
 import { createTimeoutSignal } from "../util/timeout-signal"
 import type { VerificationPort, VerificationResult } from "./contracts"
+import { classifyFoundryResult } from "./foundry-result"
 import { unavailableVerification } from "./unavailable-verification"
-import { checkReviewedFixture, ReviewedFixturePolicyVersion } from "./reviewed-fixture-policy"
+import { checkReviewedFixture, reviewedAssertionReason, ReviewedFixturePolicyVersion } from "./reviewed-fixture-policy"
 
 const TestPath = "test/HarnessFixture.t.sol"
 const TimeoutMs = 65_000
@@ -62,25 +63,6 @@ const isDigest = (value: string) => /^sha256:[0-9a-f]{64}$/.test(value)
 const isSnapshotPath = (path: string) =>
   /^(src|lib)\/.+\.sol$/.test(path) && isStagedPath(path) && !isDeniedSourceFile(path)
 
-const record = (value: unknown): Record<string, unknown> | undefined =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined
-
-const testStatus = (output: string, contract: string, test: string) => {
-  try {
-    const suites = record(JSON.parse(output))
-    if (!suites || Object.keys(suites).length !== 1) return
-    const entry = Object.entries(suites)[0]
-    if (!entry) return
-    const [suite, report] = entry
-    if (suite.replaceAll("\\", "/") !== `${TestPath}:${contract}`) return
-    const results = record(record(report)?.test_results)
-    if (!results || Object.keys(results).length !== 1) return
-    return record(results[`${test}()`])?.status
-  } catch {
-    return undefined
-  }
-}
-
 /** For explicit internal composition with a maintainer-owned manifest and no scorer dependency. */
 export const createReviewedFoundryVerification = (options: {
   enabled: boolean
@@ -117,6 +99,14 @@ export const createReviewedFoundryVerification = (options: {
     timeoutMs: TimeoutMs, maxOutputBytes: MaxOutputBytes,
   })
 
+  const profileDigest = digestOf(executionProfile)
+  const evidenceIdentity = {
+    version: 1 as const, source: "reviewed_foundry" as const, profileDigest,
+    fixtureId: review?.fixtureId, claimId: review?.claimId, snapshotId: approved.snapshotId,
+    suite: approved.contract, test: approved.test,
+  }
+  const canBindEvidence = RuntimeEvidenceSchema.safeParse({ ...evidenceIdentity, outcome: "passed" }).success
+
   return {
     executionProfile,
     runStateProbe: unavailableVerification.runStateProbe,
@@ -129,17 +119,23 @@ export const createReviewedFoundryVerification = (options: {
       let maxRssBytes: number | undefined
       let permissionDecision: VerificationTelemetry["permissionDecision"] = "not_evaluated"
       let policyFinding: { ruleId: string; line?: number } | undefined
+      let evidenceReason: VerificationTelemetry["evidenceReason"]
       const result = (outcome: VerificationResult["outcome"], exitCode = -1): VerificationResult => {
         const durationMs = performance.now() - start
+        const evidence = outcome === "passed" || outcome === "assertion_failed"
+          ? RuntimeEvidenceSchema.parse({ ...evidenceIdentity, outcome })
+          : undefined
         return {
           outcome, exitCode, durationMs,
+          ...(evidence === undefined ? {} : { evidence }),
           trace: outcome === "passed" || outcome === "assertion_failed"
-            ? `Foundry fixture ${approved.contract}.${approved.test}: ${outcome}. Evidence profile ${digestOf(executionProfile)}.`
+            ? `Foundry fixture ${approved.contract}.${approved.test}: ${outcome}. Evidence profile ${profileDigest}.`
             : "",
           telemetry: {
             outcome, permissionDecision, outputBytes,
             preparationMs: preparationMs || (processMs === 0 && cleanupMs === 0 ? durationMs : 0),
             processMs, cleanupMs, totalMs: durationMs,
+            ...(evidenceReason === undefined ? {} : { evidenceReason }),
             ...(maxRssBytes === undefined ? {} : { maxRssBytes }),
             ...(policyFinding === undefined ? {} : { policyRuleId: policyFinding.ruleId, policyLine: policyFinding.line }),
           },
@@ -147,7 +143,7 @@ export const createReviewedFoundryVerification = (options: {
       }
       if (signal?.aborted) return result("cancelled")
       const { snapshotId, testFile } = input
-      if (!validManifest || snapshotId !== approved.snapshotId || input.claimId !== review.claimId ||
+      if (!validManifest || !canBindEvidence || snapshotId !== approved.snapshotId || input.claimId !== review.claimId ||
           textDigest(testFile) !== approved.testDigest) {
         permissionDecision = "denied"
         return result("denied")
@@ -233,9 +229,11 @@ export const createReviewedFoundryVerification = (options: {
         permissionDecision = ran.outcome === "denied" || ran.outcome === "unavailable" ? ran.outcome
           : ran.processMs > 0 ? "allowed" : "not_evaluated"
         if (ran.outcome === "exited") {
-          const status = testStatus(ran.stdout, approved.contract, approved.test)
-          outcome = status === "Success" && exitCode === 0 ? "passed"
-            : status === "Failure" && exitCode !== 0 ? "assertion_failed" : "setup_failed"
+          const result = classifyFoundryResult(
+            ran.stdout, exitCode, `${TestPath}:${approved.contract}`, `${approved.test}()`, reviewedAssertionReason(review.assertion),
+          )
+          outcome = result.outcome
+          if (result.outcome === "setup_failed") evidenceReason = result.evidenceReason
         } else {
           outcome = ran.outcome === "cancelled" && deadline.signal.aborted && !signal?.aborted ? "timed_out" : ran.outcome
         }

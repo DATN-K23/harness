@@ -13,7 +13,7 @@ import {
   type SanitizerResult,
 } from "@harness/protocol"
 import type { SetTimer } from "../../src/runner/cancellation"
-import { JudgeRunner, type JudgeRunConfig, type JudgeRunInput } from "../../src/runner/judge-runner"
+import { JudgeRunner, type JudgeRunnerDeps, type JudgeRunConfig, type JudgeRunInput } from "../../src/runner/judge-runner"
 import { FakeClock, FakeSleep, SeededRandom } from "../../src/testing/deterministic"
 import { PassThroughContextEngine, ScriptedContextEngine } from "../../src/testing/fake-context-engines"
 import { InMemoryRunStore } from "../../src/testing/in-memory-run-store"
@@ -158,6 +158,7 @@ export interface WorkerOptions {
   sanitizer?: SanitizerResult
   verification?: VerificationResult
   stateProbe?: StateProbeResult
+  reviewedFixture?: JudgeRunnerDeps["reviewedFixture"]
   sanitizerResult?: SanitizerResult
   /** Wraps the scripted gateway or verification, e.g. to break a port's contract; the scripted fake stays inspectable. */
   wrapGateway?: (gateway: ScriptedModelGateway) => ModelGatewayPort
@@ -202,6 +203,7 @@ export const createWorld = (options: { leaseMs?: number } = {}) => {
       ingestion: workerOptions.ingestionPort ?? ingestion,
       sanitizer: workerOptions.wrapSanitizer?.(sanitizer) ?? sanitizer,
       verification: workerOptions.wrapVerification?.(verification) ?? verification,
+      reviewedFixture: workerOptions.reviewedFixture,
       cancellation,
       clock,
       random,

@@ -18,6 +18,7 @@ export interface RunConfigInput {
   maxProbeRuns?: number
   enablePocExecution?: boolean
   localExecution?: RunConfigSnapshot["localExecution"]
+  reviewedFixture?: RunConfigSnapshot["reviewedFixture"]
   enableBidirectionalVerification?: boolean
   enableStructuredOutput?: boolean
   enableClaimExtraction?: boolean
@@ -54,6 +55,7 @@ export const buildRunConfigSnapshot = (input: RunConfigInput): BuiltRunConfig =>
     maxProbeRuns: input.maxProbeRuns ?? DefaultMaxProbeRuns,
     enablePocExecution: input.enablePocExecution ?? false,
     localExecution: input.localExecution ?? { version: 1, backend: input.enablePocExecution ? "scripted" : "disabled" },
+    ...(input.reviewedFixture ? { reviewedFixture: input.reviewedFixture } : {}),
     enableBidirectionalVerification: input.enableBidirectionalVerification ?? true,
     enableStructuredOutput: input.enableStructuredOutput ?? false,
     enableClaimExtraction: input.enableClaimExtraction ?? false,

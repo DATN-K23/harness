@@ -3,7 +3,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { createHash, randomUUID } from "node:crypto"
 import { createTimeoutSignal } from "../../src/util/timeout-signal"
-import { IsolatedProfileId } from "./isolated-profile"
+import { IsolatedProfileId } from "../../src/verification/isolated-profile"
 
 const root = resolve(import.meta.dir, "../../../..")
 const DockerBase = "oven/bun:1.3.14@sha256:e10577f0db68676a7024391c6e5cb4b879ebd17188ab750cf10024a6d700e5c4"
@@ -53,11 +53,12 @@ try {
   }))
   const manifests = ["package.json", "bun.lock", "bunfig.toml", "tsconfig.json", ...packageManifests.flat()]
   const sources = [
-    "packages/protocol/src", "packages/core/src",
+    "packages/protocol/src", "packages/core/src", "packages/cli/src",
+    "packages/schema/src", "packages/server/src", "packages/llm/src",
+    "packages/cli/test/reviewed-fixture-command.test.ts",
     "packages/core/test/execution/local-execution.test.ts",
     "packages/core/test/verification/foundry-fixture.test.ts",
-    "packages/core/test/verification/reviewed-value-fixture.ts",
-    "packages/core/test/verification/isolated-profile.ts",
+    "packages/core/test/verification/foundry-result.test.ts",
   ]
   for (const [directory, paths] of [["manifests", manifests], ["repo", sources]] as const) {
     for (const path of paths) {
@@ -88,7 +89,9 @@ ENTRYPOINT ["bun"]
     "--env", "HARNESS_TEST_FORGE=/usr/local/lib/harness-fixture/forge", "--env", `HARNESS_TEST_FORGE_SHA256=${forge}`,
     "--env", "HARNESS_TEST_SOLC=/usr/local/lib/harness-fixture/solc", "--env", `HARNESS_TEST_SOLC_SHA256=${solc}`,
     "--env", `HARNESS_TEST_SOLC_VERSION=${version}`,
-    image, "test", "--cwd", "packages/core", "test/execution/local-execution.test.ts", "test/verification/foundry-fixture.test.ts",
+    image, "test", "--cwd", "packages/core", "test/execution/local-execution.test.ts",
+    "test/verification/foundry-fixture.test.ts", "test/verification/foundry-result.test.ts",
+    "../cli/test/reviewed-fixture-command.test.ts",
   ])
   const deadline = createTimeoutSignal(120_000)
   try {

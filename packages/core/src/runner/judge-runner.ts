@@ -126,6 +126,8 @@ export interface JudgeRunnerDeps {
   ingestion: IngestionPort
   sanitizer: SanitizerPort
   verification: VerificationPort
+  /** Bundled internal fixture composition. Normal Judge admission never sets this. */
+  reviewedFixture?: { fixtureId: string; claimId: string; snapshotId: string; suite: string; test: string; testFile: string }
   cancellation: CancellationPort
   clock: ClockPort
   random: RandomPort
@@ -350,6 +352,12 @@ class RunExecution {
     this.begin(started === undefined ? this.deps.clock.nowMs() : Date.parse(started.occurredAt))
     // Attempts already made (claim extraction included) stay charged when the stages run again.
     this.usage = history.totalsFromAttempts
+    if (this.deps.reviewedFixture && events.some((event) =>
+      (event.type === "stage.started" || event.type === "stage.finished") && event.payload.stage === "verification",
+    )) return this.write.commit({
+      state: "failed", reason: "worker_interrupted",
+      message: "The reviewed fixture stage was interrupted before the terminal run commit.",
+    })
     // Without a persisted initial context nothing past the stages happened, so they run again; only claim extraction
     // can call the model there, and its earlier attempts are already in the totals above.
     if (history.items.length === 0) return this.write.commit(await this.fromStages())
@@ -412,6 +420,7 @@ class RunExecution {
 
   private async snapshot() {
     const { config } = this.input
+    const fixture = this.deps.reviewedFixture
     const verdictText = this.deps.verdictSchema ?? this.systemPrompt
     return Promise.resolve()
       .then(() =>
@@ -424,6 +433,10 @@ class RunExecution {
           enablePocExecution: config.enablePocExecution,
           ...(config.enablePocExecution && this.deps.verification.executionProfile
             ? { localExecution: this.deps.verification.executionProfile } : {}),
+          ...(fixture ? { reviewedFixture: {
+            fixtureId: fixture.fixtureId, claimId: fixture.claimId, snapshotId: fixture.snapshotId,
+            inputDigest: textDigest(fixture.testFile),
+          } } : {}),
           enableBidirectionalVerification: config.enableBidirectionalVerification,
           enableStructuredOutput: config.enableStructuredOutput,
           enableClaimExtraction: config.enableClaimExtraction,
@@ -575,7 +588,10 @@ class RunExecution {
       if (result.stale !== undefined) throw new StaleWrite(result.stale)
 
       const { outcome } = result
-      if (outcome.type === "completed") return { state: "completed", verdict: outcome.verdict }
+      if (outcome.type === "completed") {
+        const usedStaticEvidence = config.enablePocExecution !== true || traceDigest === undefined || traceDigest === textDigest("")
+        return { state: "completed", verdict: outcome.verdict, ...(usedStaticEvidence ? { verdictBasis: "static" } : {}) }
+      }
       if (outcome.type === "budget_exhausted") return this.exhausted(outcome.reason)
       if (outcome.type === "failed") return this.failed(outcome, result.cancelledAt)
       if (outcome.type === "needs_compaction") {

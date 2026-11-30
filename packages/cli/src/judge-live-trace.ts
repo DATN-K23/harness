@@ -20,10 +20,20 @@ const harnessMarkers = /^(Verification direction: \w+|Bidirectional (forward|bac
  * Turns the events of a live Judge run into short human-readable lines, one or more per event, so a person can follow
  * each step while the run is going: the model call, the tools it asks for, what each read or search returns (and
  * whether it added lines not seen before, counted as the evidence-saturation rule counts them), the model's own words,
- * the direction results, the consensus and the verdict. Stateful: it tracks the evidence already seen to mark repeats.
+ * the direction results, the consensus and the verdict. Stateful: it tracks the evidence already seen to mark repeats,
+ * and which tool results the context engine hides; a hidden result no longer counts as seen, as for the saturation rule.
  */
 export const createJudgeLiveTrace = () => {
-  const evidence = createEvidenceTracker()
+  const results: ContextItem[] = []
+  const hidden = new Set<string>()
+  /** What a new result adds over the results the model can still see. */
+  const evidence = (item: ContextItem) => {
+    const tracker = createEvidenceTracker()
+    for (const seen of results) if (!hidden.has(seen.id)) tracker(seen)
+    results.push(item)
+    return tracker(item)
+  }
+  const hiddenReason = { masked: "oldest", superseded: "read again later", dropped_empty: "failed or empty" } as Record<string, string>
 
   return (event: TrajectoryEvent): string[] => {
     const payload = event.payload as Record<string, any>
@@ -64,11 +74,22 @@ export const createJudgeLiveTrace = () => {
         return [`   ✗ ${payload.toolName}: ${oneLine(String(payload.message ?? ""), 160)}`]
       case "verdict.validation_failed":
         return [`   ✗ answer rejected (attempt ${payload.attempt}): ${(payload.issues as { reason: string; path: unknown[] }[]).map((issue) => `${issue.reason} ${issue.path.join(".") || "(root)"}`).join(", ")}`]
+      case "context.transformed": {
+        const reason = hiddenReason[payload.action]
+        if (reason === undefined) return []
+        hidden.add(payload.targetItemId)
+        const meta = results.find((entry) => entry.id === payload.targetItemId)?.toolMeta
+        const what = meta?.filePath !== undefined && meta.lineRange !== undefined
+          ? `${meta.toolName} ${meta.filePath}:${meta.lineRange[0]}-${meta.lineRange[1]}`
+          : meta?.toolName ?? "tool result"
+        return [`   context: hid ${what} (${reason}, ${tokens(payload.tokensBefore)} → ${tokens(payload.tokensAfter)} tokens)`]
+      }
       case "context.compacted":
         return [`   context compacted: ${payload.replacedItemIds?.length ?? 0} items summarized`]
       case "context.item_added": {
         const item = payload.item as ContextItem
         if (item.type === "assistant_reasoning") return [`   model says: ${oneLine(item.content)}`]
+        if (item.type === "tool_result" && item.toolMeta?.isError === true) results.push(item)
         if (item.type === "tool_result" && item.toolMeta !== undefined && item.toolMeta.isError !== true) {
           const { toolName, filePath, lineRange } = item.toolMeta
           const added = novelty(evidence(item))

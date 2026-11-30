@@ -9,6 +9,7 @@ import {
   type ModelLimits,
   type ModelUsage,
   type ModelAttemptRequest,
+  type ObservedPrompt,
   type TrajectoryEvent,
 } from "@harness/protocol"
 import { RunStateProbeToolName } from "../judge/adjudication-step"
@@ -16,6 +17,7 @@ import { NextStepMarker, describeArguments } from "../step/parallel-tool-dispatc
 import { digestOf } from "../util/digest"
 import type { IdGenerator } from "../util/id"
 import { describeError } from "./judge-step-support"
+import { withObservedPrompt } from "./observed-prompts"
 
 export const InterruptedToolMessage = "Tool execution interrupted"
 
@@ -41,6 +43,8 @@ export interface AllocationPoint {
   items: ContextItem[]
   totalsFromAttempts: ModelUsage
   compactionsCount: number
+  /** The real prompt counts known when this step was prepared (its earlier steps'). */
+  observedPrompts: ObservedPrompt[]
 }
 
 export interface HydratedHistory {
@@ -52,6 +56,8 @@ export interface HydratedHistory {
   stepIndex: number
   /** Tokens and cost summed over every `provider.attempted`, failed and compaction attempts included. */
   totalsFromAttempts: ModelUsage
+  /** The real prompt count of each step whose reasoning attempt reported one (`observedPromptOf`). */
+  observedPrompts: ObservedPrompt[]
   /** Verdicts that failed validation; each one used a repair unless a terminal event followed it. */
   repairsUsed: number
   /** Requested `run_state_probe` calls; an upper bound on the probe runs used, so recovery never grants extra runs. */
@@ -124,6 +130,7 @@ export const hydrateHistory = (events: readonly TrajectoryEvent[]): Hydration =>
     compactionsCount: 0,
     stepIndex: 0,
     totalsFromAttempts: zeroUsage,
+    observedPrompts: [],
     repairsUsed: 0,
     probeRunsUsed: 0,
     lastSequence: events.length,
@@ -159,6 +166,7 @@ export const hydrateHistory = (events: readonly TrajectoryEvent[]): Hydration =>
         items: [...items],
         totalsFromAttempts: history.totalsFromAttempts,
         compactionsCount: history.compactionsCount,
+        observedPrompts: history.observedPrompts,
       }
       history.allocations.push(point)
       history.lastAllocated = point
@@ -169,6 +177,7 @@ export const hydrateHistory = (events: readonly TrajectoryEvent[]): Hydration =>
     }
       if (event.type === "provider.attempted") {
         const attempt = EventPayloadSchemas["provider.attempted"].parse(event.payload)
+        history.observedPrompts = withObservedPrompt(history.observedPrompts, attempt)
         const sum = history.totalsFromAttempts
         const usage = attempt.usage
         history.totalsFromAttempts = {
@@ -268,6 +277,7 @@ export const verifyHydration = async (input: VerifyHydrationInput): Promise<Hydr
       ...(input.request === undefined ? {} : { request: input.request }),
       policy: input.policy,
       modelLimits: input.modelLimits,
+      observedPrompts: point.observedPrompts,
       budget: {
         totalTokensUsed: point.totalsFromAttempts.totalTokens,
         totalTokenLimit: input.limits.totalTokenBudget,

@@ -6,6 +6,7 @@ export {
   toolDefinitions,
 } from "./definitions"
 export {
+  DEFAULT_MAX_READ_LINES,
   handleGlob,
   handleGrep,
   handleListDir,

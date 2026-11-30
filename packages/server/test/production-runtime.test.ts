@@ -16,19 +16,25 @@ describe("production runtime safety", () => {
     expect(bounded.enablePocExecution).toBe(false)
   })
 
-  test("records only the context behaviour ProductionContextEngine implements (R1)", () => {
+  test("records the overflow-only context policy by default (R1, TV2 decisions D1-D6)", () => {
     const config = makeProductionJudgeConfig({ providerName: "9router", modelName: "test" })
-    const off = { enableObsMasking: false, enableSupersedeReads: false, enableDropEmpty: false, enableLlmCompaction: false }
-    expect(config.flags).toMatchObject({ enableToolTruncation: true, ...off })
-    expect(config.policy.flags).toMatchObject({ enableToolTruncation: true, ...off })
-    expect(config.policy).toMatchObject({ tokenEstimate: "calibrated", policyVersion: "judge-local-v2" })
+    const reductions = { enableObsMasking: true, enableSupersedeReads: true, enableDropEmpty: true, enableLlmCompaction: false }
+    expect(config.flags).toMatchObject({ enableToolTruncation: true, ...reductions })
+    expect(config.policy.flags).toMatchObject({ enableToolTruncation: true, ...reductions })
+    expect(config.policy).toMatchObject({
+      tokenEstimate: "calibrated", policyVersion: "judge-local-v3", windowLimitTokens: 200_000,
+      compactionThreshold: 0.8, reductionTarget: 0.6, toolOutputMaxTokens: 50_000, toolOutputMaxLines: 2_000,
+    })
+    // The model's own limit is only a safety check: without one, the shared window.
+    expect(config.modelLimits.maxContextTokens).toBe(200_000)
+    expect(makeProductionJudgeConfig({ providerName: "9router", modelName: "test", modelMaxContextTokens: 1_000_000 }).modelLimits.maxContextTokens).toBe(1_000_000)
   })
 
-  test("records masking and compaction when they are enabled, in both flag sets", () => {
-    const config = makeProductionJudgeConfig({ providerName: "9router", modelName: "test", enableObsMasking: true, enableLlmCompaction: true })
-    const on = { enableObsMasking: true, enableLlmCompaction: true, enableSupersedeReads: false, enableDropEmpty: false }
-    expect(config.flags).toMatchObject(on)
-    expect(config.policy.flags).toMatchObject(on)
+  test("records reductions off and compaction on when so configured, in both flag sets", () => {
+    const config = makeProductionJudgeConfig({ providerName: "9router", modelName: "test", enableObsMasking: false, enableLlmCompaction: true })
+    const flags = { enableObsMasking: false, enableSupersedeReads: false, enableDropEmpty: false, enableLlmCompaction: true }
+    expect(config.flags).toMatchObject(flags)
+    expect(config.policy.flags).toMatchObject(flags)
   })
 
   test("rejects PoC execution regardless of caller-provided config", () => {

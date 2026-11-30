@@ -87,6 +87,7 @@ export const ContextPolicySchema = z.object({
   toolOutputMaxLines: z.number().int().nonnegative(),
   maxCompactions: z.number().int().nonnegative(),
   tokenEstimate: z.enum(["characters", "calibrated"]).optional(),
+  reductionTarget: z.number().gt(0).lte(1).optional(),
   flags: z.object({
     enableToolTruncation: z.boolean(),
     enableObsMasking: z.boolean(),

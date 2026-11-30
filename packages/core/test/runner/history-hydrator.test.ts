@@ -73,8 +73,8 @@ describe("history hydrator", () => {
   const budget = { totalTokensUsed: 0, totalTokenLimit: 100000, compactionsCount: 0, costUsd: 0 }
     const prepared = await engine.prepare({ items, request, policy, modelLimits, budget })
     if (prepared.status !== "ready") throw new Error("setup allocation did not prepare")
-    const point = { sequence: 1, stepIndex: 1, contentDigest: prepared.telemetry.contentDigest, requestDigest: prepared.telemetry.requestDigest, items, totalsFromAttempts: usageOf(0, 0), compactionsCount: 0 }
-    const history = { items, transformations: [], compactionsCount: 0, stepIndex: 1, totalsFromAttempts: usageOf(0, 0), repairsUsed: 0, probeRunsUsed: 0, pendingToolCalls: [], lastAllocated: point, allocations: [point], lastSequence: 1 }
+    const point = { sequence: 1, stepIndex: 1, contentDigest: prepared.telemetry.contentDigest, requestDigest: prepared.telemetry.requestDigest, items, totalsFromAttempts: usageOf(0, 0), compactionsCount: 0, observedPrompts: [] }
+    const history = { items, transformations: [], compactionsCount: 0, stepIndex: 1, totalsFromAttempts: usageOf(0, 0), observedPrompts: [], repairsUsed: 0, probeRunsUsed: 0, pendingToolCalls: [], lastAllocated: point, allocations: [point], lastSequence: 1 }
     const check = async (canonicalRequest: typeof request) => verifyHydration({ engine, history, policy, modelLimits, limits, request: canonicalRequest })
     expect(await check(request)).toEqual({ kind: "verified" })
     expect((await check({ ...request, tools: [{ name: "corrupt" }] } as never)).kind).toBe("mismatch")

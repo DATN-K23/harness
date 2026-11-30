@@ -6,6 +6,7 @@ This proposal adopts the approach described in the core paper:
 
 ## Overview
 
+- [Step-Decomposed HippoRAG Goal Generation](docs/rag/step_decomposed_hipporag_goal_generation_proposal.md)
 - [Context-Centric Graph Specialists](docs/multi-agent/context_centric_graph_specialists_proposal.md)
 - [View-Normalized RRF &amp; State-Pivot Assembly](docs/multi-agent/vn_rrf_gather_refine_proposal.md)
 - [Slither AST Parser Integration](docs/graph/slither_ast_parser_proposal.md)

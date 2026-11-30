@@ -95,6 +95,7 @@ export abstract class FakeContextEngine implements ContextEnginePort {
     const reduced = reduceOnOverflow({
       items: input.items, policy, count: estimateTokens, overhead: 0,
       threshold: policy.compactionThreshold * room, target: policy.reductionTarget * room,
+      ...(policy.tokenEstimate === "calibrated" && input.observedPrompts !== undefined ? { observedPrompts: input.observedPrompts } : {}),
     })
     this.view = reduced.view
     this.actions = reduced.actions
@@ -210,12 +211,16 @@ export class ProductionContextEngine implements ContextEnginePort {
     let view: ContextItem[]
     let actions: ReadonlyMap<string, ReductionAction> | undefined
     if (overflowOnly) {
-      // Decisions use the local count, so a takeover replaying this history prepares the same request.
+      // Decisions use the local count, anchored on the provider's real counts of earlier steps when the estimate is
+      // calibrated; both come from the history, so a takeover replaying it prepares the same request.
       const itemTokens = input.items.reduce((total, item) => total + this.count(item.content), 0)
       const overhead = Math.max(0, this.tokenizer.count(JSON.stringify(request)) - itemTokens)
       const reduced = reduceOnOverflow({
         items: input.items, policy: input.policy, count: this.count, overhead,
         threshold, target: input.policy.reductionTarget! * room,
+        ...(input.policy.tokenEstimate === "calibrated" && input.observedPrompts !== undefined
+          ? { observedPrompts: input.observedPrompts }
+          : {}),
       })
       view = reduced.view
       actions = reduced.actions

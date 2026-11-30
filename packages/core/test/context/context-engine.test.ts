@@ -311,6 +311,38 @@ describe("ProductionContextEngine overflow-only reduction (reductionTarget)", ()
     expect(oneStep.transformations?.map((change) => change.targetItemId)).toEqual(["r1", "r2"])
   })
 
+  test("with a calibrated estimate, the provider's real prompt counts of earlier steps anchor the decision", async () => {
+    // room = 4,000: hiding starts past 3,200. Counted locally, the three reads stay under it.
+    const calibrated = { ...overflowOnly, windowLimitTokens: 4_200, tokenEstimate: "calibrated" as const }
+    const at = (turn: number, entry: ContextItem): ContextItem => ({ ...entry, turn })
+    const items = [
+      at(1, read("r1", words(1_000), "src/A.sol", [1, 50])),
+      at(2, read("r2", words(1_000), "src/B.sol", [1, 50])),
+      at(3, read("r3", words(500), "src/C.sol", [1, 50])),
+    ]
+    const local = await prepare(new ProductionContextEngine(tokenizer), items, calibrated)
+    expect(local.transformations).toBeUndefined()
+    // The provider counted step 3's request (r1, r2) at 3,000 tokens, far above the local count: a tokenizer that
+    // counts this code higher. Step 4 adds r3 on top of that and passes the threshold, so the oldest reads are hidden
+    // until the anchored estimate is back at the target (r3, the newest, stays).
+    const observedPrompts = [{ stepIndex: 3, promptTokens: 3_000 }]
+    const anchored = await new ProductionContextEngine(tokenizer).prepare({
+      items, request: requestFor(items), policy: calibrated, modelLimits: limits, budget, observedPrompts,
+    })
+    expect(anchored.transformations?.map((change) => change.targetItemId)).toEqual(["r1", "r2"])
+    // A takeover passes the same persisted counts and prepares the same request.
+    const takeover = await new ProductionContextEngine(tokenizer).prepare({
+      items, request: requestFor(items), policy: calibrated, modelLimits: limits, budget, observedPrompts,
+    })
+    if (anchored.status !== "ready" || takeover.status !== "ready") throw new Error("expected ready")
+    expect(takeover.preparedItems).toEqual(anchored.preparedItems)
+    // Without a calibrated estimate the real counts are not used.
+    const uncalibrated = await new ProductionContextEngine(tokenizer).prepare({
+      items, request: requestFor(items), policy: { ...calibrated, tokenEstimate: "characters" }, modelLimits: limits, budget, observedPrompts,
+    })
+    expect(uncalibrated.transformations).toBeUndefined()
+  })
+
   test("never hides a pinned item, and with every reduction off the request is not changed", async () => {
     const pinned = { ...read("pinned", words(900), "src/A.sol", [1, 50]), isPinned: true }
     const items = [pinned, read("old", words(600), "src/B.sol", [1, 50]), read("recent", words(100), "src/C.sol", [1, 50])]

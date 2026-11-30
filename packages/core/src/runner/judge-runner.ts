@@ -13,6 +13,7 @@ import {
   type IngestionPort,
   type ModelGatewayPort,
   type ModelLimits,
+  type ObservedPrompt,
   type ModelUsage,
   type RandomPort,
   type ResolvedFlags,
@@ -50,6 +51,7 @@ import { EventSink } from "./event-sink"
 import { hydrateHistory, interruptedToolItems, verifyHydration } from "./history-hydrator"
 import { JudgeStep } from "./judge-step"
 import { StaleWrite, StepFault, asFault, describeError, sumUsage } from "./judge-step-support"
+import { withObservedPrompt } from "./observed-prompts"
 import { createRetryPolicy, type AttemptRecord, type RetryPolicy } from "./retry-policy"
 import { buildRunConfigSnapshot } from "./run-config"
 import { enterStageFour, recoverTools, runStages, type StageContext } from "./run-stages"
@@ -228,6 +230,8 @@ class RunExecution {
   private repairsUsed = 0
   private noProgress: NoProgressState = initialNoProgress
   private observed: StopReason[] = []
+  /** Real prompt counts of earlier steps, from the `provider.attempted` events written (or hydrated) so far. */
+  private observedPrompts: ObservedPrompt[] = []
 
   constructor(
     private readonly deps: JudgeRunnerDeps,
@@ -286,7 +290,11 @@ class RunExecution {
       ids: this.deps.ids,
       clock: this.deps.clock,
       bus: this.deps.bus,
-      onAppended: (event) => recordAttempt(store, this.deps.ids, event),
+      onAppended: (event) => {
+        if (event.type === "provider.attempted")
+          this.observedPrompts = withObservedPrompt(this.observedPrompts, EventPayloadSchemas["provider.attempted"].parse(event.payload))
+        return recordAttempt(store, this.deps.ids, event)
+      },
     })
     this.writer = new RunWriter(store, sink, this.claim, record)
     const committed = record.state === "running" ? await this.takeover() : await this.fresh()
@@ -418,6 +426,7 @@ class RunExecution {
     this.stepIndex = history.stepIndex
     this.lastStepIndex = history.stepIndex
     this.usage = history.totalsFromAttempts
+    this.observedPrompts = history.observedPrompts
     this.compactionsCount = history.compactionsCount
     this.repairsUsed = history.repairsUsed
     // The no-progress streak is not persisted; it restarts from zero after a takeover.
@@ -578,6 +587,7 @@ class RunExecution {
         policy: config.policy,
         modelLimits: config.modelLimits,
         budget: this.budget(),
+        observedPrompts: this.observedPrompts,
         limits: config.limits,
         stopState: {
           startedAtMs: this.startedAtMs,

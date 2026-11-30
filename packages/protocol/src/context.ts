@@ -171,6 +171,12 @@ export const shownLineRange = (
   return [lineRange[0], Math.min(lineRange[1], lineRange[0] + outcome.shownLines - 1)]
 }
 
+/** The provider's real prompt count for one step's request, as its `provider.attempted` event recorded it. */
+export interface ObservedPrompt {
+  stepIndex: number
+  promptTokens: number
+}
+
 export interface ContextEnginePort {
   prepare(input: {
     items: ContextItem[]
@@ -178,6 +184,11 @@ export interface ContextEnginePort {
     policy: ContextPolicy
     modelLimits: ModelLimits
     budget: RunBudget
+    /**
+     * Real prompt counts of the run's earlier steps. With `tokenEstimate: calibrated`, overflow-only reduction anchors
+     * its decisions on them; they come from persisted events, so a takeover passes the same ones.
+     */
+    observedPrompts?: readonly ObservedPrompt[]
   }): Promise<PrepareResult>
 
   record(input: {

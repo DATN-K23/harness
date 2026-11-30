@@ -104,6 +104,8 @@ export interface JudgeStepInput {
   policy: ContextPolicy
   modelLimits: ModelLimits
   budget: RunBudget
+  /** Real prompt counts of the run's earlier steps, which the context engine may anchor its estimates on. */
+  observedPrompts?: readonly import("@harness/protocol").ObservedPrompt[]
   limits: BudgetLimits
   /** The runner's stop state when the step starts; the step adds the spend of its own attempts before each retry. */
   stopState: StopState
@@ -267,7 +269,10 @@ export class JudgeStep {
       maxOutputTokens: input.modelLimits.maxOutputTokens,
     }
     const preparation = await deps.contextEngine
-      .prepare({ items: input.items, request, policy: input.policy, modelLimits: input.modelLimits, budget: input.budget })
+      .prepare({
+        items: input.items, request, policy: input.policy, modelLimits: input.modelLimits, budget: input.budget,
+        ...(input.observedPrompts === undefined ? {} : { observedPrompts: input.observedPrompts }),
+      })
       .catch(asFault("worker_interrupted"))
     const checked = PrepareResultSchema.safeParse(preparation)
     if (!checked.success) {

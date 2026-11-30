@@ -1,4 +1,4 @@
-import type { ContextItem, ContextPolicy, ModelAttemptRequest, PrepareResult, TokenUsage } from "@harness/protocol"
+import type { ContextItem, ContextPolicy, ModelAttemptRequest, ObservedPrompt, PrepareResult, TokenUsage } from "@harness/protocol"
 import { estimateTokens } from "./token-estimator"
 
 /**
@@ -85,9 +85,13 @@ const reductionNote = (item: ContextItem, action: ReductionAction) => {
  * The decision is a function of the history alone, so a worker that takes a run over prepares exactly what the first
  * one sent: the steps are replayed in order (the items of turns up to each step), each hiding what it must on top of
  * what earlier steps hid. What one step hid therefore stays hidden, and the request changes only when it passes the
- * threshold again, which keeps the prefix a provider caches stable in between. Estimates here are the local count of
- * the items plus `overhead` (the rest of the request: tool definitions, message framing), never the provider's figure,
- * which a takeover does not have. The history itself is unchanged.
+ * threshold again, which keeps the prefix a provider caches stable in between. The history itself is unchanged.
+ *
+ * Each step's estimate is the local count of its items plus `overhead` (the rest of the request: tool definitions,
+ * message framing). With `observedPrompts`, the provider's real prompt count of the latest earlier step anchors it:
+ * the estimate becomes that real count plus what the local count says changed since, as the calibrated estimate does.
+ * Those counts are persisted with each attempt, so a takeover anchors on the same figures. A history a compaction
+ * rewrote no longer matches the requests those counts describe, so it is counted locally.
  */
 export const reduceOnOverflow = (input: {
   items: readonly ContextItem[]
@@ -97,8 +101,21 @@ export const reduceOnOverflow = (input: {
   overhead: number
   threshold: number
   target: number
+  observedPrompts?: readonly ObservedPrompt[]
 }): { view: ContextItem[]; actions: Map<string, ReductionAction> } => {
   const { items, policy } = input
+  const rewritten = items.some((item) => item.type === "compaction_summary")
+  const observed = rewritten ? [] : [...(input.observedPrompts ?? [])].sort((a, b) => a.stepIndex - b.stepIndex)
+  /** Local size of the request each replayed step sent, by the last turn it held. */
+  const sent: Array<{ turn: number; local: number }> = []
+  /** Real minus local count for the request of the step that last reported one before step `step`. */
+  const correctionFor = (step: number) => {
+    const anchor = observed.filter((entry) => entry.stepIndex < step).at(-1)
+    if (anchor === undefined) return 0
+    // The request of step s holds the items of the turns before s.
+    const local = sent.filter((entry) => entry.turn < anchor.stepIndex).at(-1)?.local
+    return local === undefined ? 0 : anchor.promptTokens - local
+  }
   const actions = new Map<string, ReductionAction>()
   const sizes = new Map<string, number>()
   const sizeOf = (item: ContextItem) => {
@@ -118,8 +135,9 @@ export const reduceOnOverflow = (input: {
     const action = actions.get(item.id)
     return action === undefined ? sizeOf(item) : sizeOf(item) - saving(item, action)
   }
-  const reduceStep = (prefix: readonly ContextItem[]) => {
-    let estimate = input.overhead + prefix.reduce((total, item) => total + hiddenSize(item), 0)
+  const localSize = (prefix: readonly ContextItem[]) => input.overhead + prefix.reduce((total, item) => total + hiddenSize(item), 0)
+  const reduceStep = (prefix: readonly ContextItem[], step: number) => {
+    let estimate = localSize(prefix) + correctionFor(step)
     if (estimate <= input.threshold) return
     const recent = new Set<string>()
     let recentTokens = 0
@@ -158,9 +176,13 @@ export const reduceOnOverflow = (input: {
       hide(item, "masked")
     }
   }
-  // Replay each step's request: the items of every turn up to it, in history order.
+  // Replay each step's request: the items of every turn up to it, in history order (step t + 1 sends turns 0..t).
   const turns = [...new Set(items.map((item) => item.turn))].sort((a, b) => a - b)
-  for (const turn of turns) reduceStep(items.filter((item) => item.turn <= turn))
+  for (const turn of turns) {
+    const prefix = items.filter((item) => item.turn <= turn)
+    reduceStep(prefix, turn + 1)
+    sent.push({ turn, local: localSize(prefix) })
+  }
   return {
     view: items.map((item) => {
       const action = actions.get(item.id)

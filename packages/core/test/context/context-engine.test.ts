@@ -224,3 +224,106 @@ describe("ProductionContextEngine context reductions", () => {
     expect(next.telemetry.estimatedInputTokens).toBe(5_000 + tokenizer.count(words(40)))
   })
 })
+
+describe("ProductionContextEngine overflow-only reduction (reductionTarget)", () => {
+  const tokenizer = createO200kTokenizer()
+  const requestFor = (items: ContextItem[]) => ({ runId: "run", stepIndex: 1, attemptIndex: 1, profileId: "model", items })
+  const words = (count: number) => "word ".repeat(count)
+  const read = (id: string, content: string, filePath: string, lineRange: [number, number]): ContextItem => ({
+    id, turn: 1, type: "tool_result", isPinned: false, content,
+    toolMeta: { callId: `call-${id}`, toolName: "read_file", filePath, lineRange },
+  })
+  const search = (id: string, content: string, isError = false): ContextItem => ({
+    id, turn: 1, type: "tool_result", isPinned: false, content, toolMeta: { callId: `call-${id}`, toolName: "grep", isError },
+  })
+  // room = 2,000 - 200 = 1,800: reductions start past 0.8 x 1,800 = 1,440 and stop at 0.6 x 1,800 = 1,080.
+  const overflowOnly: ContextPolicy = {
+    ...policy, windowLimitTokens: 2_000, outputReserveTokens: 200, recentWindowTokens: 50, reductionTarget: 0.6,
+    toolOutputMaxTokens: 500, toolOutputMaxLines: 2_000,
+    flags: { ...policy.flags, enableObsMasking: true, enableSupersedeReads: true, enableDropEmpty: true },
+  }
+  const prepare = (engine: ProductionContextEngine, items: ContextItem[], withPolicy = overflowOnly) =>
+    engine.prepare({ items, request: requestFor(items), policy: withPolicy, modelLimits: limits, budget })
+
+  test("under the threshold the request goes unchanged, whatever the flags", async () => {
+    const items = [read("old", words(600), "src/A.sol", [1, 50]), read("recent", words(100), "src/B.sol", [1, 50])]
+    const result = await prepare(new ProductionContextEngine(tokenizer), items)
+    if (result.status !== "ready") throw new Error(`expected ready, got ${result.status}`)
+    expect(result.preparedItems).toEqual(items)
+    expect(result.preparedRequest?.items).toEqual(items)
+    expect(result.transformations).toBeUndefined()
+    expect(result.telemetry.tokensSaved).toBe(0)
+  })
+
+  test("past the threshold: superseded and failed results first, then the oldest, down to the target", async () => {
+    const engine = new ProductionContextEngine(tokenizer)
+    const items = [
+      read("a-first", words(400), "src/A.sol", [1, 50]),
+      search("failed", `Invalid arguments for grep: ${words(30)}`, true),
+      search("empty", 'No matches for "foo".'),
+      read("a-again", words(500), "src/A.sol", [1, 100]),
+      read("b", words(500), "src/B.sol", [1, 50]),
+      read("recent", words(100), "src/C.sol", [1, 50]),
+    ]
+    const result = await prepare(engine, items)
+    if (result.status !== "ready") throw new Error(`expected ready, got ${result.status}`)
+    expect(result.transformations?.map((change) => [change.targetItemId, change.action])).toEqual([
+      ["a-first", "superseded"],
+      ["failed", "dropped_empty"],
+      ["a-again", "masked"],
+    ])
+    const sent = new Map(result.preparedItems.map((entry) => [entry.id, entry.content]))
+    expect(sent.get("a-first")).toBe("[earlier read_file result for src/A.sol lines 1-50 hidden: a later read in this conversation covers these lines]")
+    expect(sent.get("failed")).toBe("[earlier failed grep call hidden]")
+    expect(sent.get("a-again")).toStartWith("[earlier read_file result for src/A.sol lines 1-100 hidden")
+    // An empty search shorter than its note, the next-oldest read once the target is met, and the recent read stay whole.
+    expect(sent.get("empty")).toBe('No matches for "foo".')
+    expect(sent.get("b")).toBe(words(500))
+    expect(sent.get("recent")).toBe(words(100))
+    expect(result.telemetry.estimatedInputTokens).toBeLessThanOrEqual(1_080)
+    expect(items[0]!.content).toBe(words(400))
+    expect(PrepareResultSchema.safeParse(result).success).toBe(true)
+
+  })
+
+  test("what one step hid stays hidden, the next steps hide nothing more under the threshold, and a takeover agrees", async () => {
+    // room = 4,200 - 200 = 4,000: hiding starts past 3,200 and stops at 2,400.
+    const roomy = { ...overflowOnly, windowLimitTokens: 4_200 }
+    const at = (turn: number, entry: ContextItem): ContextItem => ({ ...entry, turn })
+    const r1 = at(1, read("r1", words(1_200), "src/A.sol", [1, 50]))
+    const r2 = at(2, read("r2", words(1_200), "src/B.sol", [1, 50]))
+    const r3 = at(3, read("r3", words(800), "src/C.sol", [1, 50]))
+    const r4 = at(4, read("r4", words(500), "src/D.sol", [1, 50]))
+    const engine = new ProductionContextEngine(tokenizer)
+    const third = await prepare(engine, [r1, r2, r3], roomy)
+    expect(third.transformations?.map((change) => [change.targetItemId, change.action])).toEqual([["r1", "masked"]])
+    const fourth = await prepare(engine, [r1, r2, r3, r4], roomy)
+    if (fourth.status !== "ready") throw new Error(`expected ready, got ${fourth.status}`)
+    expect(fourth.transformations).toBeUndefined()
+    expect(fourth.preparedItems[0]!.content).toStartWith("[earlier read_file result for src/A.sol")
+    expect(fourth.preparedItems.slice(1).map((entry) => entry.content)).toEqual([r2, r3, r4].map((entry) => entry.content))
+    // A worker taking the run over prepares the same request from the history alone.
+    const takeover = await prepare(new ProductionContextEngine(tokenizer), [r1, r2, r3, r4], roomy)
+    if (takeover.status !== "ready") throw new Error(`expected ready, got ${takeover.status}`)
+    expect(takeover.preparedItems).toEqual(fourth.preparedItems)
+    // Hiding from scratch on the whole history (one step) takes r2 as well: the replay is what keeps the batch.
+    const oneStep = await prepare(new ProductionContextEngine(tokenizer), [r1, r2, r3, r4].map((entry) => at(4, entry)), roomy)
+    expect(oneStep.transformations?.map((change) => change.targetItemId)).toEqual(["r1", "r2"])
+  })
+
+  test("never hides a pinned item, and with every reduction off the request is not changed", async () => {
+    const pinned = { ...read("pinned", words(900), "src/A.sol", [1, 50]), isPinned: true }
+    const items = [pinned, read("old", words(600), "src/B.sol", [1, 50]), read("recent", words(100), "src/C.sol", [1, 50])]
+    const hidden = await prepare(new ProductionContextEngine(tokenizer), items)
+    expect(hidden.transformations?.map((change) => change.targetItemId)).toEqual(["old"])
+    const off = { ...overflowOnly, flags: { ...overflowOnly.flags, enableObsMasking: false, enableSupersedeReads: false, enableDropEmpty: false } }
+    const untouched = await prepare(new ProductionContextEngine(tokenizer), items, off)
+    expect(untouched.transformations).toBeUndefined()
+    expect(untouched.status).toBe("stop")
+  })
+
+  test("rejects a reduction target above the threshold", async () => {
+    const items = [read("old", words(10), "src/A.sol", [1, 5])]
+    expect((await prepare(new ProductionContextEngine(tokenizer), items, { ...overflowOnly, reductionTarget: 0.9 })).status).toBe("stop")
+  })
+})

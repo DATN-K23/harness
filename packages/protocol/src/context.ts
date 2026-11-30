@@ -55,6 +55,13 @@ export interface ContextPolicy {
    * added since. Absent means `characters` (snapshots that predate the field).
    */
   tokenEstimate?: "characters" | "calibrated"
+  /**
+   * Overflow-only reduction: the request goes unchanged while its estimate stays within `compactionThreshold` of the
+   * room left after the output; past it, superseded, empty and failed tool results and then the oldest tool results are
+   * hidden, in one batch, until the estimate is within this fraction of that room. Absent means the earlier behaviour
+   * (snapshots that predate the field): old tool results are masked on every step.
+   */
+  reductionTarget?: number
   flags: {
     enableToolTruncation: boolean
     enableObsMasking: boolean

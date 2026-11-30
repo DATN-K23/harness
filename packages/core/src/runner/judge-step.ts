@@ -302,6 +302,13 @@ export class JudgeStep {
       stepIndex: input.stepIndex,
       telemetry: { ...clean.telemetry, contentDigest: digestOf(preparation.preparedItems) },
     })
+    // Tool results this request hides: re-reading them is new evidence for the saturation rule.
+    const shownContent = new Map(preparation.preparedItems.map((item) => [item.id, item.content]))
+    const hidden = new Set(
+      input.items
+        .filter((item) => item.type === "tool_result" && shownContent.has(item.id) && shownContent.get(item.id) !== item.content)
+        .map((item) => item.id),
+    )
 
     // Gate 2: step-limit forcing works on a derived list; the engine's preparedItems are never modified. A pending
     // verification direction is forced to answer when its reading stops turning up new evidence, when its own step
@@ -315,7 +322,7 @@ export class JudgeStep {
       // This step is step `stepIndex - directionSince` of the direction.
       (input.stepIndex - (verification.directionSince ?? 0) >= (input.verificationStepBudget ?? DefaultVerificationStepBudget) ||
         input.limits.maxSteps - input.stepIndex < stepsStillNeeded(pending) ||
-        isEvidenceSaturated(input.items, verification.directionSince ?? 0, input.evidenceSaturationReads ?? DefaultEvidenceSaturationReads) ||
+        isEvidenceSaturated(input.items, verification.directionSince ?? 0, input.evidenceSaturationReads ?? DefaultEvidenceSaturationReads, hidden) ||
         mustAnswerNow({
           pending,
           estimatedInputTokens: clean.telemetry.estimatedInputTokens,
@@ -330,7 +337,7 @@ export class JudgeStep {
       pending === undefined && (verification.consensus === "agreed-valid" || verification.consensus === "agreed-invalid")
     const verdictForced =
       verdictPhase &&
-      (isEvidenceSaturated(input.items, verification.consensusSince ?? 0, input.evidenceSaturationReads ?? DefaultEvidenceSaturationReads) ||
+      (isEvidenceSaturated(input.items, verification.consensusSince ?? 0, input.evidenceSaturationReads ?? DefaultEvidenceSaturationReads, hidden) ||
         mustAnswerNow({
           pending: "verdict",
           estimatedInputTokens: clean.telemetry.estimatedInputTokens,

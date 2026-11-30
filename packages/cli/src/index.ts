@@ -2,7 +2,7 @@ import { unavailableVerification } from "@harness/core/verification"
 import { parseArgs } from "node:util"
 import { resolve } from "node:path"
 import type { ModelGatewayPort, ReasoningEffort, RunStorePort } from "@harness/protocol"
-import { DiskSourceSnapshot, EventBus, JudgeDefaultLimits, MultiTurnRunner, SnapshotIngestion, claimMarkdown, PassThroughContextEngine, ProductionContextEngine, ProductionSecurityFilter, createIdGenerator, systemIdSources, createO200kTokenizer, SnapshotManager, ToolRegistry } from "@harness/core"
+import { DEFAULT_MAX_READ_LINES, DiskSourceSnapshot, EventBus, JudgeDefaultLimits, MultiTurnRunner, SharedContextWindowTokens, SnapshotIngestion, claimMarkdown, PassThroughContextEngine, ProductionContextEngine, ProductionSecurityFilter, createIdGenerator, systemIdSources, createO200kTokenizer, SnapshotManager, ToolRegistry } from "@harness/core"
 import type { SnapshotManifest } from "@harness/core"
 import { DefaultRetryConfig, ReasoningEfforts } from "@harness/protocol"
 import { InMemoryRunStore, ScriptedModelGateway, textResponse, toolCallResponse } from "@harness/core/testing"
@@ -34,6 +34,9 @@ export * from "./commands/run"
 export * from "./commands/view"
 export * from "./commands/repo"
 export * from "./commands/snapshot"
+
+/** The output allowance below which a reasoning effort is likely to run out mid-answer (D7). */
+const ReasoningOutputTokens = 8_192
 
 export const HelpMessage = `
 Harness CLI - Smart-contract Judge Agent Loop
@@ -68,6 +71,8 @@ Options:
   --max-tool-calls <count>    Maximum tool calls for a snapshot run
   --max-output-tokens <count> Maximum output tokens per provider attempt
   --max-total-tokens <count>  Maximum total tokens for the run
+  --context-window <tokens>   Judge: the shared context window decisions are made in (default 200000; a smaller one,
+                              e.g. 48000, makes the context reductions run; recorded in the run config)
   --reasoning-effort <level>  Send reasoning_effort (none|minimal|low|medium|high|xhigh|max) on every attempt of a
                               snapshot run; overrides MODEL_REASONING_EFFORT (recorded in the run config)
   --structured-output         Judge: submit verdicts through schema-typed tools (recorded in the run config)
@@ -83,10 +88,11 @@ Options:
   --poc                       Judge-fixture: opt in to the pinned isolated worker
   --probe <id>                Judge-fixture: select a reviewed state measurement by ID
   --foreground                Serve: run an explicit foreground listener with configured credentials
-  --obs-masking               run --finding and serve: hide tool results older than the newest 10,000 tokens behind one-line
-                              notes (recorded)
-  --llm-compaction            run --finding and serve: past 80% of the context window, have the model summarize older items
-                              (recorded)
+  --no-obs-masking            run --finding and serve: never hide tool results. By default, only once a request passes 80%
+                              of the context window, superseded, empty and then the oldest tool results are hidden behind
+                              one-line notes until it is back at 60% (recorded)
+  --llm-compaction            run --finding and serve: past 80% of the context window after hiding, have the model
+                              summarize older items (recorded)
   -h, --help                  Show this help message
 `
 
@@ -119,6 +125,7 @@ export interface CliParsedArgs {
   maxToolCalls?: string
   maxOutputTokens?: string
   maxTotalTokens?: string
+  contextWindow?: string
   reasoningEffort?: string
   structuredOutput?: boolean
   noBidirectional?: boolean
@@ -173,7 +180,7 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
       mock: { type: "boolean" },
       "no-claim-extraction": { type: "boolean" },
       "no-live": { type: "boolean" },
-      "obs-masking": { type: "boolean" },
+      "no-obs-masking": { type: "boolean" },
       "llm-compaction": { type: "boolean" },
       json: { type: "boolean" },
       help: { type: "boolean", short: "h" },
@@ -183,6 +190,7 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
       "max-tool-calls": { type: "string" },
       "max-output-tokens": { type: "string" },
       "max-total-tokens": { type: "string" },
+      "context-window": { type: "string" },
       "reasoning-effort": { type: "string" },
       "structured-output": { type: "boolean" },
       "no-bidirectional": { type: "boolean" },
@@ -207,7 +215,7 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
     mock: Boolean(values.mock),
     noClaimExtraction: Boolean(values["no-claim-extraction"]),
     noLive: Boolean(values["no-live"]),
-    obsMasking: Boolean(values["obs-masking"]),
+    obsMasking: !values["no-obs-masking"],
     llmCompaction: Boolean(values["llm-compaction"]),
     json: Boolean(values.json),
     help: Boolean(values.help),
@@ -221,6 +229,7 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
     maxToolCalls: asString(values["max-tool-calls"]),
     maxOutputTokens: asString(values["max-output-tokens"]),
     maxTotalTokens: asString(values["max-total-tokens"]),
+    contextWindow: asString(values["context-window"]),
     reasoningEffort: asString(values["reasoning-effort"]),
     structuredOutput: Boolean(values["structured-output"]),
     noBidirectional: Boolean(values["no-bidirectional"]),
@@ -337,7 +346,7 @@ export async function runCli(
 
   if (parsed.command === "serve") {
     const serverPassword = env.HARNESS_SERVER_PASSWORD
-    const contextFlags = { enableObsMasking: Boolean(parsed.obsMasking), enableLlmCompaction: Boolean(parsed.llmCompaction) }
+    const contextFlags = { enableObsMasking: parsed.obsMasking !== false, enableLlmCompaction: Boolean(parsed.llmCompaction) }
     try {
       if (parsed.managed) {
         await serveManagedRuntime(env, resolve(snapshotDir), contextFlags)
@@ -372,6 +381,7 @@ const productionOptions = (config: RuntimeConfig, endpoint: { hostname: string; 
   ...contextFlags,
   databaseUrl: config.databaseUrl, modelApiKey: config.modelApiKey, modelName: config.modelName, providerName: config.providerName,
   modelBaseUrl: config.modelBaseUrl, modelTimeoutMs: config.modelTimeoutMs, modelMaxOutputTokens: config.modelMaxOutputTokens,
+  modelMaxContextTokens: config.modelMaxContextTokens,
   modelInputCostPerMTok: config.modelInputCostPerMTok, modelOutputCostPerMTok: config.modelOutputCostPerMTok,
   snapshotDir: config.snapshotDir, hostname: endpoint.hostname, port: endpoint.port, serverPassword: endpoint.password,
 })
@@ -410,7 +420,8 @@ const serveManagedRuntime = async (env: Record<string, string | undefined>, snap
 const manageSharedServer = async (action: string | undefined, env: Record<string, string | undefined>, stdout: CliWriter, contextFlags: ServerContextFlags) => {
   const signal = AbortSignal.timeout(16_000)
   if (action === undefined) {
-    const requested = contextFlags.enableObsMasking || contextFlags.enableLlmCompaction ? contextFlags : undefined
+    // Only flags off their defaults are checked against a running daemon.
+    const requested = !contextFlags.enableObsMasking || contextFlags.enableLlmCompaction ? contextFlags : undefined
     const server = await ensureSharedServer(env, signal, requested)
     stdout(`Harness shared server listening on ${server.origin}`)
     return 0
@@ -497,10 +508,13 @@ async function runCommand(
 
     const timeoutOverride = parseLimit(parsed.timeout, "--timeout", "positiveInteger")
     const maxOutputTokensOverride = parseLimit(parsed.maxOutputTokens, "--max-output-tokens", "positiveInteger")
-    if (timeoutOverride.error || maxOutputTokensOverride.error) {
-      stderr(`Error: ${timeoutOverride.error ?? maxOutputTokensOverride.error}`)
+    const contextWindowOverride = parseLimit(parsed.contextWindow, "--context-window", "positiveInteger")
+    if (timeoutOverride.error || maxOutputTokensOverride.error || contextWindowOverride.error) {
+      stderr(`Error: ${timeoutOverride.error ?? maxOutputTokensOverride.error ?? contextWindowOverride.error}`)
       return 1
     }
+    // The shared window every provider is judged with (D1); a smaller one runs the TV2 ablation arm (D2), recorded.
+    const contextWindow = contextWindowOverride.value ?? SharedContextWindowTokens
     if (parsed.reasoningEffort !== undefined && !(ReasoningEfforts as readonly string[]).includes(parsed.reasoningEffort)) {
       stderr(`Error: --reasoning-effort must be one of ${ReasoningEfforts.join(", ")}.`)
       return 1
@@ -517,6 +531,9 @@ async function runCommand(
       const profileId = parsed.model ?? effectiveConfig?.modelName ?? "mock-model"
       const timeoutMs = timeoutOverride.value ?? effectiveConfig?.modelTimeoutMs ?? 30_000
       const maxOutputTokens = maxOutputTokensOverride.value ?? effectiveConfig?.modelMaxOutputTokens ?? 4_096
+      // A reasoning model spends its thinking from the output allowance (docs/tv2-context-research-and-plan.md, D7).
+      if (reasoningEffort !== undefined && !parsed.mock && maxOutputTokens < ReasoningOutputTokens)
+        stderr(`Note: --reasoning-effort ${reasoningEffort} with ${maxOutputTokens} output tokens per attempt; reasoning models usually need ${ReasoningOutputTokens}-16384 (--max-output-tokens or MODEL_MAX_OUTPUT_TOKENS).`)
       const maxSteps = resolveLimit(
         parsed.maxSteps,
         effectiveConfig?.runLimits.maxSteps,
@@ -611,13 +628,14 @@ async function runCommand(
           finding: { findingId, reportMarkdown },
           snapshotId: parsed.snapshot,
           config: {
-            // Context flags record what ProductionContextEngine really does: it truncates tool output, with --obs-masking
-            // hides old tool results and with --llm-compaction summarizes older items near the window.
+            // Context flags record what ProductionContextEngine really does: it caps a single tool result at a quarter
+            // of the window; past 80% of the window it hides superseded, empty and then the oldest tool results (unless
+            // --no-obs-masking), and with --llm-compaction summarizes older items.
             flags: {
               enableToolTruncation: true,
-              enableObsMasking: Boolean(parsed.obsMasking),
-              enableSupersedeReads: false,
-              enableDropEmpty: false,
+              enableObsMasking: parsed.obsMasking !== false,
+              enableSupersedeReads: parsed.obsMasking !== false,
+              enableDropEmpty: parsed.obsMasking !== false,
               enableLlmCompaction: Boolean(parsed.llmCompaction),
               enableSessionNote: false,
               enableSchemaRepair: true,
@@ -628,22 +646,26 @@ async function runCommand(
             },
             policy: {
               // v2: estimates start from the provider's real prompt count of the previous step. v3: the server's
-              // engine counts with the o200k tokenizer (not characters / 4) and enforces toolOutputMaxTokens.
-              policyVersion: "cli-judge-v3",
-              windowLimitTokens: 100_000,
+              // engine counts with the o200k tokenizer (not characters / 4) and enforces toolOutputMaxTokens. v4
+              // (docs/tv2-context-research-and-plan.md, D1-D6): a 200k window shared by every provider; tool results
+              // enter whole, capped only at a quarter of the window (read_file's own 2,000 lines bound the lines);
+              // reductions run only past 80% and bring the request back to 60%.
+              policyVersion: "cli-judge-v4",
+              windowLimitTokens: contextWindow,
               outputReserveTokens: maxOutputTokens,
               compactionThreshold: 0.8,
+              reductionTarget: 0.6,
               safetyMarginFactor: 1.2,
               recentWindowTokens: 10_000,
-              toolOutputMaxTokens: 4_000,
-              toolOutputMaxLines: 50,
+              toolOutputMaxTokens: Math.floor(contextWindow / 4),
+              toolOutputMaxLines: DEFAULT_MAX_READ_LINES,
               maxCompactions: 2,
               tokenEstimate: "calibrated",
               flags: {
                 enableToolTruncation: true,
-                enableObsMasking: Boolean(parsed.obsMasking),
-                enableSupersedeReads: false,
-                enableDropEmpty: false,
+                enableObsMasking: parsed.obsMasking !== false,
+                enableSupersedeReads: parsed.obsMasking !== false,
+                enableDropEmpty: parsed.obsMasking !== false,
                 enableLlmCompaction: Boolean(parsed.llmCompaction),
                 enableSessionNote: false,
               },
@@ -668,7 +690,12 @@ async function runCommand(
             // The scripted --mock provider has no answer for an extraction call.
             enableClaimExtraction: !parsed.mock && !parsed.noClaimExtraction,
             ...(reasoningEffort === undefined || parsed.mock ? {} : { reasoningEffort }),
-            modelLimits: { maxContextTokens: 128_000, maxOutputTokens, safetyMarginFactor: 1.2 },
+            // The model's real limit (MODEL_MAX_CONTEXT_TOKENS) is only a safety check; decisions use the shared window.
+            modelLimits: {
+              maxContextTokens: effectiveConfig?.modelMaxContextTokens ?? SharedContextWindowTokens,
+              maxOutputTokens,
+              safetyMarginFactor: 1.2,
+            },
             profileId,
           },
         }

@@ -72,7 +72,7 @@ Hệ quả:
 - **Không đưa model 24–32k vào thí nghiệm chính.** Áp chung thì `W_exp` phải hạ xuống khoảng 24k, quá nhỏ cho Judge; kết quả sẽ phản ánh model nhỏ nhất chứ không phản ánh chính model. Nếu cần, chạy thành nhánh riêng và ghi rõ trong báo cáo.
 - Router (9router, gói free) có thể giới hạn thấp hơn số chính thức. Giới hạn thật của model chạy được khai báo qua `MODEL_MAX_CONTEXT_TOKENS`; đổi sang model nhỏ thì phải đổi biến này.
 
-### 0.3 Hiện trạng triển khai trên `dev` (30/11/2026)
+### 0.3 Hiện trạng triển khai (30/11/2026)
 
 Đã có (commit của nhánh `feat/context-calibrated-masking`, merge `a9a3b94`):
 
@@ -82,16 +82,20 @@ Hệ quả:
 - Mỗi request chỉ một system message; system item xuất hiện sau đi dưới dạng user message (route Codex của 9router và Gemini bỏ system message giữa chừng).
 - Đọc bị cắt chỉ ghi nhận đúng các dòng model thấy (`shownLineRange`).
 
-Chưa khớp với các quyết định ở 0.1, cần làm:
+Các quyết định ở 0.1 được triển khai trên nhánh `feat/context-overflow-only` (policy `cli-judge-v4`, `judge-local-v3`):
 
-| Quyết định | Code hiện tại |
+| Quyết định | Triển khai |
 |---|---|
-| D1 `W_exp` 200k | `windowLimitTokens: 100_000`; giới hạn model gán cứng `maxContextTokens: 128_000` trong CLI và server, không đọc `MODEL_MAX_CONTEXT_TOKENS`, nên cửa sổ thật đang là 100k và không vượt được 128k |
-| D3 ngưỡng 80% → 60% | Không có mức mục tiêu; tóm tắt LLM chạy khi vượt 80% |
-| D4 đọc thoải mái | `toolOutputMaxLines: 50`, `toolOutputMaxTokens: 4.000`, cắt ngay khi đưa vào lịch sử (`shapeToolResult`), phần bị cắt mất khỏi lịch sử |
-| D5 thứ tự, D6 mặc định | Masking (khi bật) ẩn mọi kết quả ngoài 10k token gần nhất **ở mọi bước**, kể cả khi context còn nhỏ; `supersede_reads`, `drop_empty` mới có cờ, chưa có code |
-| D7 phần chừa output | `MODEL_MAX_OUTPUT_TOKENS` mặc định 4.096 cho mọi model |
-| D8 dừng sớm | `isEvidenceSaturated` tính trên lịch sử gốc, chưa biết dòng nào đang bị ẩn |
+| D1 `W_exp` 200k | `SharedContextWindowTokens = 200_000` (core), dùng cho CLI và server. Giới hạn model lấy từ `MODEL_MAX_CONTEXT_TOKENS` (mặc định 200k), thay cho số 128k gán cứng trước đây; chỉ dùng để kiểm tra an toàn |
+| D2 nhánh 48k | Cờ CLI `--context-window <tokens>`, ghi vào run snapshot (`windowLimitTokens`) |
+| D3 ngưỡng 80% → 60% | Trường mới `ContextPolicy.reductionTarget` (0,6). Có trường này thì engine chỉ dọn khi vượt `compactionThreshold`; không có (snapshot cũ) thì giữ hành vi cũ |
+| D4 đọc thoải mái | `toolOutputMaxTokens` = 25% cửa sổ (50k), `toolOutputMaxLines` = giới hạn của `read_file` (2.000), nên thực tế chỉ còn chốt an toàn |
+| D5 thứ tự | `reduceOnOverflow` (`core/src/context/context-view.ts`): bản đọc bị đọc lại trọn (`superseded`), lỗi (`dropped_empty`), rồi kết quả cũ nhất (`masked`) tới khi xuống 60%. Kết quả đã ẩn giữ nguyên ẩn ở các bước sau, nên request chỉ đổi khi vượt ngưỡng lần nữa. Kết quả tìm kiếm rỗng ngắn hơn ghi chú nên không bị ẩn |
+| D6 mặc định | `enableObsMasking`, `enableSupersedeReads`, `enableDropEmpty` bật; tắt cả ba bằng `--no-obs-masking` (thay cho `--obs-masking` cũ). `--llm-compaction` vẫn tắt mặc định |
+| D7 phần chừa output | Chỉ cảnh báo: có `--reasoning-effort` mà output dưới 8.192 token thì CLI in một dòng nhắc; không tự đổi giá trị |
+| D8 dừng sớm | `isEvidenceSaturated` nhận danh sách kết quả mà request vừa gửi đang ẩn; đọc lại các dòng đó được tính là bằng chứng mới |
+
+Engine vẫn giữ nguyên tắc "không tự nhớ gì" (hợp đồng, mục 2): để kết quả đã ẩn giữ nguyên ẩn ở các bước sau, mỗi lần `prepare` engine **phát lại các bước trước** từ chính lịch sử (các mục có `turn` tới từng bước), bước nào vượt ngưỡng thì ẩn thêm trên phần các bước trước đã ẩn. Quyết định ẩn dùng số đếm o200k tại chỗ (nội dung các mục cộng phần còn lại của request), không dùng số token thật của provider. Nhờ vậy một worker tiếp quản run giữa chừng dựng lại đúng request đã gửi, và bước kiểm tra digest khi tiếp quản (`history-hydrator`) vẫn khớp.
 
 Kiểm chứng sau khi làm: chạy lại hai finding nado và so với `run-1794984153674` (35 lượt gọi, khoảng 393k token, invalid/FAIL đúng nhãn): số bước, tổng token, verdict; thêm một run ở cửa sổ 48k để xác nhận b0, b1 thật sự chạy.
 

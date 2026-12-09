@@ -22,3 +22,7 @@ Schema, `JudgeRunner` gọi thẳng và CLI đều để `off` cho tới khi có
 
 - Cửa sổ kết thúc ở `endLine` có thể không phải ý model khi nó muốn "từ đầu tới endLine". Với file dài, cách cũ vốn chỉ hiện 50 dòng đầu, nên không mất gì so với hiện tại.
 - Bước ép trả lời có thể ra kết quả `incomplete`. Như vậy vẫn tốt hơn kết thúc không verdict.
+
+## Cập nhật 10/12: bỏ cờ A
+
+Sau khi gộp PR #16 (`toolOutputMaxLines` 2000, kết quả tool vào history nguyên vẹn), một lời gọi `read_file` chỉ có `endLine` đã thấy đủ dòng 1..endLine. Cửa sổ của cờ A khi đó trùng với cách đọc cũ, nên cờ thừa. Đã bỏ `readEndLineWindow` khỏi code, schema, CLI và test (change `judge-backlog-fixes`). Chỉ còn cờ B.

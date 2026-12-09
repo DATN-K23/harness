@@ -1,8 +1,9 @@
 import { redactSecrets } from "../util/secrets"
 
 const prohibitedKey = /(?:ground[ ._-]?truth|adjudication|scor(?:e|ing)|label)/i
-// Match metadata keys in prose without rejecting ordinary mentions of labels.
-const prohibitedProseKey = /(?:^|[\s"'\x60{,])["'\x60*_]*[\w-]*(?:ground[ ._-]?truth|adjudication|scor(?:e|ing)|label)[\w-]*["'\x60*_]*[ \t]*:/im
+// Match metadata keys in prose without rejecting ordinary mentions of labels. A `::` is Solidity scope resolution, not a
+// key: `TitlesCore::createEdition` contains "score" and used to reject the report.
+const prohibitedProseKey = /(?:^|[\s"'\x60{,])["'\x60*_]*[\w-]*(?:ground[ ._-]?truth|adjudication|scor(?:e|ing)|label)[\w-]*["'\x60*_]*[ \t]*:(?!:)/im
 const metadataHeadingOrCell = /(?:^[ \t]*#{1,6}[ \t]+|\|[ \t]*)[*_\x60]*(?:ground[ ._-]?truth(?:[ _-]?labels?)?|adjudication(?:[ _-]?report)?|scor(?:e|ing)(?:[ _-]?metadata)?|labels?)[*_\x60]*[ \t]*(?=$|\|)/im
 const codeMetadataLine = /^[ \t]*(?:(?:\/\/|\/\*|\*)[ \t]*)?["'\x60*_]*(?:ground[ ._-]?truth(?:[ _-]?labels?)?|adjudication(?:[ _-]?report)?|scor(?:e|ing)(?:[ _-]?metadata)?|labels?)["'\x60*_]*[ \t]*:/im
 const codeFences = /(?:^|\n)[ \t]*(\x60{3,}|~{3,})([^\r\n]*)\r?\n([\s\S]*?)^[ \t]*\1[ \t]*(?=\r?$)/gm

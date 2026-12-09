@@ -122,3 +122,25 @@ export const readCitedSpans = async (
   }
   return spans
 }
+
+/**
+ * intentSourceNamesTarget: cited documentation supports "intended behavior" only when it names one of the claim's target
+ * contracts or functions. A general principle ("if it works as designed it is not a bug") names none of them.
+ */
+export const spansNameTarget = (
+  spans: readonly { snippet?: string }[],
+  claim: { targetContracts: readonly string[]; targetFunctions: readonly string[] } | undefined,
+): boolean => {
+  const names = [
+    ...(claim?.targetContracts ?? []).map((name) => name.split("/").pop()!.replace(/\.sol$/, "")),
+    ...(claim?.targetFunctions ?? []).map((name) => name.split(/[.:]/).pop()!),
+  ].filter((name) => /^\w+$/.test(name))
+  if (names.length === 0) return true
+  return spans.some((span) => names.some((name) => new RegExp(`\\b${name}\\b`).test(span.snippet ?? "")))
+}
+
+const DocExtensions = /\.(?:md|markdown|txt|rst|adoc)$/i
+
+/** intentDocsOnly: intent is documented only by documentation files; code (NatSpec included) never documents itself. */
+export const spansAreDocs = (spans: readonly { filePath: string }[]): boolean =>
+  spans.length > 0 && spans.every((span) => DocExtensions.test(span.filePath))

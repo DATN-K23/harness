@@ -115,10 +115,14 @@ export interface JudgeRunConfig {
   intentCheck?: "off" | "on"
   /** A claim about a function its contract lacks may target that contract; off unless set. */
   missingFunctionClaims?: "off" | "on"
-  /** read_file with only endLine reads the lines ending there that the tool output can show (R1). */
-  readEndLineWindow?: "off" | "on"
   /** The first no_progress stop of a run forces an answer from the evidence gathered instead of ending the run (R1). */
   noProgressForcesAnswer?: "off" | "on"
+  /** Intended behavior counts only when the cited lines name a claim target (R1). */
+  intentSourceNamesTarget?: "off" | "on"
+  /** A failed direction reply gets a repair message with the exact JSON shape (R1). */
+  directionRepairHint?: "off" | "on"
+  /** Intended behavior counts only when every cited span is a documentation file (R1). */
+  intentDocsOnly?: "off" | "on"
   /** Steps one verification direction may take, its answer included; defaults to `DefaultVerificationStepBudget`. */
   verificationStepBudget?: number
   /** Tool results without new evidence after which a direction must answer; defaults to `DefaultEvidenceSaturationReads`. */
@@ -486,7 +490,6 @@ class RunExecution {
           bareNameTargets: config.bareNameTargets,
           ...verificationChecksOf(config),
           missingFunctionClaims: config.missingFunctionClaims,
-          readEndLineWindow: config.readEndLineWindow,
           noProgressForcesAnswer: config.noProgressForcesAnswer,
           ...(config.reasoningEffort === undefined ? {} : { reasoningEffort: config.reasoningEffort }),
           ...(config.enableBidirectionalVerification === false

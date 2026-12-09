@@ -64,3 +64,52 @@ Lỗi đáng làm tiếp nhất:
 - #1: chi phí bước và token lớn nhất.
 - #3: làm hỏng run.
 - #8: định dạng tool call của glm, có thể làm mất tham số mà không báo lỗi.
+
+## Kiểm lại sau khi gộp PR #16 (10/12, nhánh `judge-trust-intent-readwindow`)
+
+10 ca, mỗi ca từng gặp ít nhất một lỗi tồn đọng. Mặc định CLI, cờ A và B tắt, glm-5.3-flash. Tổng 1,49M token. Log ở `.local/backlog-recheck-2026-12-10/`.
+
+| Ca (nhãn) | Lỗi cũ | Verdict cũ → mới | Lỗi cũ còn? | Token |
+|---|---|---|---|---|
+| sukukfi-M02 docs (valid) | no_progress | không có (no_progress) → unverified | hết; mới: đọc nhầm KNOWN_ISSUES thành intended | 245k |
+| basin-44 (invalid) | schema hết lượt sửa | không có → không có (3 lần SCHEMA_VIOLATION) | **còn** | 78k |
+| basin-36 (invalid) | tool call `<arg_key>`, lặp | unverified → unverified (disputed) | hết | 113k |
+| pooltogether-179 (invalid) | sai đường dẫn | invalid → invalid | hết | 273k |
+| sukukfi-535 (invalid) | gọi lặp | valid (sai) → không có (**context_budget**) | lặp hết; mới: hết context | 79k |
+| fjord-H01 (valid) | cắt 50 dòng, endLine-only | valid → valid | hết (kết quả dài nhất 720 dòng) | 108k |
+| titles-M04 docs (valid) | không trích được claim | unverified → unverified (disputed) | claim hết lỗi; forward coi README là intended | 190k |
+| titles-M09 docs (valid) | không trích được claim | unverified → **valid** | hết | 65k |
+| titles-373 (invalid) | hết context | không có → valid (sai) | hết context hết; verdict sai | 206k |
+| titles-157 docs (invalid) | verdict sai | valid → valid (vẫn sai) | còn | 131k |
+| titles-M02 docs (valid) | input bị từ chối | bị từ chối → bị từ chối | **còn** | 0 |
+
+Phát hiện mới:
+- `.env` đặt `MODEL_MAX_CONTEXT_TOKENS=32768`. Với PR #16, giới hạn này trở thành cửa sổ thật của run (telemetry `windowLimitTokens: 32768`, trước là 100k). sukukfi-535 đọc nguyên file 735 dòng rồi hết context. Cần xác định giới hạn thật của glm-5.3-flash rồi đặt lại (R1: ghi vào snapshot).
+- Sai schema lần đầu vẫn phổ biến: 11 lần trong 8/10 run.
+- Docs bị đọc thành "đúng thiết kế" ở 2/3 ca có docs (M02: KNOWN_ISSUES nguyên tắc chung; titles-M04: README về ADMIN_ROLE).
+- titles-373 và titles-157 (đều về `msg.value` phí mint) được cả hai hướng tái dựng nhưng nhãn là invalid: cần xem lý do nhãn (trùng lặp hay ngoài phạm vi), có thể là nhãn nền tảng chứ không phải lỗi kỹ thuật.
+
+## Kiểm lại ở cửa sổ 200k với hai cờ của judge-backlog-fixes (10/12)
+
+`MODEL_MAX_CONTEXT_TOKENS=200000` (telemetry `windowLimitTokens: 200000`). Bật `--direction-repair-hint --intent-source-names-target`, các cờ khác theo mặc định CLI. 11 run, tổng 1,75M token. Log ở `.local/backlog-recheck-200k-2026-12-10/`.
+
+| Ca (nhãn) | 09/12 | 32k | 200k + sửa | Token |
+|---|---|---|---|---|
+| basin-44 (invalid) | không có | không có (hết lượt sửa) | **invalid ✓** (1 lần sửa) | 70k |
+| basin-36 (invalid) | unverified | unverified | unverified (disputed) | 99k |
+| pooltogether-179 (invalid) | invalid ✓ | invalid ✓ | invalid ✓ | 211k |
+| sukukfi-535 (invalid) | valid ✗ | không có (hết context) | **invalid ✓** (TRUSTED_ROLE_REQUIRED) | 251k |
+| fjord-H01 (valid) | valid ✓ | valid ✓ | valid ✓ | 95k |
+| titles-M04 docs (valid) | unverified | unverified | **invalid ✗** (README đọc ngược nghĩa) | 209k |
+| titles-M09 docs (valid) | unverified | valid ✓ | valid ✓ | 111k |
+| titles-373 (invalid) | không có | valid ✗ | unverified (disputed) | 249k |
+| titles-157 docs (invalid) | valid ✗ | valid ✗ | valid ✗ | 211k |
+| titles-M02 docs (valid) | bị từ chối | bị từ chối | **valid ✓** | 70k |
+| sukukfi-M02 docs (valid) | valid ✓ | unverified | unverified (cả hai hướng trích code 790-812 là intended) | 177k |
+
+Đúng nhãn: 6/11 (32k: 3/10). Sai: 2 (titles-157, titles-M04). Unverified: 3.
+
+- Sai schema lần đầu: 9 lần trong 8 run (8 lần là hướng trả verdict), nhưng tất cả đều sửa được sau 1–2 lượt; không còn `schema_repair_exhausted`.
+- Cờ intent: hạ `yes` thành `unclear` ở basin-36 (cả hai hướng, trích Stable2.sol:160-164 không nhắc `calcReserveAtRatioSwap`) và pooltogether-179 (backward, trích phần import). Không ca nào bị hạ sai.
+- Lỗi intent còn lọt: dòng trích có nhắc tên đích nhưng bị đọc thành "đúng thiết kế" (titles-M04 README, sukukfi-M02 dẫn chính đoạn code bị báo lỗi).
+- Không còn lỗi tool: không lặp lời gọi, không sai đường dẫn, không hết context.

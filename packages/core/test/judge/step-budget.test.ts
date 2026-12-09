@@ -41,6 +41,17 @@ describe("evidence saturation", () => {
   })
 })
 
+describe("evidence saturation with hidden results", () => {
+  test("re-reading lines whose earlier result the request hides is new evidence, not saturation", () => {
+    const hiddenRead = read(1, "A.sol", [1, 100])
+    const items = [hiddenRead, read(3, "A.sol", [1, 30]), read(4, "A.sol", [31, 60]), read(5, "A.sol", [61, 100])]
+    // Seen in full, the three re-reads add nothing.
+    expect(isEvidenceSaturated(items, 2, 3)).toBe(true)
+    // The model no longer sees the first read, so reading those lines again is what it should do.
+    expect(isEvidenceSaturated(items, 2, 3, new Set([hiddenRead.id]))).toBe(false)
+  })
+})
+
 describe("token safety net", () => {
   test("a direction answers once the tokens left cover only this step and the ones still needed", () => {
     const base = { pending: "forward" as const, estimatedInputTokens: 6_000, maxOutputTokens: 4_000, safetyMarginFactor: 1.2, totalTokenBudget: 5_000_000 }

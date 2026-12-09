@@ -55,6 +55,13 @@ export interface ContextPolicy {
    * added since. Absent means `characters` (snapshots that predate the field).
    */
   tokenEstimate?: "characters" | "calibrated"
+  /**
+   * Overflow-only reduction: the request goes unchanged while its estimate stays within `compactionThreshold` of the
+   * room left after the output; past it, superseded, empty and failed tool results and then the oldest tool results are
+   * hidden, in one batch, until the estimate is within this fraction of that room. Absent means the earlier behaviour
+   * (snapshots that predate the field): old tool results are masked on every step.
+   */
+  reductionTarget?: number
   flags: {
     enableToolTruncation: boolean
     enableObsMasking: boolean
@@ -164,6 +171,12 @@ export const shownLineRange = (
   return [lineRange[0], Math.min(lineRange[1], lineRange[0] + outcome.shownLines - 1)]
 }
 
+/** The provider's real prompt count for one step's request, as its `provider.attempted` event recorded it. */
+export interface ObservedPrompt {
+  stepIndex: number
+  promptTokens: number
+}
+
 export interface ContextEnginePort {
   prepare(input: {
     items: ContextItem[]
@@ -171,6 +184,11 @@ export interface ContextEnginePort {
     policy: ContextPolicy
     modelLimits: ModelLimits
     budget: RunBudget
+    /**
+     * Real prompt counts of the run's earlier steps. With `tokenEstimate: calibrated`, overflow-only reduction anchors
+     * its decisions on them; they come from persisted events, so a takeover passes the same ones.
+     */
+    observedPrompts?: readonly ObservedPrompt[]
   }): Promise<PrepareResult>
 
   record(input: {

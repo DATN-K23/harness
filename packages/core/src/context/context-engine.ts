@@ -8,7 +8,15 @@ import type {
 import { digestOf } from "../util/digest"
 import { estimateItemTokens, estimateTokens, FakeContextEngineLabel } from "./token-estimator"
 import type { TokenizerPort } from "./o200k-tokenizer"
-import { CompactionSummaryPrompt, MaskReport, maskOldToolResults, PromptCalibration, selectItemsToSummarize } from "./context-view"
+import {
+  CompactionSummaryPrompt,
+  MaskReport,
+  maskOldToolResults,
+  PromptCalibration,
+  reduceOnOverflow,
+  type ReductionAction,
+  selectItemsToSummarize,
+} from "./context-view"
 
 export { maskOldToolResults } from "./context-view"
 
@@ -40,6 +48,8 @@ export abstract class FakeContextEngine implements ContextEnginePort {
   private lastEstimate = 0
   private readonly calibration = new PromptCalibration(estimateTokens)
   private readonly maskReport = new MaskReport(estimateTokens)
+  /** Why each item of the current view is hidden, when the policy reduces only on overflow. */
+  private actions: ReadonlyMap<string, ReductionAction> | undefined
   /** The items the current request sends (masked when masking is on). */
   private view: ContextItem[] = []
 
@@ -69,11 +79,27 @@ export abstract class FakeContextEngine implements ContextEnginePort {
   protected begin(input: PrepareInput) {
     this.prepareCalls.push(structuredClone(input))
     this.calibration.begin()
-    this.view = maskOldToolResults(input.items, input.policy)
-    const characters = estimateItemTokens(this.view)
-    this.lastEstimate = input.policy.tokenEstimate === "calibrated"
-      ? (this.calibration.estimate(this.view, input.request) ?? characters)
-      : characters
+    const estimateOf = (view: ContextItem[]) => {
+      const characters = estimateItemTokens(view)
+      return input.policy.tokenEstimate === "calibrated" ? (this.calibration.estimate(view, input.request) ?? characters) : characters
+    }
+    const { policy } = input
+    if (policy.reductionTarget === undefined) {
+      this.view = maskOldToolResults(input.items, policy)
+      this.lastEstimate = estimateOf(this.view)
+      return this.lastEstimate
+    }
+    // Overflow-only reduction, with the room these engines use (the window less the output reserve); they estimate the
+    // items only, so nothing else counts.
+    const room = policy.windowLimitTokens - policy.outputReserveTokens
+    const reduced = reduceOnOverflow({
+      items: input.items, policy, count: estimateTokens, overhead: 0,
+      threshold: policy.compactionThreshold * room, target: policy.reductionTarget * room,
+      ...(policy.tokenEstimate === "calibrated" && input.observedPrompts !== undefined ? { observedPrompts: input.observedPrompts } : {}),
+    })
+    this.view = reduced.view
+    this.actions = reduced.actions
+    this.lastEstimate = estimateOf(this.view)
     return this.lastEstimate
   }
 
@@ -102,7 +128,9 @@ export abstract class FakeContextEngine implements ContextEnginePort {
   protected ready(input: PrepareInput, estimate: number): PrepareResult {
     const items = this.view
     if (input.policy.tokenEstimate === "calibrated") this.calibration.sent(items, input.request)
-    const transformations = this.maskReport.newlyMasked(input.items, items)
+    const transformations = this.maskReport.newlyMasked(
+      input.items, items, input.policy.reductionTarget === undefined ? undefined : this.actions,
+    )
     const masked = items.some((item, index) => item !== input.items[index])
     return {
       status: "ready",
@@ -157,6 +185,8 @@ export class ProductionContextEngine implements ContextEnginePort {
       input.budget.totalTokensUsed < 0 || input.budget.totalTokenLimit <= 0 || input.budget.totalTokensUsed > input.budget.totalTokenLimit ||
        input.budget.compactionsCount < 0 || input.budget.costUsd < 0 ||
       input.policy.compactionThreshold <= 0 || input.policy.compactionThreshold > 1 ||
+      (input.policy.reductionTarget !== undefined && (!Number.isFinite(input.policy.reductionTarget) ||
+        input.policy.reductionTarget <= 0 || input.policy.reductionTarget > input.policy.compactionThreshold)) ||
       (request.maxOutputTokens !== undefined && (!Number.isInteger(request.maxOutputTokens) || request.maxOutputTokens <= 0))) {
       return { status: "stop", stopReason: "context_budget", preparedItems: input.items, telemetry: {
         tokenizer: this.tokenizer.id, policyVersion: input.policy.policyVersion, estimatedInputTokens: 0,
@@ -165,18 +195,44 @@ export class ProductionContextEngine implements ContextEnginePort {
       } }
     }
     this.calibration.begin()
-    const view = maskOldToolResults(input.items, input.policy, this.count)
-    const masked = view.some((item, index) => item !== input.items[index])
-    const sent = masked ? { ...request, items: view } : request
-    const counted = this.tokenizer.count(JSON.stringify(sent))
-    const estimate = input.policy.tokenEstimate === "calibrated" ? (this.calibration.estimate(view, request) ?? counted) : counted
-    const sizeOf = (items: readonly ContextItem[]) => items.reduce((total, item) => total + this.count(item.content), 0)
-    const safety = Math.ceil(estimate * (input.modelLimits.safetyMarginFactor - 1))
     const effectiveWindow = Math.min(input.policy.windowLimitTokens, input.modelLimits.maxContextTokens)
     const requestedOutput = request.maxOutputTokens === undefined
       ? input.policy.outputReserveTokens
       : Math.min(input.policy.outputReserveTokens, request.maxOutputTokens)
     const requestedOutputCap = request.maxOutputTokens ?? requestedOutput
+    // Thresholds are fractions of the room left after the output.
+    const room = effectiveWindow - requestedOutput
+    const threshold = input.policy.compactionThreshold * room
+    const overflowOnly = input.policy.reductionTarget !== undefined
+    const estimateOf = (items: ContextItem[]) => {
+      const counted = this.tokenizer.count(JSON.stringify(items === input.items ? request : { ...request, items }))
+      return input.policy.tokenEstimate === "calibrated" ? (this.calibration.estimate(items, request) ?? counted) : counted
+    }
+    let view: ContextItem[]
+    let actions: ReadonlyMap<string, ReductionAction> | undefined
+    if (overflowOnly) {
+      // Decisions use the local count, anchored on the provider's real counts of earlier steps when the estimate is
+      // calibrated; both come from the history, so a takeover replaying it prepares the same request.
+      const itemTokens = input.items.reduce((total, item) => total + this.count(item.content), 0)
+      const overhead = Math.max(0, this.tokenizer.count(JSON.stringify(request)) - itemTokens)
+      const reduced = reduceOnOverflow({
+        items: input.items, policy: input.policy, count: this.count, overhead,
+        threshold, target: input.policy.reductionTarget! * room,
+        ...(input.policy.tokenEstimate === "calibrated" && input.observedPrompts !== undefined
+          ? { observedPrompts: input.observedPrompts }
+          : {}),
+      })
+      view = reduced.view
+      actions = reduced.actions
+    } else {
+      view = maskOldToolResults(input.items, input.policy, this.count)
+    }
+    if (view.every((item, index) => item === input.items[index])) view = input.items
+    const estimate = estimateOf(view)
+    const masked = view !== input.items
+    const sent = masked ? { ...request, items: view } : request
+    const sizeOf = (items: readonly ContextItem[]) => items.reduce((total, item) => total + this.count(item.content), 0)
+    const safety = Math.ceil(estimate * (input.modelLimits.safetyMarginFactor - 1))
     const requestDigest = digestOf(request)
     const telemetry = {
       tokenizer: this.tokenizer.id,
@@ -195,9 +251,8 @@ export class ProductionContextEngine implements ContextEnginePort {
     if (requestedOutputCap > input.policy.outputReserveTokens || input.modelLimits.maxOutputTokens < requestedOutputCap ||
       input.budget.totalTokensUsed + estimate + safety + requestedOutput > input.budget.totalTokenLimit)
       return stop
-    // Past the threshold of the room left after the output, an LLM compaction runs while it is enabled, budgeted and
-    // able to get under the threshold; otherwise the request goes as long as it still fits.
-    const threshold = input.policy.compactionThreshold * (effectiveWindow - requestedOutput)
+    // Past the threshold (after any overflow reduction), an LLM compaction runs while it is enabled, budgeted and able
+    // to get under the threshold; otherwise the request goes as long as it still fits.
     if (estimate > threshold && input.policy.flags.enableLlmCompaction && input.budget.compactionsCount < input.policy.maxCompactions) {
       const itemsToSummarize = selectItemsToSummarize({ history: input.items, view, policy: input.policy, estimate, threshold, count: this.count })
       if (itemsToSummarize.length > 0)
@@ -205,7 +260,7 @@ export class ProductionContextEngine implements ContextEnginePort {
     }
     if (estimate + safety + requestedOutput > effectiveWindow) return stop
     if (input.policy.tokenEstimate === "calibrated") this.calibration.sent(view, request)
-    const transformations = this.maskReport.newlyMasked(input.items, view)
+    const transformations = this.maskReport.newlyMasked(input.items, view, actions)
     return {
       status: "ready",
       preparedItems: masked ? view : input.items,

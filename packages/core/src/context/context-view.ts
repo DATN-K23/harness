@@ -1,5 +1,11 @@
-import type { ContextItem, ContextPolicy, ModelAttemptRequest, PrepareResult, TokenUsage } from "@harness/protocol"
+import type { ContextItem, ContextPolicy, ModelAttemptRequest, ObservedPrompt, PrepareResult, TokenUsage } from "@harness/protocol"
 import { estimateTokens } from "./token-estimator"
+
+/**
+ * The context window every provider is judged with (docs/tv2-context-research-and-plan.md, D1): the smallest window
+ * among the commercial models considered (200k), counted with o200k. A model's own limit is only a safety check.
+ */
+export const SharedContextWindowTokens = 200_000
 
 /** The instruction sent with the items a compaction summarizes. */
 export const CompactionSummaryPrompt = "Summarize these context items, keeping every finding and file reference."
@@ -43,19 +49,166 @@ export const maskOldToolResults = (
     .toReversed()
 }
 
-/** Reports each masked item once, as a `masked` transformation, not on every later step that still hides it. */
+/** Why an overflow reduction hid a tool result; each is reported as the transformation of the same name. */
+export type ReductionAction = "superseded" | "dropped_empty" | "masked"
+
+const readRange = (item: ContextItem) =>
+  item.type === "tool_result" && item.toolMeta?.toolName === "read_file" && item.toolMeta.isError !== true &&
+  item.toolMeta.filePath !== undefined && item.toolMeta.lineRange !== undefined
+    ? { filePath: item.toolMeta.filePath, from: item.toolMeta.lineRange[0], to: item.toolMeta.lineRange[1] }
+    : undefined
+
+/** A failed call, or a search that found nothing: hiding it loses nothing the model can use. */
+const isEmptyResult = (item: ContextItem) =>
+  item.toolMeta?.isError === true ||
+  (item.toolMeta?.toolName === "grep" && item.content.startsWith("No matches for")) ||
+  (item.toolMeta?.toolName === "glob" && item.content.startsWith("No files match"))
+
+const reductionNote = (item: ContextItem, action: ReductionAction) => {
+  const tool = item.toolMeta?.toolName ?? "tool"
+  if (action === "masked") return maskNote(item)
+  if (action === "superseded") {
+    const range = readRange(item)
+    const where = range === undefined ? "" : ` for ${range.filePath} lines ${range.from}-${range.to}`
+    return `[earlier ${tool} result${where} hidden: a later read in this conversation covers these lines]`
+  }
+  return item.toolMeta?.isError === true ? `[earlier failed ${tool} call hidden]` : `[earlier ${tool} result with no matches hidden]`
+}
+
+/**
+ * Overflow-only reduction (`ContextPolicy.reductionTarget`). A request goes unchanged while its estimate stays within
+ * the threshold. Past it, in one batch: tool results a later read covers (`enableSupersedeReads`), failed calls
+ * (`enableDropEmpty`), then the oldest tool results (`enableObsMasking`) are hidden behind a one-line note until the
+ * estimate is within the target. Pinned items and the newest `recentWindowTokens` are never hidden, and a result is
+ * hidden whole, never cut: a half-read function can lose exactly the guard that decides a claim.
+ *
+ * The decision is a function of the history alone, so a worker that takes a run over prepares exactly what the first
+ * one sent: the steps are replayed in order (the items of turns up to each step), each hiding what it must on top of
+ * what earlier steps hid. What one step hid therefore stays hidden, and the request changes only when it passes the
+ * threshold again, which keeps the prefix a provider caches stable in between. The history itself is unchanged.
+ *
+ * Each step's estimate is the local count of its items plus `overhead` (the rest of the request: tool definitions,
+ * message framing). With `observedPrompts`, the provider's real prompt count of the latest earlier step anchors it:
+ * the estimate becomes that real count plus what the local count says changed since, as the calibrated estimate does.
+ * Those counts are persisted with each attempt, so a takeover anchors on the same figures. A history a compaction
+ * rewrote no longer matches the requests those counts describe, so it is counted locally.
+ */
+export const reduceOnOverflow = (input: {
+  items: readonly ContextItem[]
+  policy: ContextPolicy
+  count: CountTokens
+  /** Tokens of the request beyond its items' contents. */
+  overhead: number
+  threshold: number
+  target: number
+  observedPrompts?: readonly ObservedPrompt[]
+}): { view: ContextItem[]; actions: Map<string, ReductionAction> } => {
+  const { items, policy } = input
+  const rewritten = items.some((item) => item.type === "compaction_summary")
+  const observed = rewritten ? [] : [...(input.observedPrompts ?? [])].sort((a, b) => a.stepIndex - b.stepIndex)
+  /** Local size of the request each replayed step sent, by the last turn it held. */
+  const sent: Array<{ turn: number; local: number }> = []
+  /** Real minus local count for the request of the step that last reported one before step `step`. */
+  const correctionFor = (step: number) => {
+    const anchor = observed.filter((entry) => entry.stepIndex < step).at(-1)
+    if (anchor === undefined) return 0
+    // The request of step s holds the items of the turns before s.
+    const local = sent.filter((entry) => entry.turn < anchor.stepIndex).at(-1)?.local
+    return local === undefined ? 0 : anchor.promptTokens - local
+  }
+  const actions = new Map<string, ReductionAction>()
+  const sizes = new Map<string, number>()
+  const sizeOf = (item: ContextItem) => {
+    const known = sizes.get(item.id)
+    if (known !== undefined) return known
+    const size = input.count(item.content)
+    sizes.set(item.id, size)
+    return size
+  }
+  const noteSizes = new Map<string, number>()
+  const saving = (item: ContextItem, action: ReductionAction) => {
+    const key = `${action}:${item.id}`
+    if (!noteSizes.has(key)) noteSizes.set(key, input.count(reductionNote(item, action)))
+    return sizeOf(item) - noteSizes.get(key)!
+  }
+  const hiddenSize = (item: ContextItem) => {
+    const action = actions.get(item.id)
+    return action === undefined ? sizeOf(item) : sizeOf(item) - saving(item, action)
+  }
+  const localSize = (prefix: readonly ContextItem[]) => input.overhead + prefix.reduce((total, item) => total + hiddenSize(item), 0)
+  const reduceStep = (prefix: readonly ContextItem[], step: number) => {
+    let estimate = localSize(prefix) + correctionFor(step)
+    if (estimate <= input.threshold) return
+    const recent = new Set<string>()
+    let recentTokens = 0
+    for (const item of prefix.toReversed()) {
+      if (recentTokens >= policy.recentWindowTokens) break
+      recent.add(item.id)
+      recentTokens += sizeOf(item)
+    }
+    const hideable = prefix
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => item.type === "tool_result" && !item.isPinned && !recent.has(item.id) && !actions.has(item.id))
+    const superseded = (item: ContextItem, index: number) => {
+      const range = readRange(item)
+      if (range === undefined) return false
+      return prefix.slice(index + 1).some((later) => {
+        const other = readRange(later)
+        return other !== undefined && other.filePath === range.filePath && other.from <= range.from && other.to >= range.to
+      })
+    }
+    const hide = (item: ContextItem, action: ReductionAction) => {
+      const saved = saving(item, action)
+      if (saved <= 0) return
+      actions.set(item.id, action)
+      estimate -= saved
+    }
+    // Results that carry nothing the model can still use go first, all of them; the oldest only until the target.
+    const rest: ContextItem[] = []
+    for (const { item, index } of hideable) {
+      if (policy.flags.enableSupersedeReads && superseded(item, index)) hide(item, "superseded")
+      else if (policy.flags.enableDropEmpty && isEmptyResult(item)) hide(item, "dropped_empty")
+      else rest.push(item)
+    }
+    if (!policy.flags.enableObsMasking) return
+    for (const item of rest) {
+      if (estimate <= input.target) break
+      hide(item, "masked")
+    }
+  }
+  // Replay each step's request: the items of every turn up to it, in history order (step t + 1 sends turns 0..t).
+  const turns = [...new Set(items.map((item) => item.turn))].sort((a, b) => a - b)
+  for (const turn of turns) {
+    const prefix = items.filter((item) => item.turn <= turn)
+    reduceStep(prefix, turn + 1)
+    sent.push({ turn, local: localSize(prefix) })
+  }
+  return {
+    view: items.map((item) => {
+      const action = actions.get(item.id)
+      return action === undefined ? item : { ...item, content: reductionNote(item, action) }
+    }),
+    actions,
+  }
+}
+
+/** Reports each hidden item once, as a transformation, not on every later step that still hides it. */
 export class MaskReport {
   private readonly reported = new Set<string>()
 
   constructor(private readonly count: CountTokens) {}
 
-  newlyMasked(history: readonly ContextItem[], view: readonly ContextItem[]): Transformation[] {
+  newlyMasked(
+    history: readonly ContextItem[],
+    view: readonly ContextItem[],
+    actions?: ReadonlyMap<string, ReductionAction>,
+  ): Transformation[] {
     return view.flatMap((item, index) => {
       const original = history[index]!
       if (item === original || this.reported.has(item.id)) return []
       this.reported.add(item.id)
       return [{
-        action: "masked" as const,
+        action: actions?.get(item.id) ?? ("masked" as const),
         targetItemId: item.id,
         tokensBefore: this.count(original.content),
         tokensAfter: this.count(item.content),

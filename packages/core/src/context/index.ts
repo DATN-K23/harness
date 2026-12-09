@@ -16,6 +16,7 @@ export type {
 } from "./context-engine"
 
 export { createO200kTokenizer } from "./o200k-tokenizer"
+export { SharedContextWindowTokens } from "./context-view"
 export type { TokenizerPort } from "./o200k-tokenizer"
 
 export {

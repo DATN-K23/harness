@@ -103,7 +103,7 @@ const connectionDeps = (): ConnectionDeps => ({
   origin: SharedOrigin,
   spawn(env, flags) {
     const argv = [...command]
-    if (flags?.enableObsMasking) argv.push("--obs-masking")
+    if (flags !== undefined && !flags.enableObsMasking) argv.push("--no-obs-masking")
     if (flags?.enableLlmCompaction) argv.push("--llm-compaction")
     Bun.spawn(argv, { env, detached: true, stdin: "ignore", stdout: "ignore", stderr: "ignore" }).unref()
   },

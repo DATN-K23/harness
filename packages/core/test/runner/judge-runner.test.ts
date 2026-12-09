@@ -479,6 +479,15 @@ describe("JudgeRunner: reasoning loop", () => {
     expect(w.gateway.calls[0].items.some((item) => item.content.includes("Claim decomposition"))).toBe(true)
   })
 
+  test("each step hands the context engine the real prompt counts of the steps before it", async () => {
+    const world = createWorld()
+    const withPrompt = (entry: ReturnType<typeof readVault>, promptTokens: number) => ({ ...entry, usage: usageOf(promptTokens, 5, 0) })
+    const w = world.worker({ script: [withPrompt(readVault("call-1", 1, 5), 1_000), withPrompt(readVault("call-2", 6, 9), 1_400), verdictText] })
+    await w.start()
+    const observed = w.engine.prepareCalls.map((call) => call.observedPrompts)
+    expect(observed.slice(0, 3)).toEqual([[], [{ stepIndex: 1, promptTokens: 1_000 }], [{ stepIndex: 1, promptTokens: 1_000 }, { stepIndex: 2, promptTokens: 1_400 }]])
+  })
+
   test("multi-step run: two tool steps then a verdict completes with three provider attempts", async () => {
     const world = createWorld()
     const w = world.worker({ script: [readVault("call-1", 1, 5), readVault("call-2", 10, 20), verdictText] })

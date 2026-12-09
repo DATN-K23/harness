@@ -19,7 +19,7 @@ Running `bun run cli:serve` without arguments also starts or reuses the same dae
 password is generated at startup. CLI clients discover it through `~/.harness-server/endpoint.json`, protected by
 user-only permissions on POSIX and the user profile ACL on Windows. The descriptor can remain after shutdown
 and its password is no longer accepted once that daemon stops. The daemon captures configuration from the first
-invocation. Stop it and start a new command after changing database, provider, snapshot or context settings. Use `cli:serve -- --obs-masking` or `--llm-compaction` at startup to enable those options for subsequent `cli:judge` submissions. Snapshot
+invocation. Stop it and start a new command after changing database, provider, snapshot or context settings. Context reductions run only once a request passes 80% of the shared 200k window (superseded, failed and then the oldest tool results are hidden until it is back at 60%); use `cli:serve -- --no-obs-masking` to turn them off, or `--llm-compaction` to add LLM summaries, at startup for subsequent `cli:judge` submissions. Snapshot
 commands can run before database and provider settings are available. Judge worker startup is deferred until needed.
 
 For an operator-managed listener, set `HARNESS_SERVER_PASSWORD` and run `bun run cli:serve -- --foreground`.

@@ -266,6 +266,14 @@ describe("executeRunCommand", () => {
         expect(combined).toContain("Judge Verdict:")
         expect(combined).toContain("Validity:          unverified")
         expect(combined).toContain("Status:            UNVERIFIED")
+
+        // A context window that is not a positive integer is refused before the run starts.
+        const refused = await runCli(
+          ["run", "--finding", findingPath, "--snapshot", ingested.snapshotId, "--mock", "--context-window", "0"],
+          { snapshotDir: tmpSnapshots, stderr: (msg) => errLogs.push(msg), stdout: (msg) => outLogs.push(msg) },
+        )
+        expect(refused).toBe(1)
+        expect(errLogs.join("\n")).toContain("--context-window")
       } finally {
         console.log = originalLog
       }

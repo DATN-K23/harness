@@ -1,7 +1,7 @@
 import { unavailableVerification } from "@harness/core/verification"
 import { lstat, readdir } from "node:fs/promises"
 import { realpath } from "node:fs/promises"
-import { createIdGenerator, DiskSourceSnapshot, JudgeDefaultLimits, ProductionContextEngine, ProductionSecurityFilter, SnapshotIngestion, SnapshotManager, ToolRegistry, createO200kTokenizer, systemIdSources } from "@harness/core"
+import { createIdGenerator, DEFAULT_MAX_READ_LINES, DiskSourceSnapshot, JudgeDefaultLimits, ProductionContextEngine, ProductionSecurityFilter, SharedContextWindowTokens, SnapshotIngestion, SnapshotManager, ToolRegistry, createO200kTokenizer, systemIdSources } from "@harness/core"
 import type { JudgeRunConfig } from "@harness/core"
 import { DefaultRetryConfig } from "@harness/protocol"
 import { RealModelGateway } from "@harness/llm/gateway"
@@ -64,31 +64,36 @@ export const makeProductionJudgeConfig = (runtime: {
   modelInputCostPerMTok?: number
   modelOutputCostPerMTok?: number
   modelMaxOutputTokens?: number
+  /** The model's real context limit, a safety check only; the shared 200k window decides (default: that window). */
+  modelMaxContextTokens?: number
   maxSteps?: number
   totalTokenBudget?: number
   wallClockTimeoutMs?: number
-  /** Hide tool results behind the newest 10,000 tokens (off by default, recorded). */
+  /** Past 80% of the window, hide superseded, empty and then the oldest tool results down to 60% (on by default, recorded). */
   enableObsMasking?: boolean
   /** Summarize older items past 80% of the window, at most twice (off by default, recorded). */
   enableLlmCompaction?: boolean
 }): JudgeRunConfig => {
   const maxOutputTokens = runtime.modelMaxOutputTokens ?? 4096
-  const enableObsMasking = runtime.enableObsMasking === true
+  const maxContextTokens = runtime.modelMaxContextTokens ?? SharedContextWindowTokens
+  const enableObsMasking = runtime.enableObsMasking !== false
   const enableLlmCompaction = runtime.enableLlmCompaction === true
-  // Context flags record what ProductionContextEngine really does: it truncates tool output and, when enabled, masks
-  // old tool results and compacts older items near the window.
+  // Context flags record what ProductionContextEngine really does: it caps a single tool result at a quarter of the
+  // window and, past 80% of it, hides superseded, empty and then the oldest tool results, and compacts when enabled.
   const flags = {
-    enableToolTruncation: true, enableObsMasking, enableSupersedeReads: false, enableDropEmpty: false,
+    enableToolTruncation: true, enableObsMasking, enableSupersedeReads: enableObsMasking, enableDropEmpty: enableObsMasking,
     enableLlmCompaction, enableSessionNote: false, enableSchemaRepair: true, enableMaxStepsForcing: true,
     enableNoProgressDetection: true, enableInfraRetry: true, enableParallelToolDispatch: true,
   }
   const policy = {
-    // v2: estimates start from the provider's real prompt count of the previous step.
-    policyVersion: "judge-local-v2", windowLimitTokens: 100_000, outputReserveTokens: maxOutputTokens,
-    compactionThreshold: 0.8, safetyMarginFactor: 1.2, recentWindowTokens: 10_000,
-    toolOutputMaxTokens: 4_000, toolOutputMaxLines: 50, maxCompactions: 2, tokenEstimate: "calibrated" as const,
-    flags: { enableToolTruncation: true, enableObsMasking, enableSupersedeReads: false,
-      enableDropEmpty: false, enableLlmCompaction, enableSessionNote: false },
+    // v2: estimates start from the provider's real prompt count of the previous step. v3 (TV2 decisions D1-D6): a
+    // shared 200k window, tool results whole up to a quarter of it, reductions only past 80% and back to 60%.
+    policyVersion: "judge-local-v3", windowLimitTokens: SharedContextWindowTokens, outputReserveTokens: maxOutputTokens,
+    compactionThreshold: 0.8, reductionTarget: 0.6, safetyMarginFactor: 1.2, recentWindowTokens: 10_000,
+    toolOutputMaxTokens: SharedContextWindowTokens / 4, toolOutputMaxLines: DEFAULT_MAX_READ_LINES, maxCompactions: 2,
+    tokenEstimate: "calibrated" as const,
+    flags: { enableToolTruncation: true, enableObsMasking, enableSupersedeReads: enableObsMasking,
+      enableDropEmpty: enableObsMasking, enableLlmCompaction, enableSessionNote: false },
   }
   return deepFreeze({ flags, policy, retry: { ...DefaultRetryConfig, retryableStatuses: [...DefaultRetryConfig.retryableStatuses] },
     limits: {
@@ -101,11 +106,11 @@ export const makeProductionJudgeConfig = (runtime: {
     // Real reports (Sherlock, Code4rena, Hound …) rarely use the harness template; one extraction call locates the
     // claim fields before a finding is declared unresolved.
     enableClaimExtraction: true,
-    modelLimits: { maxContextTokens: 128_000, maxOutputTokens, safetyMarginFactor: 1.2 }, profileId: runtime.modelName,
+    modelLimits: { maxContextTokens, maxOutputTokens, safetyMarginFactor: 1.2 }, profileId: runtime.modelName,
     runtime: { providerName: runtime.providerName, modelName: runtime.modelName, baseURL: runtime.modelBaseUrl,
       timeoutMs: runtime.modelTimeoutMs ?? 30_000, inputCostPerMTok: runtime.modelInputCostPerMTok,
       outputCostPerMTok: runtime.modelOutputCostPerMTok, profileVersion: "judge-local-v1",
-      ingestionVersion: "snapshot-ingestion-v2", maxContextTokens: 128_000, maxOutputTokens } })
+      ingestionVersion: "snapshot-ingestion-v2", maxContextTokens, maxOutputTokens } })
 }
 
 const deepFreeze = <T>(value: T): T => {
@@ -171,6 +176,7 @@ export const startProductionLocalServer = async (options: {
   modelBaseUrl?: string
   modelTimeoutMs?: number
   modelMaxOutputTokens?: number
+  modelMaxContextTokens?: number
   modelInputCostPerMTok?: number
   modelOutputCostPerMTok?: number
   maxSteps?: number
@@ -206,6 +212,7 @@ export const startProductionLocalServerWithOperations = async (options: {
   modelBaseUrl?: string
   modelTimeoutMs?: number
   modelMaxOutputTokens?: number
+  modelMaxContextTokens?: number
   modelInputCostPerMTok?: number
   modelOutputCostPerMTok?: number
   maxSteps?: number

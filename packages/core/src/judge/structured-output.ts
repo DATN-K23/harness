@@ -7,7 +7,7 @@ import {
   type ToolRegistryPort,
 } from "@harness/protocol"
 import { loadPrompt } from "../prompts/index"
-import type { VerificationDirection } from "./bidirectional-verifier"
+import { usesV3, usesV4, type VerificationChecks, type VerificationDirection } from "./bidirectional-verifier"
 
 export const SubmitVerdictToolName = "submit_verdict"
 export const SubmitVerificationToolName = "submit_verification"
@@ -25,12 +25,23 @@ const directionFields = {
   reconstruction: { type: "string", enum: ["reconstructed", "blocked", "incomplete"] },
 } as const
 
+// The v3 fields, offered optional: a reply without them is read as `unclear`, never refused.
+const trustField = { trustedMisuse: { type: "string", enum: ["yes", "no", "unclear"] } } as const
+const intentFields = {
+  intendedBehavior: { type: "string", enum: ["yes", "no", "unclear"] },
+  intendedBehaviorSource: { type: "string" },
+} as const
+const impactFields = {
+  actualImpact: { type: "string", enum: ["as_claimed", "lower", "none"] },
+  actualSeverity: { type: "string", enum: ["HIGH", "MEDIUM", "LOW", "NONE"] },
+} as const
+
 /**
  * The verification result submission. Given a direction it asks for that direction's field only (both required):
  * the only tool a direction keeps once its step budget is used up. Offered with both fields, models fill both
  * (measured 2026-10-23), so the per-direction form is what a forced step sends.
  */
-export const submitVerificationTool = (direction?: VerificationDirection): ToolDefinition => {
+export const submitVerificationTool = (direction?: VerificationDirection, checks?: VerificationChecks): ToolDefinition => {
   const field = direction === undefined ? undefined : direction === "forward" ? "reachability" : "reconstruction"
   return {
     name: SubmitVerificationToolName,
@@ -41,6 +52,9 @@ export const submitVerificationTool = (direction?: VerificationDirection): ToolD
       type: "object",
       properties: {
         ...(field === undefined ? directionFields : { [field]: directionFields[field] }),
+        ...(usesV3(checks) ? trustField : {}),
+        ...(usesV3(checks) && direction !== "forward" ? impactFields : {}),
+        ...(usesV4(checks) ? intentFields : {}),
         explanation: { type: "string" },
       },
       required: field === undefined ? ["explanation"] : [field, "explanation"],
@@ -57,7 +71,7 @@ export const submitVerdictTool = (): ToolDefinition => ({
 })
 
 /** The submission tools, offered after the snapshot tools so the cached prefix of the read tools is unchanged. */
-export const submissionTools = (): ToolDefinition[] => [submitVerificationTool(), submitVerdictTool()]
+export const submissionTools = (checks?: VerificationChecks): ToolDefinition[] => [submitVerificationTool(undefined, checks), submitVerdictTool()]
 
 /** The instruction pinned after the system prompt; its digest is recorded in the run configuration (Rule R1). */
 export const structuredOutputPrompt = () => loadPrompt("structured-output.v1")
@@ -66,8 +80,8 @@ export const structuredOutputPrompt = () => loadPrompt("structured-output.v1")
  * The run's registry with the submission tools. A submission is read by the step, never dispatched; should one reach
  * the registry anyway, it is an error result rather than a silent success.
  */
-export const withSubmissionTools = (registry: ToolRegistryPort): ToolRegistryPort => {
-  const definitions = [...registry.definitions(), ...submissionTools()]
+export const withSubmissionTools = (registry: ToolRegistryPort, checks?: VerificationChecks): ToolRegistryPort => {
+  const definitions = [...registry.definitions(), ...submissionTools(checks)]
   return {
     definitions: () => definitions,
     execute: (call, signal) =>

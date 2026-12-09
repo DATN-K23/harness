@@ -10,6 +10,9 @@ import {
 } from "@harness/protocol"
 import { digestOf } from "../util/digest"
 
+/** Claim-extraction calls per run when a reply is unusable: one retry. */
+export const DefaultClaimExtractionAttempts = 2
+
 export interface RunConfigInput {
   flags: ResolvedFlags
   policy: ContextPolicy
@@ -22,6 +25,16 @@ export interface RunConfigInput {
   enableBidirectionalVerification?: boolean
   enableStructuredOutput?: boolean
   enableClaimExtraction?: boolean
+  continueAfterPocFailure?: boolean
+  claimExtractionAttempts?: number
+  bareNameTargets?: "off" | "fallback" | "first"
+  trustCheck?: "off" | "on"
+  impactCheck?: "off" | "on"
+  trustUnclearBlocksValid?: "off" | "on"
+  intentCheck?: "off" | "on"
+  missingFunctionClaims?: "off" | "on"
+  readEndLineWindow?: "off" | "on"
+  noProgressForcesAnswer?: "off" | "on"
   verificationStepBudget?: number
   evidenceSaturationReads?: number
   reasoningEffort?: import("@harness/protocol").ReasoningEffort
@@ -59,6 +72,16 @@ export const buildRunConfigSnapshot = (input: RunConfigInput): BuiltRunConfig =>
     enableBidirectionalVerification: input.enableBidirectionalVerification ?? true,
     enableStructuredOutput: input.enableStructuredOutput ?? false,
     enableClaimExtraction: input.enableClaimExtraction ?? false,
+    continueAfterPocFailure: input.continueAfterPocFailure ?? false,
+    claimExtractionAttempts: input.claimExtractionAttempts ?? DefaultClaimExtractionAttempts,
+    bareNameTargets: input.bareNameTargets ?? "off",
+    trustCheck: input.trustCheck ?? "off",
+    impactCheck: input.impactCheck ?? "off",
+    trustUnclearBlocksValid: input.trustUnclearBlocksValid ?? "off",
+    intentCheck: input.intentCheck ?? "off",
+    missingFunctionClaims: input.missingFunctionClaims ?? "off",
+    readEndLineWindow: input.readEndLineWindow ?? "off",
+    noProgressForcesAnswer: input.noProgressForcesAnswer ?? "off",
     // The TV4 conclusion rules decide every verdict; the field tells these runs from legacy ones (Rule R1).
     enableStaticVerdicts: true,
     ...(input.verificationStepBudget !== undefined ? { verificationStepBudget: input.verificationStepBudget } : {}),

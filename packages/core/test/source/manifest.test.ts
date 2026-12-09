@@ -36,6 +36,13 @@ describe("manifest serialization & schema parsing", () => {
     expect(parseManifest(serializeManifest(validManifest))).toEqual(validManifest)
   })
 
+  it("round-trips the docs list and rejects docs that are not snapshot files", () => {
+    const withDocs: SnapshotManifest = { ...validManifest, docs: ["README.md"] }
+    expect(parseManifest(serializeManifest(withDocs))).toEqual(withDocs)
+    expect(() => parseManifest(JSON.stringify({ ...validManifest, docs: ["docs/missing.md"] }))).toThrow("Invalid docs")
+    expect(() => parseManifest(JSON.stringify({ ...validManifest, docs: "README.md" }))).toThrow("Invalid docs")
+  })
+
   it("rejects invalid digest formats", () => {
     const invalid = {
       ...validManifest,

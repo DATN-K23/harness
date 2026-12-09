@@ -225,6 +225,33 @@ describe("JudgeRunner: zero-token fast-reject", () => {
     expect(await w.start()).toMatchObject({ kind: "committed", state: "completed", verdict: { reasonCode: "EXECUTION_FAILED", validity: "unverified", verificationStatus: "UNVERIFIED" } })
   })
 
+  test.each(["assertion_failed", "setup_failed", "timed_out"] as const)(
+    "with continueAfterPocFailure a %s PoC becomes evidence and the model still judges", async (outcome) => {
+      const world = createWorld()
+      const claim = { targetContracts: ["Vault"], targetFunctions: ["withdraw"], rootCause: "bad auth", attackScenario: "attacker calls", callerAssumptions: [], claimedImpact: "fund loss", claimedState: "balance reduced" }
+      const trace = `Foundry ran the submitted PoC Test.testExploit in test/Exploit.t.sol: ${outcome}. Forge reason: revert`
+      const w = world.worker({
+        ingestion: { kind: "ok", pocCode: "contract Test {}", claim },
+        verification: { outcome, exitCode: 1, trace, durationMs: 4 },
+        script: [textResponse("acknowledged"), textResponse('{"reachability":"incomplete","explanation":"insufficient evidence"}'), textResponse('{"reconstruction":"incomplete","explanation":"insufficient evidence"}'), verdictText],
+      })
+      const result = await w.start("worker-a", runInput({ continueAfterPocFailure: true }))
+      expect(result).toMatchObject({ kind: "committed", state: "completed" })
+      expect(result.kind === "committed" && result.verdict?.reasonCode).not.toBe("EXECUTION_FAILED")
+      expect(w.gateway.callCount).toBeGreaterThan(0)
+      expect(JSON.stringify(w.gateway.calls[0])).toContain(`${outcome}. Forge reason: revert`)
+      expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ continueAfterPocFailure: true })
+    })
+
+  test("with continueAfterPocFailure a run whose PoC never ran still ends unverified", async () => {
+    const world = createWorld()
+    const w = world.worker({ verification: { outcome: "unavailable", exitCode: -1, trace: "", durationMs: 0 } })
+    expect(await w.start("worker-a", runInput({ continueAfterPocFailure: true }))).toMatchObject({
+      kind: "committed", state: "completed", verdict: { reasonCode: "EXECUTION_FAILED", validity: "unverified" },
+    })
+    expect(w.gateway.callCount).toBe(0)
+  })
+
   test("an assertion failure without validated claim evidence remains unverified", async () => {
     const world = createWorld()
     const w = world.worker({ verification: { outcome: "assertion_failed", exitCode: 1, trace: "[FAIL] testExploit()", durationMs: 4 } })
@@ -492,6 +519,42 @@ describe("JudgeRunner: reasoning loop", () => {
     const [exhausted] = await world.events("run.budget_exhausted")
     expect(exhausted.payload).toEqual({ reason: "no_progress", observedLimits: ["no_progress"] })
   })
+
+  test("readEndLineWindow: a read with only endLine reads the window ending there; off, from line 1 as before", async () => {
+    const endOnly = toolCallResponse([{ id: "end-1", name: "read_file", arguments: { path: "src/Vault.sol", endLine: 60 } }])
+    const on = createWorld().worker({ script: [endOnly, verdictText] })
+    await on.start("worker-a", runInput({ readEndLineWindow: "on" }))
+    expect(on.registry.calls[0]?.arguments).toEqual({ path: "src/Vault.sol", endLine: 60, startLine: 11 })
+    expect(on.gateway.calls[0].items.some((item) => item.content.includes("the 50 lines ending at endLine"))).toBe(true)
+    const off = createWorld().worker({ script: [endOnly, verdictText] })
+    await off.start("worker-a", runInput())
+    expect(off.registry.calls[0]?.arguments).toEqual({ path: "src/Vault.sol", endLine: 60 })
+    expect(off.gateway.calls[0].items.some((item) => item.content.includes("lines ending at endLine"))).toBe(false)
+  })
+
+  test("noProgressForcesAnswer on: the first streak gets one answer step without tools, a second streak ends the run", async () => {
+    const world = createWorld()
+    const w = world.worker({
+      script: [readVault("call-1", 1, 5), readVault("call-2", 1, 5), readVault("call-3", 1, 5), verdictText],
+    })
+    const result = await w.start("worker-a", runInput({ noProgressForcesAnswer: "on" }))
+    expect(result).toMatchObject({ kind: "committed", state: "completed" })
+    expect(w.gateway.callCount).toBe(4)
+    expect(w.registry.calls).toHaveLength(3)
+    const [started] = await world.events("run.started")
+    expect(started.payload.snapshot).toMatchObject({ noProgressForcesAnswer: "on", readEndLineWindow: "off" })
+    const steps = (await world.events("step.started")).map((event) => (event.payload as { toolsDisabled: boolean }).toolsDisabled)
+    expect(steps[3]).toBe(true)
+  })
+
+  test("noProgressForcesAnswer on: a model that keeps repeating after the answer step still ends budget_exhausted(no_progress)", async () => {
+    const world = createWorld()
+    const w = world.worker({ script: Array.from({ length: 8 }, (_, index) => readVault(`call-${index}`, 1, 5)) })
+    const result = await w.start("worker-a", runInput({ noProgressForcesAnswer: "on" }))
+    expect(result).toMatchObject({ kind: "committed", state: "budget_exhausted", terminalReason: "no_progress" })
+    expect(w.gateway.callCount).toBe(6)
+    expect(w.registry.calls).toHaveLength(5)
+  })
 })
 
 describe("JudgeRunner: compaction", () => {
@@ -632,6 +695,101 @@ describe("JudgeRunner: TV4 conclusion rules", () => {
     const result = await w.start("worker-a", runInput())
     expect(w.gateway.callCount).toBe(3)
     expect(result).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "unverified", summary: "No blocking guard was confirmed in the cited source." } })
+  })
+
+  test("checks off: v2 prompts, the flags recorded off and the valid verdict unchanged", async () => {
+    const world = createWorld()
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim }, script: agreedValid })
+    const result = await w.start("worker-a", runInput())
+    expect(result).toMatchObject({ verdict: { validity: "valid", severity: "HIGH" } })
+    expect(w.gateway.calls[0].items.some((item) => item.content.includes("trustedMisuse"))).toBe(false)
+    expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ trustCheck: "off", impactCheck: "off" })
+  })
+
+  test("impactCheck on: a Low impact from the backward direction makes the valid claim invalid IMPACT_OVERSTATED", async () => {
+    const world = createWorld()
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim }, script: [
+      textResponse('{"reachability":"reachable","trustedMisuse":"no","explanation":"withdraw is external and unguarded"}'),
+      textResponse('{"reconstruction":"reconstructed","trustedMisuse":"no","actualImpact":"lower","actualSeverity":"LOW","explanation":"the user only needs an extra transaction"}'),
+      verdictText,
+    ] })
+    const result = await w.start("worker-a", runInput({ impactCheck: "on" }))
+    expect(result).toMatchObject({ verdict: { validity: "invalid", verificationStatus: "FAIL", reasonCode: "IMPACT_OVERSTATED" } })
+    expect(w.gateway.calls[0].items.some((item) => item.content.includes("trustedMisuse"))).toBe(true)
+    expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ trustCheck: "off", impactCheck: "on" })
+  })
+
+  test("trustCheck on: both directions need a trusted role, and without a cited role check the result is unresolved", async () => {
+    const world = createWorld()
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim }, script: [
+      textResponse('{"reachability":"reachable","trustedMisuse":"yes","explanation":"needs the owner to register a malicious vault"}'),
+      textResponse('{"reconstruction":"reconstructed","trustedMisuse":"yes","explanation":"needs the owner to register a malicious vault"}'),
+      verdictText,
+    ] })
+    const result = await w.start("worker-a", runInput({ trustCheck: "on" }))
+    expect(result).toMatchObject({ verdict: { validity: "unverified", summary: "No role check was confirmed in the cited source." } })
+  })
+
+  const intended = (source: string) => [
+    textResponse(`{"reachability":"reachable","trustedMisuse":"no","intendedBehavior":"yes","intendedBehaviorSource":"${source}","explanation":"the comment states it is intended"}`),
+    textResponse(`{"reconstruction":"blocked","trustedMisuse":"no","intendedBehavior":"yes","intendedBehaviorSource":"${source}","explanation":"the comment states it is intended"}`),
+    verdictText,
+  ]
+
+  test("intentCheck on: both directions cite resolvable documentation of intent, so the claim is invalid INTENDED_BEHAVIOR", async () => {
+    const world = createWorld()
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim }, script: intended("src/Vault.sol:1-2") })
+    const result = await w.start("worker-a", runInput({ intentCheck: "on" }))
+    expect(w.gateway.callCount).toBe(2)
+    expect(result).toMatchObject({ kind: "committed", state: "completed", verdict: {
+      validity: "invalid", verificationStatus: "FAIL", reasonCode: "INTENDED_BEHAVIOR",
+      citesEvidence: [{ filePath: "src/Vault.sol", startLine: 1, endLine: 2 }, { filePath: "src/Vault.sol", startLine: 1, endLine: 2 }],
+    } })
+    expect(w.gateway.calls[0].items.some((item) => item.content.includes("intendedBehavior"))).toBe(true)
+    expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ intentCheck: "on", trustUnclearBlocksValid: "off", missingFunctionClaims: "off" })
+  })
+
+  test("intentCheck on: an agreed-invalid claim both directions document as intended is invalid INTENDED_BEHAVIOR without a guard", async () => {
+    const world = createWorld()
+    const blocked = (source: string) => [
+      textResponse(`{"reachability":"blocked","trustedMisuse":"no","intendedBehavior":"yes","intendedBehaviorSource":"${source}","explanation":"documented as intended"}`),
+      textResponse(`{"reconstruction":"blocked","trustedMisuse":"no","intendedBehavior":"yes","intendedBehaviorSource":"${source}","explanation":"documented as intended"}`),
+      textResponse(JSON.stringify({ ...invalidVerdict, citesEvidence: [{ filePath: "src/Vault.sol", startLine: 3, endLine: 3, explanation: "no guard" }] })),
+    ]
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim }, script: blocked("src/Vault.sol:1-2") })
+    expect(await w.start("worker-a", runInput({ intentCheck: "on" }))).toMatchObject({ verdict: { validity: "invalid", reasonCode: "INTENDED_BEHAVIOR" } })
+    expect(w.gateway.callCount).toBe(2)
+    // Off, the same agreed-invalid claim still needs a cited guard, as before.
+    const off = createWorld().worker({ ingestion: { kind: "narrative_only", claim }, script: blocked("src/Vault.sol:1-2") })
+    expect(await off.start("worker-a", runInput())).toMatchObject({ verdict: { validity: "unverified" } })
+  })
+
+  test("intentCheck on with a citation the snapshot cannot resolve: the intent rule is skipped", async () => {
+    const world = createWorld()
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim }, script: intended("src/Vault.sol:900-901") })
+    const result = await w.start("worker-a", runInput({ intentCheck: "on" }))
+    expect(result).toMatchObject({ kind: "committed", verdict: { validity: "unverified" } })
+    expect((result as { verdict?: { reasonCode?: string } }).verdict?.reasonCode).not.toBe("INTENDED_BEHAVIOR")
+  })
+
+  test("intentCheck off: the same replies never give INTENDED_BEHAVIOR and the flags are recorded off", async () => {
+    const world = createWorld()
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim }, script: intended("src/Vault.sol:1-2") })
+    const result = await w.start("worker-a", runInput())
+    expect(result).toMatchObject({ kind: "committed", verdict: { validity: "unverified" } })
+    expect(w.gateway.calls[0].items.some((item) => item.content.includes("intendedBehavior"))).toBe(false)
+    expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ intentCheck: "off", trustUnclearBlocksValid: "off", missingFunctionClaims: "off" })
+  })
+
+  test("trustUnclearBlocksValid on: an unclear trust answer stops an agreed-valid claim from being concluded valid", async () => {
+    const world = createWorld()
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim }, script: [
+      textResponse('{"reachability":"reachable","trustedMisuse":"unclear","explanation":"withdraw is external and unguarded"}'),
+      textResponse('{"reconstruction":"reconstructed","trustedMisuse":"no","explanation":"balance written after the call"}'),
+      verdictText,
+    ] })
+    const result = await w.start("worker-a", runInput({ trustCheck: "on", trustUnclearBlocksValid: "on" }))
+    expect(result).toMatchObject({ kind: "committed", verdict: { validity: "unverified" } })
   })
 })
 
@@ -814,17 +972,97 @@ describe("JudgeRunner: claim extraction", () => {
     ["the report states nothing more", { target: null, rootCause: null, attackScenario: null, impact: null, state: null }],
     ["paraphrases and an unknown target are not accepted", { target: "Vault.drain", rootCause: "Reentrancy in withdraw", attackScenario: null, impact: "Loss of funds", state: null }],
     ["a reply that is not JSON", null],
-  ] as const)("on: truly unresolved when %s, after exactly one model call", async (_name, fields) => {
+  ] as const)("on: truly unresolved when %s, after the allowed two calls", async (_name, fields) => {
     const world = createWorld()
-    const w = world.worker({
-      ingestionPort: realIngestion(),
-      script: [fields === null ? textResponse("I cannot find a target.") : extraction(fields)],
-    })
+    const reply = () => fields === null ? textResponse("I cannot find a target.") : extraction(fields)
+    const w = world.worker({ ingestionPort: realIngestion(), script: [reply(), reply()] })
     const result = await w.start("worker-a", { ...runInput({ enableClaimExtraction: true }), finding: { findingId: "finding-7", reportMarkdown: vague } })
     expect(result).toMatchObject({ kind: "committed", state: "completed", verdict: { validity: "unverified", reasonCode: "UNRESOLVED" } })
     if (result.kind === "committed") expect(result.verdict?.reasoning).toContain("word for word")
-    expect(w.gateway.callCount).toBe(1)
+    expect(w.gateway.callCount).toBe(2)
     expect(await stages(world)).toEqual([["ingestion", "rejected", "CLAIM_INCOMPLETE"], ["claim_extraction", "rejected", "INSUFFICIENT_REPORT"]])
+    const finished = (await world.events("stage.finished")).find((event) => event.payload.stage === "claim_extraction")
+    expect((finished?.payload.extractionReplies as Array<{ attempt: number }> | undefined)?.map((stored) => stored.attempt)).toEqual([1, 2])
+    expect((await world.events("provider.attempted")).map((event) => event.payload.stepIndex)).toEqual([1, 2])
+  })
+
+  test("on: stored extraction replies are secret-filtered", async () => {
+    const world = createWorld()
+    const canary = "sk-synthetic-reply-canary-0123456789abcdef"
+    const w = world.worker({ ingestionPort: realIngestion(), script: [textResponse(`no target ${canary}`)] })
+    await w.start("worker-a", { ...runInput({ enableClaimExtraction: true, claimExtractionAttempts: 1 }), finding: { findingId: "finding-7", reportMarkdown: vague } })
+    const finished = (await world.events("stage.finished")).find((event) => event.payload.stage === "claim_extraction")
+    expect(JSON.stringify(finished?.payload)).not.toContain(canary)
+    expect(JSON.stringify(finished?.payload)).toContain("no target")
+  })
+
+  describe("bare function name targets", () => {
+    // Names only `withdraw()` (no contract), states a root cause and an impact.
+    const bare = "## Payouts\nRoot cause: `withdraw()` pays out twice when a caller re-enters during the transfer.\nImpact: the vault loses funds.\n"
+    const nothing = { target: null, rootCause: null, attackScenario: null, impact: null, state: null }
+    const directions = [textResponse('{"reachability":"incomplete","explanation":"insufficient evidence"}'), textResponse('{"reconstruction":"incomplete","explanation":"insufficient evidence"}')]
+    const ingestionStage = async (world: World, stage: string) =>
+      (await world.events("stage.finished")).find((event) => event.payload.stage === stage)?.payload
+
+    test("first: the bare name decides before any extraction call", async () => {
+      const world = createWorld()
+      const w = world.worker({ ingestionPort: realIngestion(), script: [...directions] })
+      await w.start("worker-a", { ...runInput({ enableClaimExtraction: true, bareNameTargets: "first" }), finding: { findingId: "finding-7", reportMarkdown: bare } })
+      expect(await ingestionStage(world, "ingestion")).toMatchObject({ outcome: "ok", targetSource: "bare_name" })
+      expect((await world.events("provider.attempted")).filter((event) => event.payload.purpose === "claim_extraction")).toHaveLength(0)
+      expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ bareNameTargets: "first" })
+    })
+
+    test("fallback: the model is asked first and the bare name decides only after its last attempt", async () => {
+      const world = createWorld()
+      const w = world.worker({ ingestionPort: realIngestion(), script: [extraction(nothing), extraction(nothing), ...directions] })
+      await w.start("worker-a", { ...runInput({ enableClaimExtraction: true, bareNameTargets: "fallback" }), finding: { findingId: "finding-7", reportMarkdown: bare } })
+      expect(await ingestionStage(world, "ingestion")).toMatchObject({ outcome: "rejected", reasonCode: "CLAIM_INCOMPLETE" })
+      expect(await ingestionStage(world, "claim_extraction")).toMatchObject({ outcome: "ok", targetSource: "bare_name" })
+      expect((await world.events("provider.attempted")).filter((event) => event.payload.purpose === "claim_extraction")).toHaveLength(2)
+    })
+
+    test("fallback without claim extraction: the bare name decides at once", async () => {
+      const world = createWorld()
+      const w = world.worker({ ingestionPort: realIngestion(), script: [...directions] })
+      await w.start("worker-a", { ...runInput({ bareNameTargets: "fallback" }), finding: { findingId: "finding-7", reportMarkdown: bare } })
+      expect(await ingestionStage(world, "ingestion")).toMatchObject({ outcome: "ok", targetSource: "bare_name" })
+    })
+
+    test("off: a bare name never becomes the target", async () => {
+      const world = createWorld()
+      const w = world.worker({ ingestionPort: realIngestion() })
+      const result = await w.start("worker-a", { ...runInput({ bareNameTargets: "off" }), finding: { findingId: "finding-7", reportMarkdown: bare } })
+      expect(result).toMatchObject({ kind: "committed", verdict: { validity: "unverified", reasonCode: "UNRESOLVED" } })
+      expect(w.gateway.callCount).toBe(0)
+    })
+  })
+
+  test("on: claimExtractionAttempts 1 keeps the single call of older runs", async () => {
+    const world = createWorld()
+    const w = world.worker({ ingestionPort: realIngestion(), script: [textResponse("I cannot find a target.")] })
+    await w.start("worker-a", { ...runInput({ enableClaimExtraction: true, claimExtractionAttempts: 1 }), finding: { findingId: "finding-7", reportMarkdown: vague } })
+    expect(w.gateway.callCount).toBe(1)
+    expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ claimExtractionAttempts: 1 })
+  })
+
+  test("on: a reply cut off before its JSON is asked again and the second reply is used", async () => {
+    const world = createWorld()
+    const cut = { ...textResponse('{"target": "Vault.withd', { usage: usageOf(40, 2000, 0.004) }), finishReason: "length" as const }
+    const w = world.worker({
+      ingestionPort: realIngestion(),
+      script: [
+        cut,
+        extraction({ target: "Vault.withdraw", rootCause: "the vault pays out twice when a caller re-enters during the transfer", attackScenario: null, impact: "Withdrawals are broken", state: null }),
+        textResponse('{"reachability":"incomplete","explanation":"insufficient evidence"}'),
+        textResponse('{"reconstruction":"incomplete","explanation":"insufficient evidence"}'),
+      ],
+    })
+    await w.start("worker-a", { ...runInput({ enableClaimExtraction: true }), finding: { findingId: "finding-7", reportMarkdown: vague } })
+    expect(await stages(world)).toEqual([["ingestion", "rejected", "CLAIM_INCOMPLETE"], ["claim_extraction", "ok", undefined]])
+    const finished = (await world.events("stage.finished")).find((event) => event.payload.stage === "claim_extraction")
+    expect(finished?.payload.extractionReplies).toMatchObject([{ attempt: 1, finishReason: "length" }, { attempt: 2, finishReason: "stop" }])
+    expect(w.gateway.calls[0].maxOutputTokens).toBeLessThanOrEqual(8_192)
   })
 
   test("on: a provider failure fails the run instead of judging the finding", async () => {
@@ -1131,6 +1369,16 @@ describe("JudgeRunner: agent-visible inputs exclude ground truth", () => {
       enableBidirectionalVerification: true,
       enableStructuredOutput: true,
       enableClaimExtraction: true,
+      continueAfterPocFailure: true,
+      claimExtractionAttempts: true,
+      bareNameTargets: true,
+      trustCheck: true,
+      impactCheck: true,
+      trustUnclearBlocksValid: true,
+      intentCheck: true,
+      missingFunctionClaims: true,
+      readEndLineWindow: true,
+      noProgressForcesAnswer: true,
       verificationStepBudget: true,
       evidenceSaturationReads: true,
       reasoningEffort: true,

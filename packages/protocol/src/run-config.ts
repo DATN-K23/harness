@@ -119,6 +119,11 @@ export const LocalExecutionProfileSchema = z.discriminatedUnion("backend", [
     policyDigest: Sha256DigestSchema, toolchainDigest: Sha256DigestSchema,
     snapshotDigest: Sha256DigestSchema, testDigest: Sha256DigestSchema,
     timeoutMs: z.number().int().positive(), maxOutputBytes: z.number().int().positive(),
+    /** Where a report PoC is placed and built: a reviewed config line or the versioned detector (R1). */
+    harness: z.strictObject({
+      source: z.enum(["config", "detected"]), detectorVersion: z.number().int().positive().optional(),
+      foundryRoot: z.string(), solc: z.string().regex(/^\d+\.\d+\.\d+$/), file: z.string(), contract: z.string(),
+    }).optional(),
   }),
 ])
 export type LocalExecutionProfile = z.infer<typeof LocalExecutionProfileSchema>
@@ -138,7 +143,8 @@ export type StateMeasurement = z.infer<typeof StateMeasurementSchema>
 
 export const RuntimeEvidenceSchema = z.strictObject({
   version: z.literal(1),
-  source: z.literal("reviewed_foundry"),
+  /** `contest_foundry`: a report PoC run against a contest snapshot under the contest harness. */
+  source: z.enum(["reviewed_foundry", "contest_foundry"]),
   fixtureId: RuntimeIdentitySchema,
   claimId: RuntimeIdentitySchema,
   snapshotId: RuntimeIdentitySchema,
@@ -189,6 +195,24 @@ export const RunConfigSnapshotSchema = z
     enableStructuredOutput: z.boolean().default(false),
     /** One provider call that locates claim fields a report's format did not yield, before the run is unresolved. */
     enableClaimExtraction: z.boolean().default(false),
+    /** A PoC that ran and did not pass becomes evidence for the model instead of ending the run; legacy runs stopped. */
+    continueAfterPocFailure: z.boolean().default(false),
+    /** Claim-extraction calls a run may make when a reply is unusable; legacy runs made one. */
+    claimExtractionAttempts: z.number().int().positive().max(5).default(1),
+    /** When a function named only by its bare name may become the claim target; legacy runs never did this. */
+    bareNameTargets: z.enum(["off", "fallback", "first"]).default("off"),
+    /** A valid verdict whose both directions need a trusted role misused becomes invalid; legacy runs had no such rule. */
+    trustCheck: z.enum(["off", "on"]).default("off"),
+    /** A valid verdict whose backward direction finds the impact Low or none becomes invalid; legacy runs had no such rule. */
+    impactCheck: z.enum(["off", "on"]).default("off"),
+    /** Under trustCheck, a direction that cannot settle trusted misuse (`unclear`) keeps the verdict from being valid. */
+    trustUnclearBlocksValid: z.enum(["off", "on"]).default("off"),
+    /** Both directions find the described behavior intended, citing documentation in the snapshot: invalid. */
+    intentCheck: z.enum(["off", "on"]).default("off"),
+    /** A claim about a function the target contract lacks (inherited, not overridden) may target that contract. */
+    missingFunctionClaims: z.enum(["off", "on"]).default("off"),
+    readEndLineWindow: z.enum(["off", "on"]).default("off"),
+    noProgressForcesAnswer: z.enum(["off", "on"]).default("off"),
     /**
      * valid/invalid concluded under the TV4 conclusion rules. Every run records `true` since the BCE stage was removed;
      * `false` appears only on legacy snapshots, whose runs withheld every conclusion while BCE was incomplete.

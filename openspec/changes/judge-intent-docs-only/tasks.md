@@ -10,4 +10,4 @@ Pon gõ "apply intent docs" (09/12/2026 19:53 UTC). Đã implement và kiểm of
 
 ## 3. Kiểm
 - [x] 3.1 typecheck, test, demo, stress, `openspec validate`.
-- [ ] 3.2 Đo 6 ca (script `.local/intent-docs-2026-12-10/run.sh`) có `yes` ở cửa sổ 200k (khoảng 1,0–1,2M token, chờ duyệt).
+- [ ] 3.2 Đo 6 ca (script `.local/intent-docs-2026-12-10/run.sh`) có `yes` ở cửa sổ 200k (khoảng 1,0–1,2M token, chờ duyệt). Đã đo 2 lần bật và 2 lần tắt: 6/12 so với 7/12, chưa rõ. Chưa tick: cần đo trên tập val.

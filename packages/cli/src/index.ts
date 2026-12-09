@@ -100,10 +100,15 @@ Options:
   --no-missing-function-claims
                               Judge: turn off claims about a function its contract lacks (inherited, not overridden)
                               targeting that contract (on by default since 2026-12-09, recorded in the run config)
-  --read-end-line-window      Judge: read_file with only endLine reads the lines ending at endLine that the tool output
-                              shows, instead of the file from line 1 (default off, recorded in the run config)
   --no-progress-forces-answer Judge: the first repeated-call (no progress) stop asks for an answer from the evidence
                               gathered instead of ending the run without a verdict (default off, recorded)
+  --no-intent-source-names-target
+                              Judge: turn off the rule that a direction's "intended behavior" counts only when its cited
+                              lines name a claim target (on by default since 2026-12-10, recorded in the run config)
+  --no-direction-repair-hint  Judge: turn off the repair message that shows a direction its exact JSON shape when it
+                              answers with a verdict (on by default since 2026-12-10, recorded in the run config)
+  --intent-docs-only          Judge: a direction's "intended behavior" counts only when every cited span is a docs file
+                              (.md, .txt, .rst …), never code (default off, recorded in the run config)
   --claim-extraction-attempts <n>
                               Judge: claim-extraction calls when a reply is unusable, 1-5 (default 2, recorded)
   --no-live                   Judge: do not print each step (model calls, tools, reads, answers) while the run goes
@@ -138,8 +143,10 @@ export interface CliParsedArgs {
   trustUnclearBlocksValid?: boolean
   intentCheck?: boolean
   missingFunctionClaims?: boolean
-  readEndLineWindow?: boolean
   noProgressForcesAnswer?: boolean
+  intentSourceNamesTarget?: boolean
+  directionRepairHint?: boolean
+  intentDocsOnly?: boolean
   includeDocs?: boolean
   probe?: string
   server?: string
@@ -233,8 +240,10 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
       "intent-check": { type: "boolean" },
       "missing-function-claims": { type: "boolean" },
       "no-missing-function-claims": { type: "boolean" },
-      "read-end-line-window": { type: "boolean" },
       "no-progress-forces-answer": { type: "boolean" },
+      "no-intent-source-names-target": { type: "boolean" },
+      "no-direction-repair-hint": { type: "boolean" },
+      "intent-docs-only": { type: "boolean" },
       "max-steps": { type: "string" },
       "max-tool-calls": { type: "string" },
       "max-output-tokens": { type: "string" },
@@ -301,8 +310,10 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
     trustUnclearBlocksValid: !values["no-trust-check"] && !values["no-trust-unclear-blocks-valid"],
     intentCheck: Boolean(values["intent-check"]),
     missingFunctionClaims: !values["no-missing-function-claims"],
-    readEndLineWindow: Boolean(values["read-end-line-window"]),
     noProgressForcesAnswer: Boolean(values["no-progress-forces-answer"]),
+    intentSourceNamesTarget: !values["no-intent-source-names-target"],
+    directionRepairHint: !values["no-direction-repair-hint"],
+    intentDocsOnly: Boolean(values["intent-docs-only"]),
     includeDocs: !values["no-include-docs"],
   }
 }
@@ -775,8 +786,10 @@ async function runCommand(
             trustUnclearBlocksValid: parsed.trustUnclearBlocksValid ? "on" : "off",
             intentCheck: parsed.intentCheck ? "on" : "off",
             missingFunctionClaims: parsed.missingFunctionClaims ? "on" : "off",
-            readEndLineWindow: parsed.readEndLineWindow ? "on" : "off",
             noProgressForcesAnswer: parsed.noProgressForcesAnswer ? "on" : "off",
+            intentSourceNamesTarget: parsed.intentSourceNamesTarget ? "on" : "off",
+            directionRepairHint: parsed.directionRepairHint ? "on" : "off",
+            intentDocsOnly: parsed.intentDocsOnly ? "on" : "off",
             enableBidirectionalVerification: !parsed.noBidirectional,
             enableStructuredOutput: Boolean(parsed.structuredOutput),
             // The scripted --mock provider has no answer for an extraction call.

@@ -195,11 +195,11 @@ describe("bareNameTargets", () => {
 
 describe("trustCheck, impactCheck, trustUnclearBlocksValid, intentCheck and missingFunctionClaims", () => {
   test("old snapshots read as off, each value changes the config and only off/on parse", () => {
-    const { trustCheck: _t, impactCheck: _i, trustUnclearBlocksValid: _u, intentCheck: _n, missingFunctionClaims: _m, readEndLineWindow: _r, noProgressForcesAnswer: _p, ...legacy } =
+    const { trustCheck: _t, impactCheck: _i, trustUnclearBlocksValid: _u, intentCheck: _n, missingFunctionClaims: _m, noProgressForcesAnswer: _p, ...legacy } =
       RunConfigSnapshotSchema.parse(snapshot()) as RunConfigSnapshot
     const parsed = RunConfigSnapshotSchema.parse(legacy)
-    expect([parsed.trustCheck, parsed.impactCheck, parsed.trustUnclearBlocksValid, parsed.intentCheck, parsed.missingFunctionClaims, parsed.readEndLineWindow, parsed.noProgressForcesAnswer]).toEqual(["off", "off", "off", "off", "off", "off", "off"])
-    for (const field of ["trustCheck", "impactCheck", "trustUnclearBlocksValid", "intentCheck", "missingFunctionClaims", "readEndLineWindow", "noProgressForcesAnswer"] as const) {
+    expect([parsed.trustCheck, parsed.impactCheck, parsed.trustUnclearBlocksValid, parsed.intentCheck, parsed.missingFunctionClaims, parsed.noProgressForcesAnswer]).toEqual(["off", "off", "off", "off", "off", "off"])
+    for (const field of ["trustCheck", "impactCheck", "trustUnclearBlocksValid", "intentCheck", "missingFunctionClaims", "noProgressForcesAnswer"] as const) {
       const digests = (["off", "on"] as const).map((mode) => JSON.stringify(canonicalize(RunConfigSnapshotSchema.parse({ ...legacy, [field]: mode }))))
       expect(new Set(digests).size).toBe(2)
       expect(RunConfigSnapshotSchema.safeParse({ ...legacy, [field]: true }).success).toBe(false)

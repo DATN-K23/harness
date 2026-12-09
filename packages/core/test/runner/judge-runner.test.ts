@@ -529,18 +529,6 @@ describe("JudgeRunner: reasoning loop", () => {
     expect(exhausted.payload).toEqual({ reason: "no_progress", observedLimits: ["no_progress"] })
   })
 
-  test("readEndLineWindow: a read with only endLine reads the window ending there; off, from line 1 as before", async () => {
-    const endOnly = toolCallResponse([{ id: "end-1", name: "read_file", arguments: { path: "src/Vault.sol", endLine: 60 } }])
-    const on = createWorld().worker({ script: [endOnly, verdictText] })
-    await on.start("worker-a", runInput({ readEndLineWindow: "on" }))
-    expect(on.registry.calls[0]?.arguments).toEqual({ path: "src/Vault.sol", endLine: 60, startLine: 11 })
-    expect(on.gateway.calls[0].items.some((item) => item.content.includes("the 50 lines ending at endLine"))).toBe(true)
-    const off = createWorld().worker({ script: [endOnly, verdictText] })
-    await off.start("worker-a", runInput())
-    expect(off.registry.calls[0]?.arguments).toEqual({ path: "src/Vault.sol", endLine: 60 })
-    expect(off.gateway.calls[0].items.some((item) => item.content.includes("lines ending at endLine"))).toBe(false)
-  })
-
   test("noProgressForcesAnswer on: the first streak gets one answer step without tools, a second streak ends the run", async () => {
     const world = createWorld()
     const w = world.worker({
@@ -551,7 +539,7 @@ describe("JudgeRunner: reasoning loop", () => {
     expect(w.gateway.callCount).toBe(4)
     expect(w.registry.calls).toHaveLength(3)
     const [started] = await world.events("run.started")
-    expect(started.payload.snapshot).toMatchObject({ noProgressForcesAnswer: "on", readEndLineWindow: "off" })
+    expect(started.payload.snapshot).toMatchObject({ noProgressForcesAnswer: "on" })
     const steps = (await world.events("step.started")).map((event) => (event.payload as { toolsDisabled: boolean }).toolsDisabled)
     expect(steps[3]).toBe(true)
   })
@@ -788,6 +776,43 @@ describe("JudgeRunner: TV4 conclusion rules", () => {
     expect(result).toMatchObject({ kind: "committed", verdict: { validity: "unverified" } })
     expect(w.gateway.calls[0].items.some((item) => item.content.includes("intendedBehavior"))).toBe(false)
     expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ intentCheck: "off", trustUnclearBlocksValid: "off", missingFunctionClaims: "off" })
+  })
+
+  test("intentSourceNamesTarget on: cited lines naming no claim target turn intended into unclear, so the intent rule is skipped", async () => {
+    const pool = { ...claim, targetContracts: ["Pool"], targetFunctions: ["swap"] }
+    const world = createWorld()
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim: pool }, script: intended("src/Vault.sol:1-2") })
+    const result = await w.start("worker-a", runInput({ intentCheck: "on", intentSourceNamesTarget: "on" }))
+    expect((result as { verdict?: { reasonCode?: string } }).verdict?.reasonCode).not.toBe("INTENDED_BEHAVIOR")
+    expect(w.gateway.calls[1].items.some((item) => item.content.includes('"intendedBehavior":"unclear"'))).toBe(true)
+    expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ intentSourceNamesTarget: "on", directionRepairHint: "off" })
+    // Lines that name the target (Vault) still count.
+    const named = createWorld().worker({ ingestion: { kind: "narrative_only", claim }, script: intended("src/Vault.sol:1-2") })
+    expect(await named.start("worker-a", runInput({ intentCheck: "on", intentSourceNamesTarget: "on" }))).toMatchObject({ verdict: { reasonCode: "INTENDED_BEHAVIOR" } })
+  })
+
+  test("intentDocsOnly on: intent cited from code becomes unclear; off, the intent rule applies as before", async () => {
+    const world = createWorld()
+    const w = world.worker({ ingestion: { kind: "narrative_only", claim }, script: intended("src/Vault.sol:1-2") })
+    const result = await w.start("worker-a", runInput({ intentCheck: "on", intentDocsOnly: "on" }))
+    expect((result as { verdict?: { reasonCode?: string } }).verdict?.reasonCode).not.toBe("INTENDED_BEHAVIOR")
+    expect(w.gateway.calls[1].items.some((item) => item.content.includes('"intendedBehavior":"unclear"'))).toBe(true)
+    expect((await world.events("run.started"))[0].payload.snapshot).toMatchObject({ intentDocsOnly: "on" })
+    const off = createWorld().worker({ ingestion: { kind: "narrative_only", claim }, script: intended("src/Vault.sol:1-2") })
+    expect(await off.start("worker-a", runInput({ intentCheck: "on" }))).toMatchObject({ verdict: { reasonCode: "INTENDED_BEHAVIOR" } })
+  })
+
+  test("directionRepairHint on: a verdict given for a direction gets the shape repair; off, the plain one", async () => {
+    const script = [verdictText, ...agreedValid]
+    const on = createWorld().worker({ ingestion: { kind: "narrative_only", claim }, script })
+    await on.start("worker-a", runInput({ directionRepairHint: "on" }))
+    const repairOn = on.gateway.calls[1].items.map((item) => item.content).join("\n")
+    expect(repairOn).toContain("This step records only the forward direction result, not the verdict")
+    const off = createWorld().worker({ ingestion: { kind: "narrative_only", claim }, script })
+    await off.start("worker-a", runInput())
+    const repairOff = off.gateway.calls[1].items.map((item) => item.content).join("\n")
+    expect(repairOff).toContain("Return only JSON with the required reachability and explanation fields for the forward direction.")
+    expect(repairOff).not.toContain("not the verdict")
   })
 
   test("trustUnclearBlocksValid on: an unclear trust answer stops an agreed-valid claim from being concluded valid", async () => {
@@ -1386,8 +1411,10 @@ describe("JudgeRunner: agent-visible inputs exclude ground truth", () => {
       trustUnclearBlocksValid: true,
       intentCheck: true,
       missingFunctionClaims: true,
-      readEndLineWindow: true,
       noProgressForcesAnswer: true,
+      intentSourceNamesTarget: true,
+      directionRepairHint: true,
+      intentDocsOnly: true,
       verificationStepBudget: true,
       evidenceSaturationReads: true,
       reasoningEffort: true,

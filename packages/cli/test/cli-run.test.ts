@@ -364,8 +364,8 @@ describe("--bare-name-targets", () => {
     expect(parseCliArgs([...base, "--trust-unclear-blocks-valid", "--missing-function-claims"])).toMatchObject({ trustUnclearBlocksValid: true, missingFunctionClaims: true })
     // Without the trust check the unclear rule has nothing to act on, so it stays off and the prompts are not v4.
     expect(parseCliArgs([...base, "--no-trust-check"]).trustUnclearBlocksValid).toBe(false)
-    expect(parseCliArgs(base)).toMatchObject({ readEndLineWindow: false, noProgressForcesAnswer: false })
-    expect(parseCliArgs([...base, "--read-end-line-window", "--no-progress-forces-answer"])).toMatchObject({ readEndLineWindow: true, noProgressForcesAnswer: true })
+    expect(parseCliArgs(base)).toMatchObject({ noProgressForcesAnswer: false, intentSourceNamesTarget: true, directionRepairHint: true, intentDocsOnly: false })
+    expect(parseCliArgs([...base, "--no-progress-forces-answer", "--no-intent-source-names-target", "--no-direction-repair-hint", "--intent-docs-only"])).toMatchObject({ noProgressForcesAnswer: true, intentSourceNamesTarget: false, directionRepairHint: false, intentDocsOnly: true })
     expect(parseCliArgs(["repo", "add", "./repo"]).includeDocs).toBe(true)
     expect(parseCliArgs(["repo", "add", "./repo", "--include-docs"]).includeDocs).toBe(true)
     expect(parseCliArgs(["repo", "add", "./repo", "--no-include-docs"]).includeDocs).toBe(false)

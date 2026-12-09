@@ -33,8 +33,10 @@ export interface RunConfigInput {
   trustUnclearBlocksValid?: "off" | "on"
   intentCheck?: "off" | "on"
   missingFunctionClaims?: "off" | "on"
-  readEndLineWindow?: "off" | "on"
   noProgressForcesAnswer?: "off" | "on"
+  intentSourceNamesTarget?: "off" | "on"
+  directionRepairHint?: "off" | "on"
+  intentDocsOnly?: "off" | "on"
   verificationStepBudget?: number
   evidenceSaturationReads?: number
   reasoningEffort?: import("@harness/protocol").ReasoningEffort
@@ -80,8 +82,10 @@ export const buildRunConfigSnapshot = (input: RunConfigInput): BuiltRunConfig =>
     trustUnclearBlocksValid: input.trustUnclearBlocksValid ?? "off",
     intentCheck: input.intentCheck ?? "off",
     missingFunctionClaims: input.missingFunctionClaims ?? "off",
-    readEndLineWindow: input.readEndLineWindow ?? "off",
     noProgressForcesAnswer: input.noProgressForcesAnswer ?? "off",
+    intentSourceNamesTarget: input.intentSourceNamesTarget ?? "off",
+    directionRepairHint: input.directionRepairHint ?? "off",
+    intentDocsOnly: input.intentDocsOnly ?? "off",
     // The TV4 conclusion rules decide every verdict; the field tells these runs from legacy ones (Rule R1).
     enableStaticVerdicts: true,
     ...(input.verificationStepBudget !== undefined ? { verificationStepBudget: input.verificationStepBudget } : {}),

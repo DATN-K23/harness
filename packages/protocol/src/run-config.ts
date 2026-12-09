@@ -212,8 +212,13 @@ export const RunConfigSnapshotSchema = z
     intentCheck: z.enum(["off", "on"]).default("off"),
     /** A claim about a function the target contract lacks (inherited, not overridden) may target that contract. */
     missingFunctionClaims: z.enum(["off", "on"]).default("off"),
-    readEndLineWindow: z.enum(["off", "on"]).default("off"),
     noProgressForcesAnswer: z.enum(["off", "on"]).default("off"),
+    /** A direction's intended-behavior answer counts only when its cited lines name a claim target. */
+    intentSourceNamesTarget: z.enum(["off", "on"]).default("off"),
+    /** A direction reply that fails to parse gets a repair message naming the JSON shape instead of the plain one. */
+    directionRepairHint: z.enum(["off", "on"]).default("off"),
+    /** A direction's intended-behavior answer counts only when every cited span is a documentation file. */
+    intentDocsOnly: z.enum(["off", "on"]).default("off"),
     /**
      * valid/invalid concluded under the TV4 conclusion rules. Every run records `true` since the BCE stage was removed;
      * `false` appears only on legacy snapshots, whose runs withheld every conclusion while BCE was incomplete.

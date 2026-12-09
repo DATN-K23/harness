@@ -22,6 +22,12 @@ export type VerificationChecks = {
   impactCheck: "off" | "on"
   trustUnclearBlocksValid?: "off" | "on"
   intentCheck?: "off" | "on"
+  /** A direction's `intendedBehavior: yes` counts only when its cited lines name a claim target; otherwise `unclear`. */
+  intentSourceNamesTarget?: "off" | "on"
+  /** A direction reply that fails to parse gets a repair message with the exact JSON shape, not a verdict. */
+  directionRepairHint?: "off" | "on"
+  /** A direction's `intendedBehavior: yes` counts only when every cited span is a documentation file. */
+  intentDocsOnly?: "off" | "on"
 }
 export type ConsensusDecision = "agreed-valid" | "agreed-invalid" | "disputed" | "inconclusive"
 export type VerificationDirection = "forward" | "backward"
@@ -33,6 +39,9 @@ export const verificationChecksOf = (config: Partial<Record<keyof VerificationCh
   impactCheck: config.impactCheck ?? "off",
   trustUnclearBlocksValid: config.trustUnclearBlocksValid ?? "off",
   intentCheck: config.intentCheck ?? "off",
+  intentSourceNamesTarget: config.intentSourceNamesTarget ?? "off",
+  directionRepairHint: config.directionRepairHint ?? "off",
+  intentDocsOnly: config.intentDocsOnly ?? "off",
 })
 
 /** The checks of judge-intent-and-context-checks ask for the v4 direction results (v3 plus intent, clearer wording). */

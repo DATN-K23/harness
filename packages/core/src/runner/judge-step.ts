@@ -53,7 +53,7 @@ import {
   submittedText,
 } from "../judge/structured-output"
 import { unverifiedVerdict, withheldVerdict } from "../judge/unverified-verdict"
-import { readCitedSpans, withReferencedEvidence } from "../judge/evidence-references"
+import { readCitedSpans, spansAreDocs, spansNameTarget, withReferencedEvidence } from "../judge/evidence-references"
 import { checkedVerdictDecision, composeConsensusVerdict, composeIntentVerdict, reportSeverity } from "../judge/verdict-policy"
 import { MaxSchemaRepairs, synthesizeVerdict } from "../judge/verdict-synthesizer"
 import { loadPrompt } from "../prompts/index"
@@ -189,6 +189,18 @@ const probedTarget = (request: ContextItem | undefined) => {
  * filtering before context shaping. It appends events through the sink only and never throws: an unexpected fault
  * becomes a `failed` outcome tagged `persistence_failure` (store) or `worker_interrupted` (anything else).
  */
+/**
+ * directionRepairHint: glm answers a direction step with a whole verdict (validity, verificationStatus …) and the
+ * plain repair message does not stop it. This one names the mistake and shows the shape the direction must return.
+ */
+export const directionRepairHint = (direction: VerificationDirection, reply: string, attempt: number) => {
+  const shape = direction === "forward"
+    ? `{"reachability": "reachable" | "blocked" | "incomplete", "explanation": "..."}`
+    : `{"reconstruction": "reconstructed" | "blocked" | "incomplete", "explanation": "..."}`
+  const verdictLike = /"(?:validity|verificationStatus|reasonCode)"\s*:/.test(reply)
+  return `${verdictLike ? "Your reply was a verdict. " : ""}This step records only the ${direction} direction result, not the verdict: do not include validity, verificationStatus, reasonCode or citesEvidence. Reply with one JSON object of this shape, plus the other fields the ${direction} direction instructions ask for: ${shape}. Validation attempt ${attempt}.`
+}
+
 export class JudgeStep {
   private readonly maxStepsPrompt: string
 
@@ -630,7 +642,20 @@ export class JudgeStep {
     if (calls.length === 0 && direction !== undefined && verification[direction] === undefined) {
       const forward = direction === "forward" ? parseForwardResult(text, input.verificationChecks) : undefined
       const backward = direction === "backward" ? parseBackwardResult(text, input.verificationChecks) : undefined
-      const answered = forward?.kind === "ok" ? forward.result : backward?.kind === "ok" ? backward.result : undefined
+      let answered = forward?.kind === "ok" ? forward.result : backward?.kind === "ok" ? backward.result : undefined
+      // intentSourceNamesTarget: "intended" needs cited lines that name a claim target; intentDocsOnly: cited lines that
+      // are all documentation files. Either rule failing makes the answer unclear.
+      const namesTarget = input.verificationChecks?.intentSourceNamesTarget === "on"
+      const docsOnly = input.verificationChecks?.intentDocsOnly === "on"
+      if (answered?.intendedBehavior === "yes" && (namesTarget || docsOnly)) {
+        const source = answered.intendedBehaviorSource
+        const spans = source === undefined
+          ? []
+          : await readCitedSpans({ snapshot: deps.snapshot, security: deps.security }, { text: source, snapshotId: input.snapshotId, signal: input.signal })
+            .catch(asFault("worker_interrupted"))
+        if ((namesTarget && !spansNameTarget(spans, claimFromItems(input.items))) || (docsOnly && !spansAreDocs(spans)))
+          answered = { ...answered, intendedBehavior: "unclear" }
+      }
       // A direction forced to answer that still does not is incomplete: missing evidence never becomes a negative.
       const parsed = answered ?? (directionForced ? unanswered(direction) : undefined)
       if (parsed === undefined) {
@@ -640,10 +665,13 @@ export class JudgeStep {
         if (input.repairsUsed >= maxRepairs)
           return finish({ type: "failed", error: "bidirectional output validation failed", reason: "schema_repair_exhausted" })
         const field = direction === "forward" ? "reachability" : "reconstruction"
+        const repair = input.verificationChecks?.directionRepairHint === "on"
+          ? directionRepairHint(direction, text, attempt)
+          : `Return only JSON with the required ${field} and explanation fields for the ${direction} direction. Validation attempt ${attempt}.`
         return finish({ type: "continue_turn", toolOutcomes: [] }, {
           newItems: [
             ...reasoning,
-            newItem("system_prompt", `Return only JSON with the required ${field} and explanation fields for the ${direction} direction. Validation attempt ${attempt}.`),
+            newItem("system_prompt", repair),
           ],
           repairsUsed: input.repairsUsed + 1,
         })

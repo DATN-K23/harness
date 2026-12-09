@@ -25,7 +25,6 @@ import {
 import { MaxExtractionOutputTokens, claimExtractionItems, parseExtractedFields } from "../judge/claim-extraction"
 import { DefaultClaimExtractionAttempts } from "./run-config"
 import { structuredOutputPrompt, withSubmissionTools } from "../judge/structured-output"
-import { withEndLineWindow } from "../tool/end-line-window"
 import { verificationChecksOf } from "../judge/bidirectional-verifier"
 import { VerificationUnverified, unverifiedVerdict, type VerdictWording } from "../judge/unverified-verdict"
 import { isDeniedSourceFile } from "../source/source-snapshot"
@@ -452,10 +451,7 @@ const structured = (input: JudgeRunInput) => input.config.enableStructuredOutput
  */
 const runTools = (context: StageContext, probe?: { sanitized: SanitizedPoc; probeRunsUsed: number; claim?: DeconstructedClaim }) => {
   const snapshotTools = probe === undefined ? context.deps.tools : probeTools(context, probe.sanitized, probe.probeRunsUsed, probe.claim)
-  const base = context.input.config.readEndLineWindow === "on"
-    ? withEndLineWindow(snapshotTools, context.input.config.policy.toolOutputMaxLines)
-    : snapshotTools
-  return structured(context.input) ? withSubmissionTools(base, verificationChecksOf(context.input.config)) : base
+  return structured(context.input) ? withSubmissionTools(snapshotTools, verificationChecksOf(context.input.config)) : snapshotTools
 }
 
 const probeTools = (context: StageContext, sanitized: SanitizedPoc, probeRunsUsed: number, claim?: DeconstructedClaim) => {

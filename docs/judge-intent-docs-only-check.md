@@ -8,7 +8,7 @@
 - Cờ `intentDocsOnly`: câu trả lời "đúng thiết kế" của một hướng chỉ được giữ khi mọi đoạn trích là file docs. Mặc định tắt ở mọi lớp.
 - Offline: typecheck 6/6. Test chỉ còn lỗi cũ `disk-snapshot-e2e` (core 1171 pass). Demo đủ 6 kịch bản, stress 100/100.
 - Live: 6 ca, cửa sổ 200k, mặc định CLI cộng `--intent-docs-only`. Tổng **535k token**.
-- **Kết quả: đúng 2/6, trong khi đợt trước đúng 4/6 trên cùng các ca. Đề xuất chưa bật mặc định.**
+- **Kết quả lần đầu: đúng 2/6, so với 4/6 ở đợt trước. Sau khi đo lặp (mục cuối): bật 6/12, tắt 7/12, chưa rõ. Giữ tắt mặc định.**
   - Cờ làm đúng việc của nó: mọi câu "đúng thiết kế" trích từ code đều bị hạ, và sukukfi-M02 lên valid.
   - Ba ca invalid đổi kết quả vì hướng xác minh tự đổi kết luận (blocked thành reconstructed hoặc incomplete), không do cờ hạ intent. Với 1 lần chạy mỗi ca thì không tách được nhiễu của model khỏi tác động của cờ.
 
@@ -63,3 +63,24 @@ Log ở `.local/intent-docs-2026-12-10/`. Cột "đợt trước" lấy đợt 2
 7. Commit và push nhánh `judge-trust-intent-readwindow`: chờ Pon.
 8. Archive các change OpenSpec đã xong: judge-trust-and-impact-checks, judge-intent-and-context-checks, judge-read-window-and-no-progress, judge-backlog-fixes. Riêng judge-intent-docs-only giữ mở cho tới khi đo đủ.
 9. **Trước khi chốt:** đo trên tập val theo R3 (chia theo nguyên contest), không dùng các ca đã soi lỗi này, vì các ca này đã được dùng để chỉnh harness.
+
+## Đo lặp (10/12, Pon gõ "Chạy và hoàn thành 2 change cuối")
+
+Thêm 12 run, mỗi ca 1 lần bật và 1 lần tắt `--intent-docs-only`, cửa sổ 200k, mặc định CLI. Log ở `.local/intent-docs-repeat-2026-12-10/`. Tổng **1.521.054 token**: vượt mốc dừng 1,5M khoảng 21k, vì script chỉ kiểm tổng trước mỗi run và run cuối đẩy tổng qua mốc. Gộp với hai lần chạy trước, mỗi ca có 2 lần bật và 2 lần tắt:
+
+| Ca (nhãn) | Bật: lần 1, lần 2 | Tắt: lần 1, lần 2 | Đúng bật / tắt |
+|---|---|---|---|
+| sukukfi-M02 (valid) | valid, unverified | unverified, valid | 1/2 · 1/2 |
+| titles-M04 (valid) | unverified, unverified | invalid, unverified | 0/2 · 0/2 |
+| basin-44 (invalid) | unverified, invalid | invalid, unverified | 1/2 · 1/2 |
+| pooltogether-179 (invalid) | unverified, invalid | invalid, invalid | 1/2 · 2/2 |
+| titles-391 (invalid) | unverified, invalid | invalid*, unverified | 1/2 · 1/2 |
+| wenwin-484 (invalid) | invalid, invalid | invalid*, invalid | 2/2 · 2/2 |
+| **Tổng** | | | **6/12 · 7/12** |
+
+\* Lần tắt thứ nhất của titles-391 và wenwin-484 lấy từ đợt 09/12, chạy trên bản code cũ hơn.
+
+- Cờ chỉ thực sự hạ intent **1 lần** trong 12 run bật: basin-44 lần 1, khi forward trích `WellUpgradeable.sol:57-61`. Ở các run bật còn lại, model không trả `yes` từ code. Riêng titles-391 thì `yes` được giữ, vì trích README.
+- Kết quả của cùng một ca dao động giữa các lần chạy ở cả hai nhánh, ví dụ sukukfi-M02 và basin-44. Độ chênh 6/12 so với 7/12 nằm trong mức nhiễu đó.
+
+**Kết luận: chưa rõ.** Cờ hiếm khi kích hoạt, và chênh lệch nhỏ hơn nhiễu. Giữ `intentDocsOnly` tắt mặc định và giữ change mở (task 3.2 chưa tick). Muốn kết luận cần đo trên tập val, nhiều ca hơn có `intendedBehavior: yes` trích code, hoặc chạy nhiều lần hơn mỗi ca.

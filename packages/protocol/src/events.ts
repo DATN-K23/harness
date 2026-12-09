@@ -241,6 +241,11 @@ export const EventPayloadSchemas = {
     verification: VerificationTelemetrySchema.optional(),
     pocArtifact: ReportPocArtifactSchema.optional(),
     runtimeEvidence: RuntimeEvidenceSchema.optional(),
+    targetSource: z.enum(["explicit", "reference", "bare_name", "model", "missing_function"]).optional(),
+    /** The model's claim-extraction replies, secret-filtered and cut short, so a failed extraction can be read later. */
+    extractionReplies: z.array(z.strictObject({
+      attempt: z.number().int().positive(), finishReason: z.string().max(32), text: z.string().max(4_000),
+    })).max(8).optional(),
   }).superRefine((payload, ctx) => {
     if (payload.runtimeEvidence && (payload.stage !== "verification" ||
         payload.verification?.outcome !== payload.runtimeEvidence.outcome ||

@@ -210,3 +210,31 @@ nearest rank. RSS is an observation reported by Bun for the owned child, not a l
 Toolchain profile digest is `sha256:6a46f93e08caad9dae31c46a96065193219040c80382fc666100d1c0af89f20e`.
 Policy digest is `sha256:caef294d134295893d77405d4df1b26398ee97e0cfadaffaffdab0de65284803`.
 There is no comparable Docker baseline for this fixture.
+
+## Report PoCs on contest snapshots
+
+`run --finding <report> --snapshot <id> --poc` runs the PoC from a report against a contest snapshot. It is off by
+default and does not use a model. The steps:
+
+1. The harness line comes from `config/contest-poc-harness.json` when one matches the snapshot `treeDigest`.
+   Otherwise `detectPocHarness` picks the Foundry root, solc, build profile and the existing test contract, or a new
+   test file for a whole-contract PoC.
+2. `checkReportPoc` rejects cheatcodes that reach outside the test (`ffi`, file, env, rpc, fork, broadcast). It also
+   rejects URLs and raw calls to the cheatcode address. It marks `etch`, `store` and `mockCall` as unsupported, which
+   leaves the verdict unverified, not invalid.
+3. The snapshot's sources are copied into a temporary folder outside the repository and dataset. That copy runs with
+   a harness-written `foundry.toml` (`ffi = false`, read-only `fs_permissions` on the copy, offline, no rpc
+   endpoints), an empty environment and the pinned solc.
+
+The run config records `localExecution.harness` (`config` or `detected`, detector version, root, solc, file,
+contract). These are application-level limits on the host account, not operating-system isolation.
+
+The pinned toolchain is `forge` 1.5.1 plus solc builds for linux-x64. They live in
+`~/.local/share/harness/toolchain/<platform>-<arch>/`, or in `HARNESS_TOOLCHAIN_DIR` when set; their digests are in
+`contest-poc.ts`. To survey every report PoC in a dataset offline:
+
+```bash
+bun run --cwd packages/core poc:survey -- <contest-dataset> <scratch-snapshot-store> --run
+```
+
+See [docs/contest-poc-detect-check.md](../../docs/contest-poc-detect-check.md) for the latest survey.

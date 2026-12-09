@@ -11,6 +11,8 @@ export interface TargetReference {
   line?: number
   /** Named by an explicit target field such as `Target:`; confirmed by finding the function inside that contract. */
   explicit?: boolean
+  /** Located by the claim-extraction model rather than read from the report's layout. */
+  fromModel?: boolean
 }
 
 /**
@@ -98,10 +100,34 @@ const withoutFences = (report: string) => report.replace(/```[^\n]*\n[\s\S]*?```
 const detectFormat = (report: string, keyed: Map<string, string>, titled: Map<string, string>): ReportFormat => {
   if (keyed.has("target") && keyed.has("root cause")) return "harness"
   if (keyed.has("affected code") || keyed.has("affected nodes") || keyed.has("vulnerability type")) return "hound"
-  if (titled.has("lines of code")) return "code4rena"
+  if (titled.has("lines of code") || submittedBy.test(report)) return "code4rena"
   if (titled.has("attack path") || titled.has("internal pre-conditions") || titled.has("code snippet")) return "sherlock"
   if (titled.has("vulnerability details") && titled.has("tools used")) return "codehawks"
   return /\n\s*(?:critical|high|medium|low)\s*\n/i.test(report.slice(0, 200)) ? "sherlock" : "markdown"
+}
+
+const submittedBy = /^\s*\*?Submitted by\b/im
+
+/**
+ * The first prose paragraph under a report's title, as written. Code4rena reports state the faulty behaviour there
+ * with no heading of its own; the "Submitted by" credit line and lines holding only a link are skipped.
+ */
+export const leadParagraph = (report: string): string | undefined => {
+  const lines = report.split(/\r?\n/)
+  const title = lines.findIndex((line) => /^\s{0,3}#{1,6}\s/.test(line))
+  if (title < 0) return undefined
+  const paragraph: string[] = []
+  for (const line of lines.slice(title + 1)) {
+    if (/^\s{0,3}#{1,6}\s/.test(line) || /^\s*(?:```|~~~)/.test(line)) break
+    const skipped = /^\s*$/.test(line) || submittedBy.test(line) || /^\s*<?https?:\/\/\S+>?\s*$/.test(line)
+    if (skipped) {
+      if (paragraph.length > 0) break
+      continue
+    }
+    paragraph.push(line)
+  }
+  const text = paragraph.join("\n").trim()
+  return text.length >= 40 ? text : undefined
 }
 
 const explicitTarget = (value: string | undefined): TargetReference[] => {
@@ -131,6 +157,29 @@ const targetReferences = (report: string, keyed: Map<string, string>): TargetRef
   })
 }
 
+// Words a report puts in backticks or before `(` that are Solidity syntax or ERC-20 basics, never the function under review.
+const notFunctionNames = new Set([
+  "if", "for", "while", "return", "returns", "require", "assert", "revert", "emit", "new", "delete", "mapping", "function",
+  "uint", "uint8", "uint16", "uint32", "uint64", "uint128", "uint256", "int", "int256", "address", "bool", "bytes", "bytes32",
+  "string", "push", "pop", "length", "call", "delegatecall", "staticcall", "send", "transfer", "keccak256", "abi", "encode",
+  "encodePacked", "encodeWithSelector", "encodeWithSignature", "type", "block", "msg", "tx", "this", "super", "memory",
+  "storage", "calldata", "external", "public", "internal", "private", "view", "pure", "payable",
+])
+
+/**
+ * Function names a report mentions outside code fences, as `name`, `name(...)` in backticks or `name(` in prose:
+ * the title's first, then the body's in order of appearance, without duplicates.
+ */
+export const bareFunctionNames = (report: string): string[] => {
+  const prose = withoutFences(report)
+  const title = prose.split(/\r?\n/).find((line) => /^\s{0,3}#{1,6}\s/.test(line)) ?? ""
+  const names = (text: string) =>
+    [...text.matchAll(/`([A-Za-z_$][\w$]*)(?:\s*\([^`]*\))?`|\b([A-Za-z_$][\w$]*)\(/g)]
+      .map((match) => (match[1] ?? match[2])!)
+      .filter((name) => !notFunctionNames.has(name))
+  return [...new Set([...names(title), ...names(prose)])]
+}
+
 /** Maps any supported report layout onto the harness claim fields without changing a word of the report. */
 export const draftClaim = (report: string): ClaimDraft => {
   const prose = withoutFences(report)
@@ -150,14 +199,20 @@ export const draftClaim = (report: string): ClaimDraft => {
     const value = pick(field)
     if (value !== undefined && value !== "") draft[field] = value
   }
+  if (draft.rootCause === undefined) {
+    const lead = leadParagraph(report)
+    if (lead !== undefined) draft.rootCause = lead
+  }
   return draft
 }
 
 const collapse = (text: string) => text.replace(/\s+/g, " ").trim()
+// Markdown escapes (`\_`) and emphasis or code marks are presentation, not words: a model copying the text drops them.
+const plain = (text: string) => collapse(text.replace(/\\([\\`*_{}[\]()#+\-.!|~<>])/g, "$1").replace(/[*_`]/g, ""))
 
-/** True when `excerpt` appears in `report` word for word (whitespace-insensitive) and is not trivially short. */
+/** True when `excerpt` appears in `report` word for word (ignoring whitespace and markdown marks) and is not trivially short. */
 export const isVerbatimExcerpt = (excerpt: string, report: string) =>
-  collapse(excerpt).length >= 8 && collapse(report).includes(collapse(excerpt))
+  plain(excerpt).length >= 8 && plain(report).includes(plain(excerpt))
 
 /**
  * Fills the fields the report's layout did not yield with excerpts a model located. Fields the layout yielded are
@@ -174,8 +229,8 @@ export const withExtracted = (draft: ClaimDraft, extracted: ExtractedClaimFields
   const qualified = new RegExp(`^(${identifier})\\.(${identifier})$`).exec(target)
   const located = new RegExp(`^([\\w./-]+\\.sol):(${identifier})$`).exec(target)
   // A model's target is never explicit: it must be found by reading the snapshot.
-  if (qualified !== null) merged.targets.push({ contract: qualified[1]!, functionName: qualified[2]! })
-  else if (located !== null) merged.targets.push({ filePath: located[1]!, functionName: located[2]! })
+  if (qualified !== null) merged.targets.push({ contract: qualified[1]!, functionName: qualified[2]!, fromModel: true })
+  else if (located !== null) merged.targets.push({ filePath: located[1]!, functionName: located[2]!, fromModel: true })
   return merged
 }
 

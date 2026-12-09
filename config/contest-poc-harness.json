@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "contests": {
+    "2023-03-wenwin": {
+      "treeDigest": "sha256:45ddc7a5855c5c58ed9e56659c9022e5ffaecf5ffec7bcc2d6c1cabe6423ea77",
+      "status": "ready",
+      "foundryRoot": "",
+      "solc": "0.8.19",
+      "base": { "file": "test/Lottery.t.sol", "contract": "LotteryTest" }
+    }
+  }
+}

@@ -471,3 +471,14 @@ describe("security.blocked input", () => {
     expect(failure(blocked(input))[0].path).toEqual(["payload", "input"])
   })
 })
+
+describe("stage.finished extraction replies", () => {
+  test("accept short replies and reject unknown fields or oversized text", async () => {
+    const { EventPayloadSchemas } = await import("../src/events")
+    const base = { stage: "claim_extraction", outcome: "rejected", reasonCode: "INSUFFICIENT_REPORT", durationMs: 1 }
+    const reply = { attempt: 1, finishReason: "length", text: "{\"target\": \"Vault.withd" }
+    expect(EventPayloadSchemas["stage.finished"].safeParse({ ...base, extractionReplies: [reply] }).success).toBe(true)
+    expect(EventPayloadSchemas["stage.finished"].safeParse({ ...base, extractionReplies: [{ ...reply, extra: 1 }] }).success).toBe(false)
+    expect(EventPayloadSchemas["stage.finished"].safeParse({ ...base, extractionReplies: [{ ...reply, text: "x".repeat(4_001) }] }).success).toBe(false)
+  })
+})

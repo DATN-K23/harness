@@ -40,6 +40,12 @@ export const JudgeVerdictShapeSchema = z.object({
     "NO_STATE_DELTA",
     "OUT_OF_SCOPE",
     "UNRESOLVED",
+    /** Set by the harness under `trustCheck`: the path needs a trusted role to act against its intended purpose. */
+    "TRUSTED_ROLE_REQUIRED",
+    /** Set by the harness under `impactCheck`: the impact the code allows is Low or none, below the claimed severity. */
+    "IMPACT_OVERSTATED",
+    /** Set by the harness under `intentCheck`: both directions cite documentation that the behavior is intended. */
+    "INTENDED_BEHAVIOR",
   ]),
   severity: z.enum(["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "GAS"]).optional(),
   confidence: z.enum(["HIGH", "MEDIUM", "LOW"]),
@@ -96,6 +102,8 @@ export type JudgeVerdict = z.infer<typeof JudgeVerdictSchema>
  * consensus. It shapes the tool's JSON Schema only; the submission is still validated by `validateVerdict`.
  */
 export const VerdictSubmissionSchema = JudgeVerdictShapeSchema.omit({ runId: true, findingId: true, traceDigest: true }).extend({
+  // The harness-only reason codes stay out of the model's tool schema, so it is unchanged with the checks off.
+  reasonCode: JudgeVerdictShapeSchema.shape.reasonCode.exclude(["TRUSTED_ROLE_REQUIRED", "IMPACT_OVERSTATED", "INTENDED_BEHAVIOR"]),
   citesEvidence: z
     .array(
       z.object({

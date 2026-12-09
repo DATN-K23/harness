@@ -1,8 +1,8 @@
-import { unavailableVerification } from "@harness/core/verification"
+import { createContestPocVerification, detectPocHarness, parseContestHarness, pinnedSolcVersions, resolveContestToolchain, unavailableVerification } from "@harness/core/verification"
 import { parseArgs } from "node:util"
 import { resolve } from "node:path"
 import type { ModelGatewayPort, ReasoningEffort, RunStorePort } from "@harness/protocol"
-import { DiskSourceSnapshot, EventBus, JudgeDefaultLimits, MultiTurnRunner, SnapshotIngestion, claimMarkdown, PassThroughContextEngine, ProductionContextEngine, ProductionSecurityFilter, createIdGenerator, systemIdSources, createO200kTokenizer, SnapshotManager, ToolRegistry } from "@harness/core"
+import { DiskSourceSnapshot, EventBus, JudgeDefaultLimits, MultiTurnRunner, SnapshotIngestion, claimMarkdown, indexReportPoc, PassThroughContextEngine, ProductionContextEngine, ProductionSecurityFilter, createIdGenerator, systemIdSources, createO200kTokenizer, SnapshotManager, ToolRegistry } from "@harness/core"
 import type { SnapshotManifest } from "@harness/core"
 import { DefaultRetryConfig, ReasoningEfforts } from "@harness/protocol"
 import { InMemoryRunStore, ScriptedModelGateway, textResponse, toolCallResponse } from "@harness/core/testing"
@@ -39,11 +39,11 @@ export const HelpMessage = `
 Harness CLI - Smart-contract Judge Agent Loop
 
 Usage:
-  bun run cli:repo -- add <path> [--include-root <dir>]... [--snapshot-id <id>]
+  bun run cli:repo -- add <path> [--include-root <dir>]... [--no-include-docs] [--snapshot-id <id>]
   bun run cli:snapshot -- list
   bun run cli:run -- --prompt "<text>" [--model <name>] [--timeout <ms>]
   bun run cli:run -- --snapshot <id> --prompt "<text>" [run limits]
-  bun run cli:run -- --snapshot <id> --finding <path> [run limits]
+  bun run cli:run -- --snapshot <id> --finding <path> [--poc] [run limits]
   bun run cli:view -- --id <runId> [--json]
   bun run cli:serve [status|stop]
   bun run cli:judge -- --snapshot <id> --finding <path> [--server <loopback-url>]
@@ -73,14 +73,40 @@ Options:
   --structured-output         Judge: submit verdicts through schema-typed tools (recorded in the run config)
   --no-bidirectional          Judge: skip forward/backward verification of the claim (recorded in the run config)
   --include-root <dir>        Include only this repository-relative path (repeatable)
+  --no-include-docs           With --include-root, Markdown at the repository root and under docs/ is kept by default
+                              since 2026-12-09 (never anything named like a finding, report or judging file; listed in
+                              the manifest); this turns it off. --include-docs is still accepted and changes nothing
   --snapshot-id <id>          Set an explicit ID when registering a repository
   --id <runId>                Run identifier to inspect (required for view)
   --json                      Print a multi-turn run summary as JSON
   --mock                      Use an in-memory store and scripted provider
   --no-claim-extraction       Judge: skip the model call that locates missing claim fields (recorded in the run config)
+  --bare-name-targets <mode>  Judge: let a bare function name the report mentions become the target when exactly one
+                              contract declares it: off, fallback (after the model, default) or first (recorded)
+  --no-trust-check            Judge: turn off the trust check (on by default since 2026-12-08: a valid verdict both
+                              directions say needs a trusted role misused becomes invalid; recorded in the run config)
+  --impact-check              Judge: a valid verdict whose impact is Low or none becomes invalid; a lower High/Medium
+                              impact sets the severity (default off, recorded in the run config)
+  --no-trust-unclear-blocks-valid
+                              Judge: turn off the rule that, with the trust check, a direction answering trusted misuse
+                              "unclear" keeps the verdict from being valid (on by default since 2026-12-09, recorded)
+  --intent-check              Judge: both directions cite documentation in the snapshot that the behavior is intended:
+                              invalid INTENDED_BEHAVIOR (default off, recorded in the run config)
+  --no-missing-function-claims
+                              Judge: turn off claims about a function its contract lacks (inherited, not overridden)
+                              targeting that contract (on by default since 2026-12-09, recorded in the run config)
+  --read-end-line-window      Judge: read_file with only endLine reads the lines ending at endLine that the tool output
+                              shows, instead of the file from line 1 (default off, recorded in the run config)
+  --no-progress-forces-answer Judge: the first repeated-call (no progress) stop asks for an answer from the evidence
+                              gathered instead of ending the run without a verdict (default off, recorded)
+  --claim-extraction-attempts <n>
+                              Judge: claim-extraction calls when a reply is unusable, 1-5 (default 2, recorded)
   --no-live                   Judge: do not print each step (model calls, tools, reads, answers) while the run goes
   --server <url>              Judge: connect to an explicitly selected loopback server
-  --poc                       Judge-fixture: opt in to the pinned isolated worker
+  --poc-stop-on-failure       run --finding --poc: end the run unverified when the PoC does not pass, instead of
+                              judging with the failure as evidence (recorded in the run config)
+  --poc                       Judge-fixture: opt in to the pinned isolated worker. run --finding: run the report PoC with
+                              Foundry when config/contest-poc-harness.json has this snapshot (recorded in the run config)
   --probe <id>                Judge-fixture: select a reviewed state measurement by ID
   --foreground                Serve: run an explicit foreground listener with configured credentials
   --obs-masking               run --finding and serve: hide tool results older than the newest 10,000 tokens behind one-line
@@ -98,6 +124,17 @@ export interface CliParsedArgs {
   finding?: string
   fixture?: string
   poc?: boolean
+  pocStopOnFailure?: boolean
+  claimExtractionAttempts?: string
+  bareNameTargets?: string
+  trustCheck?: boolean
+  impactCheck?: boolean
+  trustUnclearBlocksValid?: boolean
+  intentCheck?: boolean
+  missingFunctionClaims?: boolean
+  readEndLineWindow?: boolean
+  noProgressForcesAnswer?: boolean
+  includeDocs?: boolean
   probe?: string
   server?: string
   managed?: boolean
@@ -149,8 +186,11 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
     return { command: "judge-fixture", fixture: values.fixture, poc: values.poc, probe: values.probe, help: values.help,
       positionals: [], includeRoots: [] }
   }
-  if (args.some((arg) => /^--(?:poc|probe)(?:=|$)/.test(arg)))
-    throw new Error("--poc and --probe are only available with judge-fixture")
+  if (args.some((arg) => /^--probe(?:=|$)/.test(arg))) throw new Error("--probe is only available with judge-fixture")
+  if (args.some((arg) => /^--poc(?:=|$)/.test(arg)) && (args[0] === "judge" || !args.includes("--finding")))
+    throw new Error("--poc is only available with run --finding and judge-fixture")
+  if (args.includes("--poc-stop-on-failure") && !args.includes("--poc"))
+    throw new Error("--poc-stop-on-failure needs --poc")
   if (args[0] === "judge") {
     const { values } = parseArgs({ args: args.slice(1), options: {
       snapshot: { type: "string" }, finding: { type: "string" }, server: { type: "string" },
@@ -179,6 +219,15 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
       help: { type: "boolean", short: "h" },
       "snapshot-id": { type: "string" },
       "include-root": { type: "string", multiple: true },
+      "include-docs": { type: "boolean" },
+      "no-include-docs": { type: "boolean" },
+      "trust-unclear-blocks-valid": { type: "boolean" },
+      "no-trust-unclear-blocks-valid": { type: "boolean" },
+      "intent-check": { type: "boolean" },
+      "missing-function-claims": { type: "boolean" },
+      "no-missing-function-claims": { type: "boolean" },
+      "read-end-line-window": { type: "boolean" },
+      "no-progress-forces-answer": { type: "boolean" },
       "max-steps": { type: "string" },
       "max-tool-calls": { type: "string" },
       "max-output-tokens": { type: "string" },
@@ -186,6 +235,13 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
       "reasoning-effort": { type: "string" },
       "structured-output": { type: "boolean" },
       "no-bidirectional": { type: "boolean" },
+      poc: { type: "boolean" },
+      "poc-stop-on-failure": { type: "boolean" },
+      "claim-extraction-attempts": { type: "string" },
+      "bare-name-targets": { type: "string" },
+      "trust-check": { type: "boolean" },
+      "no-trust-check": { type: "boolean" },
+      "impact-check": { type: "boolean" },
     },
     allowPositionals: true,
     strict: false,
@@ -224,6 +280,21 @@ export function parseCliArgs(args: string[]): CliParsedArgs {
     reasoningEffort: asString(values["reasoning-effort"]),
     structuredOutput: Boolean(values["structured-output"]),
     noBidirectional: Boolean(values["no-bidirectional"]),
+    poc: Boolean(values.poc),
+    pocStopOnFailure: Boolean(values["poc-stop-on-failure"]),
+    claimExtractionAttempts: asString(values["claim-extraction-attempts"]),
+    bareNameTargets: asString(values["bare-name-targets"]),
+    // On by default (live check 2026-12-08); `--trust-check` is still accepted and changes nothing.
+    trustCheck: !values["no-trust-check"],
+    impactCheck: Boolean(values["impact-check"]),
+    // On by default (live check 2026-12-09); the positive flags are still accepted and change nothing.
+    // Follows the trust check: with --no-trust-check the rule has nothing to act on and v2/v3 prompts stay unchanged.
+    trustUnclearBlocksValid: !values["no-trust-check"] && !values["no-trust-unclear-blocks-valid"],
+    intentCheck: Boolean(values["intent-check"]),
+    missingFunctionClaims: !values["no-missing-function-claims"],
+    readEndLineWindow: Boolean(values["read-end-line-window"]),
+    noProgressForcesAnswer: Boolean(values["no-progress-forces-answer"]),
+    includeDocs: !values["no-include-docs"],
   }
 }
 
@@ -293,6 +364,7 @@ export async function runCli(
       sourceDir: parsed.positionals[0]?.trim() ? resolve(cwd, parsed.positionals[0]) : undefined,
       storageDir: snapshotDir,
       ...(parsed.includeRoots.length > 0 ? { includeRoots: parsed.includeRoots } : {}),
+      ...(parsed.includeDocs ? { includeDocs: true } : {}),
       snapshotId: parsed.snapshotId,
       secrets,
     })
@@ -450,8 +522,8 @@ async function runCommand(
 
     let snapshot: DiskSourceSnapshot | undefined
     let snapshotFiles: string[] = []
+    let manifest: SnapshotManifest | undefined
     if (parsed.snapshot !== undefined) {
-      let manifest: SnapshotManifest
       try {
         manifest = await SnapshotManager.loadSnapshotManifest(snapshotDir, parsed.snapshot)
       } catch {
@@ -594,6 +666,16 @@ async function runCommand(
 
       if (parsed.finding !== undefined) {
         const { JudgeRunner, sanitizeJudgeReport } = await import("@harness/core")
+        const claimExtractionAttempts = parsed.claimExtractionAttempts === undefined ? undefined : Number(parsed.claimExtractionAttempts)
+        if (claimExtractionAttempts !== undefined && (!Number.isInteger(claimExtractionAttempts) || claimExtractionAttempts < 1 || claimExtractionAttempts > 5)) {
+          stderr("Error: --claim-extraction-attempts must be an integer from 1 to 5.")
+          return 1
+        }
+        const bareNameTargets = (parsed.bareNameTargets ?? "fallback") as "off" | "fallback" | "first"
+        if (!["off", "fallback", "first"].includes(bareNameTargets)) {
+          stderr("Error: --bare-name-targets must be off, fallback or first.")
+          return 1
+        }
         const findingId = `finding-${Date.now()}`
         const runId = `run-${Date.now()}`
         // A JSON finding keeps only its claim fields, so adjudication metadata never reaches the run (R2).
@@ -662,7 +744,17 @@ async function runCommand(
               noProgressMaxRepeats: 3,
             },
             maxProbeRuns: 0,
-            enablePocExecution: false,
+            enablePocExecution: Boolean(parsed.poc),
+            continueAfterPocFailure: Boolean(parsed.poc) && !parsed.pocStopOnFailure,
+            ...(claimExtractionAttempts === undefined ? {} : { claimExtractionAttempts }),
+            bareNameTargets,
+            trustCheck: parsed.trustCheck ? "on" : "off",
+            impactCheck: parsed.impactCheck ? "on" : "off",
+            trustUnclearBlocksValid: parsed.trustUnclearBlocksValid ? "on" : "off",
+            intentCheck: parsed.intentCheck ? "on" : "off",
+            missingFunctionClaims: parsed.missingFunctionClaims ? "on" : "off",
+            readEndLineWindow: parsed.readEndLineWindow ? "on" : "off",
+            noProgressForcesAnswer: parsed.noProgressForcesAnswer ? "on" : "off",
             enableBidirectionalVerification: !parsed.noBidirectional,
             enableStructuredOutput: Boolean(parsed.structuredOutput),
             // The scripted --mock provider has no answer for an extraction call.
@@ -683,9 +775,15 @@ async function runCommand(
         }
         const security = new ProductionSecurityFilter()
         const ingestion = new SnapshotIngestion({ source: snapshot })
-        const sanitizer: import("@harness/protocol").SanitizerPort = {
+        let sanitizer: import("@harness/protocol").SanitizerPort = {
           sanitize: async () => ({ kind: "ok" as const, stitchedTestFile: "", hasSubmitterAssertions: false, antiCheatReport: { rulesChecked: [], findings: [] } }),
           injectStateProbes: async () => ({ probedTestFile: "" }),
+        }
+        let verification: import("@harness/core/verification").VerificationPort = unavailableVerification
+        if (parsed.poc && snapshot && manifest) {
+          const contestPoc = await composeContestPoc(snapshot, manifest, snapshotDir, reportMarkdown)
+          if (contestPoc.kind === "ready") ({ sanitizer, verification } = contestPoc)
+          stdout(`PoC: ${contestPoc.message}`)
         }
 
         let judgeGateway = gateway
@@ -727,7 +825,8 @@ async function runCommand(
           ingestion,
           sanitizer,
           secrets,
-          verification: unavailableVerification,
+          verification,
+          reportPocExecution: verification !== unavailableVerification,
           cancellation,
           clock,
           random,
@@ -1029,4 +1128,37 @@ if (import.meta.main) {
   runCli(process.argv.slice(2), { useSharedServer: true }).then((code) => {
     if (code !== 0) process.exit(code)
   })
+}
+
+/**
+ * The harness line for this snapshot: the reviewed config line when one matches the tree digest, otherwise the
+ * detector's choice for the report's PoC. Either way the host's pinned Foundry toolchain must exist.
+ */
+const composeContestPoc = async (snapshot: DiskSourceSnapshot, manifest: SnapshotManifest, snapshotDir: string, report: string) => {
+  const repoRoot = findRepositoryRoot(process.cwd())
+  const file = Bun.file(resolve(repoRoot, "config", "contest-poc-harness.json"))
+  const entries = await file.exists() ? parseContestHarness(await file.text()) : []
+  const configured = entries.find((candidate) => candidate.treeDigest === manifest.treeDigest)
+  let entry = configured
+  if (configured && configured.status !== "ready")
+    return { kind: "skipped" as const, message: `contest harness says ${configured.status}; the PoC stays narrative evidence` }
+  if (!entry) {
+    const { pocCode } = indexReportPoc(report, { findingId: "poc", snapshotId: snapshot.snapshotId, targetContract: "poc", targetFunction: "poc" })
+    if (pocCode === undefined) return { kind: "skipped" as const, message: "the report has no single test PoC" }
+    const detected = await detectPocHarness({
+      snapshot, snapshotId: snapshot.snapshotId, treeDigest: manifest.treeDigest, poc: pocCode, report, pinnedSolc: pinnedSolcVersions(),
+    })
+    if (detected.kind === "none") return { kind: "skipped" as const, message: `no test harness detected (${detected.reason}); the PoC stays narrative evidence` }
+    entry = detected.entry
+  }
+  const toolchain = resolveContestToolchain(entry.solc!, process.env.HARNESS_TOOLCHAIN_DIR?.trim() || undefined)
+  if (!toolchain) return { kind: "skipped" as const, message: `no pinned forge/solc ${entry.solc} for ${process.platform}-${process.arch}` }
+  const harnessSource = configured ? "config" as const : "detected" as const
+  const { sanitizer, verification } = createContestPocVerification({
+    snapshot, snapshotId: snapshot.snapshotId, entry, toolchain, harnessSource,
+    forbiddenRoots: [repoRoot, resolve(repoRoot, "..", "contest-dataset"), snapshotDir],
+  })
+  const where = `${entry.foundryRoot ? `${entry.foundryRoot}/` : ""}${entry.base!.file}:${entry.base!.contract}`
+  return { kind: "ready" as const, sanitizer, verification,
+    message: `${harnessSource} harness ${where}, forge ${toolchain.forge.version}, solc ${toolchain.solc.version}` }
 }

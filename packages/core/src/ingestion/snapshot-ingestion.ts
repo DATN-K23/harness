@@ -1,8 +1,8 @@
 import type { DeconstructedClaim, IngestionPort, IngestionResult, SourceSnapshotPort } from "@harness/protocol"
 import { hasProhibitedJudgeMetadata } from "./judge-report"
 import { indexReportPoc } from "./report-poc-artifact"
-import { draftClaim, missingFields, withExtracted, type ClaimDraft } from "./report-normalizer"
-import { MaxResolutionLines, resolveTarget, type ResolvedTarget } from "./target-resolver"
+import { bareFunctionNames, draftClaim, missingFields, withExtracted, type ClaimDraft } from "./report-normalizer"
+import { MaxResolutionLines, resolveBareName, resolveMissingFunction, resolveTarget, type ResolvedTarget } from "./target-resolver"
 
 const MaxReportBytes = 64_000
 
@@ -39,7 +39,10 @@ export class SnapshotIngestion implements IngestionPort {
       .filter((path) => !/(?:ground.?truth|adjudication|scor(?:e|ing))/i.test(path))
       .filter((path) => path.endsWith(".sol"))
       .sort()
-    const target = await resolveTarget(draft.targets, paths, (path) => this.readForResolution(input.snapshotId, path, signal))
+    const read = (path: string) => this.readForResolution(input.snapshotId, path, signal)
+    const target = await resolveTarget(draft.targets, paths, read) ??
+      (input.bareNames === true ? await resolveBareName(bareFunctionNames(reportMarkdown), paths, read) : undefined) ??
+      (input.missingFunctions === true ? await resolveMissingFunction(draft.targets, paths, read) : undefined)
     const missing = missingFields(draft, target !== undefined)
     if (target === undefined || missing.length > 0) {
       const unresolvedTarget = target === undefined && draft.targets.length > 0 && missing.length === 1
@@ -50,6 +53,6 @@ export class SnapshotIngestion implements IngestionPort {
       findingId: input.finding.findingId, snapshotId: input.snapshotId,
       targetContract: target.contract, targetFunction: target.functionName,
     })
-    return { kind: "narrative_only", claim: toClaim(draft, target), ...artifact }
+    return { kind: "narrative_only", claim: toClaim(draft, target), targetSource: target.source, ...artifact }
   }
 }

@@ -178,6 +178,14 @@ describe("verdictSubmissionJsonSchema", () => {
     expect(schema.required).not.toContain("citesEvidence")
   })
 
+  test("keeps the harness-only reason codes out of the model's schema", () => {
+    const reasonCodes = (schema.properties.reasonCode as { enum?: string[] }).enum ?? []
+    expect(reasonCodes).toContain("BENIGN_MECHANICS")
+    expect(reasonCodes).not.toContain("TRUSTED_ROLE_REQUIRED")
+    expect(reasonCodes).not.toContain("IMPACT_OVERSTATED")
+    expect(reasonCodes).not.toContain("INTENDED_BEHAVIOR")
+  })
+
   test("carries the optional typed-witness fields of a disputed consensus", () => {
     for (const field of ["targetedCondition", "observedBefore", "observedAfter", "deltaExplanation"]) {
       expect(schema.properties).toHaveProperty(field)

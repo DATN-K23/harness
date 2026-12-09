@@ -33,7 +33,7 @@ The runner SHALL append events with a unique contiguous `(runId, sequence)` star
 - **THEN** the pending call is visible in the history and is reported as interrupted rather than silently re-executed
 
 ### Requirement: Zero-token fast-reject stages
-The runner SHALL preserve zero-token rejection for missing PoC and non-faithful overrides when those checks do not require a provider call. These rejections SHALL complete with the corresponding schema-valid invalid verdict and no further provider or verification call. The runner SHALL NOT repair or modify a submitter PoC. Disabled verification SHALL be skipped in read-only Judge. In an enabled internal composition, denial or failure to obtain validated execution evidence SHALL produce an unverified outcome, without treating unavailable execution as an invalid finding.
+The runner SHALL preserve zero-token rejection for missing PoC and non-faithful overrides when those checks do not require a provider call. These rejections SHALL complete with the corresponding schema-valid invalid verdict and no further provider or verification call. The runner SHALL NOT repair or modify a submitter PoC. Disabled verification SHALL be skipped in read-only Judge. In an enabled internal composition, denial or failure to obtain validated execution evidence SHALL produce an unverified outcome, without treating unavailable execution as an invalid finding, unless `continueAfterPocFailure` is enabled and the PoC actually ran: then the runner SHALL continue to the reasoning loop with an `execution_trace` that states the outcome, the Forge reason and that a PoC which does not pass does not show the claim false.
 
 #### Scenario: Missing PoC
 - **GIVEN** a candidate finding for which the ingestion port reports `missing_poc`
@@ -46,9 +46,19 @@ The runner SHALL preserve zero-token rejection for missing PoC and non-faithful 
 - **THEN** the run completes with reason `NON_FAITHFUL_OVERRIDE` and the verification port is not called
 
 #### Scenario: Sandbox failure
-- **GIVEN** an enabled internal composition and a verification outcome without valid evidence
+- **GIVEN** an enabled internal composition with `continueAfterPocFailure` disabled and a verification outcome without valid evidence
 - **WHEN** the runner receives the outcome
 - **THEN** it completes with an unverified verdict and does not enter execution-trace reasoning
+
+#### Scenario: PoC fails and judging continues
+- **GIVEN** `continueAfterPocFailure` is enabled and Forge reports `assertion_failed` for the submitted PoC
+- **WHEN** the runner receives the outcome
+- **THEN** it adds an `execution_trace` item with the outcome and Forge reason, calls the model, and commits the model's verdict instead of `EXECUTION_FAILED`
+
+#### Scenario: Old snapshots keep the stopping behavior
+- **GIVEN** a stored run config without `continueAfterPocFailure`
+- **WHEN** it is decoded
+- **THEN** the flag reads as `false`
 
 ### Requirement: Reasoning loop dispatch
 After preflight allows the run to continue, the runner SHALL shape the available evidence through the context engine, record the transformation, build the initial pinned context, and loop on `JudgeStep` outcomes: `completed` commits the verdict and `completed` state; `budget_exhausted` commits `budget_exhausted` with the stop reason; `failed` commits `failed`; `needs_compaction` runs compaction; `continue_turn` appends tool results to the context and increments the step. The runner SHALL record all exhausted limits it observed in telemetry and exactly one terminal reason.
@@ -112,3 +122,52 @@ The runner SHALL accept only a candidate finding, a snapshot identifier and run 
 - **GIVEN** the run input and context item types
 - **WHEN** their fields are enumerated by a type-level test
 - **THEN** no field named for a label, adjudication or score exists
+
+### Requirement: PoC báo cáo được đi qua chống gian lận khi có khung test
+Khi `enablePocExecution` bật và snapshot có khung test `ready` khớp digest, PoC lấy từ báo cáo SHALL được coi là đủ điều kiện chạy và đi qua sanitizer rồi verification. Khi không có khung, PoC SHALL vẫn chỉ là bằng chứng văn bản như hiện nay. Kết quả PoC SHALL chỉ là bằng chứng cho Judge. `passed` SHALL NOT tự tạo verdict valid, và lỗi chạy hay `unavailable` SHALL NOT tạo verdict invalid.
+
+#### Scenario: PoC chạy pass
+- **GIVEN** `--poc` bật, khung wenwin `ready`, PoC M03 qua chống gian lận
+- **WHEN** Forge báo test của PoC `passed`
+- **THEN** trajectory ghi `runtimeEvidence` gắn digest, và verdict vẫn do bước Judge quyết định
+
+#### Scenario: Không có khung test
+- **GIVEN** `--poc` bật nhưng không có khung khớp snapshot
+- **WHEN** run chạy
+- **THEN** sanitizer và verifier không được gọi và run ghi lý do `no_harness`
+
+### Requirement: Tách claim ổn định
+Ingestion SHALL lấy root cause của báo cáo Code4rena từ đoạn văn đầu tiên dưới tiêu đề khi báo cáo không có heading hay dòng `Key:` cho root cause, giữ nguyên văn và bỏ qua dòng "Submitted by" cùng các dòng chỉ chứa link. Khi vẫn phải nhờ model, bước tách claim SHALL dùng giới hạn output của run (tối đa 8.192 token), SHALL thử lại tới `claimExtractionAttempts` lượt khi câu trả lời không phải JSON, bị cắt, hoặc không có trường nào qua kiểm tra nguyên văn, và SHALL ghi câu trả lời đã lọc secret vào `stage.finished`. Kiểm tra nguyên văn SHALL bỏ qua escape và định dạng markdown, nhưng đoạn trích vẫn SHALL có thật trong báo cáo. `claimExtractionAttempts` SHALL được ghi vào config của run; snapshot cũ đọc ra 1.
+
+#### Scenario: Báo cáo Code4rena không có heading root cause
+- **GIVEN** báo cáo wenwin M03, có tiêu đề, dòng "Submitted by", rồi đến một đoạn mô tả nguyên nhân
+- **WHEN** ingestion dựng claim
+- **THEN** root cause là đúng đoạn văn đó, và không có lượt gọi model nào để tách claim
+
+#### Scenario: Câu trả lời đầu bị cắt
+- **GIVEN** `claimExtractionAttempts` là 2 và lượt tách đầu tiên trả về `finish_reason: length`
+- **WHEN** bước tách claim chạy
+- **THEN** có đúng một lượt thử lại, cả hai câu trả lời được ghi vào event, và run tiếp tục nếu lượt hai dùng được
+
+#### Scenario: Đoạn trích có escape markdown
+- **GIVEN** báo cáo chứa `sashik\_eth` và model chép lại thành `sashik_eth`
+- **WHEN** kiểm tra nguyên văn
+- **THEN** đoạn trích được chấp nhận; một đoạn không có trong báo cáo vẫn bị loại
+
+### Requirement: Target từ tên hàm trần
+Khi luật hiện tại không tìm được target và cờ `bareNameTargets` cho phép, ingestion SHALL thử các tên hàm mà báo cáo nhắc ngoài khối code, theo thứ tự tiêu đề rồi đến thân. Tên đầu tiên mà mã của repo (không tính `lib/`, `node_modules/`, test, mock, script và interface) khai báo ở đúng một contract hoặc library, dưới dạng hàm external/public không phải view/pure, SHALL thành target. Tên trùng ở nhiều contract hoặc không có trong mã SHALL NOT thành target. Luật SHALL chỉ dựa vào báo cáo và snapshot mã, không bao giờ dựa vào nhãn. `bareNameTargets` SHALL là `off`, `fallback` hoặc `first`, được ghi vào config của run (snapshot cũ đọc ra `off`), và nguồn của target SHALL được ghi vào event.
+
+#### Scenario: Tên hàm chỉ có ở một contract
+- **GIVEN** báo cáo chỉ nhắc `` `claimWinningTickets()` ``, và mã của repo chỉ có `Lottery.claimWinningTickets` là hàm external có tên đó
+- **WHEN** ingestion chạy với `bareNameTargets: first`
+- **THEN** target là `Lottery.claimWinningTickets`, nguồn là `bare_name`, và không có lượt gọi model nào để tách claim
+
+#### Scenario: Tên hàm trùng ở hai contract
+- **GIVEN** báo cáo chỉ nhắc `` `withdraw()` `` và có hai contract đều khai báo `withdraw` external
+- **WHEN** ingestion chạy
+- **THEN** luật không chọn target, và run đi tiếp theo cờ (gọi model, hoặc dừng unresolved nếu model bị tắt)
+
+#### Scenario: Cờ tắt giữ hành vi cũ
+- **GIVEN** `bareNameTargets: off`
+- **WHEN** báo cáo chỉ nhắc tên hàm trần
+- **THEN** ingestion cho kết quả giống hệt trước change

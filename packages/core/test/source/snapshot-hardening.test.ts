@@ -274,6 +274,29 @@ describe("Track A snapshot hardening", () => {
     expect(created.manifest.skipped).toContainEqual({ path: "audit", reason: "denied" })
   })
 
+  it("includeDocs keeps public docs beside include roots and never report, finding or label files (R2)", async () => {
+    const files: Record<string, string> = {
+      "src/A.sol": "contract A {}\n",
+      "README.md": "# A", "KNOWN_ISSUES.md": "known", "docs/a.md": "design", "docs/sub/b.md": "more",
+      "docs/findings/x.md": "label", "report.md": "report", "findings.md": "label", "finding/valid/x.md": "label",
+      "finding/valid/cases.json": "{}", "cases.json": "{}", "test/findings.md": "label", "docs/judging.md": "label",
+      "notes.txt": "not markdown", "other/c.md": "outside docs",
+    }
+    for (const [relative, content] of Object.entries(files)) {
+      await fs.mkdir(path.dirname(path.join(sourceDir, relative)), { recursive: true })
+      await fs.writeFile(path.join(sourceDir, relative), content)
+    }
+
+    const withDocs = await SnapshotManager.ingestRepository({ sourceDir, storageDir: path.join(tempDir, "with"), includeRoots: ["src"], includeDocs: true })
+    expect(Object.keys(withDocs.manifest.files).toSorted()).toEqual(["KNOWN_ISSUES.md", "README.md", "docs/a.md", "docs/sub/b.md", "src/A.sol"])
+    expect(withDocs.manifest.docs).toEqual(["KNOWN_ISSUES.md", "README.md", "docs/a.md", "docs/sub/b.md"])
+    expect((await SnapshotManager.loadSnapshotManifest(path.join(tempDir, "with"), withDocs.manifest.snapshotId)).docs).toEqual(withDocs.manifest.docs)
+
+    const without = await SnapshotManager.ingestRepository({ sourceDir, storageDir: path.join(tempDir, "without"), includeRoots: ["src"] })
+    expect(Object.keys(without.manifest.files)).toEqual(["src/A.sol"])
+    expect(without.manifest.docs).toBeUndefined()
+  })
+
   it("skips symlinks, oversized files, and binary files with reasons", async () => {
     await fs.writeFile(path.join(sourceDir, "plain.txt"), "plain")
     await fs.writeFile(path.join(sourceDir, "large.sol"), Buffer.alloc(2 * 1024 * 1024, 65))

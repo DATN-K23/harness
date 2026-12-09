@@ -83,3 +83,42 @@ export const withReferencedEvidence = async (
   }
   return added.length === 0 ? input.verdict : { ...input.verdict, citesEvidence: [...input.verdict.citesEvidence, ...added] }
 }
+
+// A documentation citation: source or a document, `README.md:12-18` style.
+const documentReference = /([\w./-]+\.(?:sol|md|txt|rst|adoc)):(\d+)(?:\s*[-–]\s*(\d+))?/gi
+
+/**
+ * The spans a citation text names, read by the harness from the snapshot (Solidity or a document). A span that names
+ * no single snapshot file, lies outside it or is longer than `MaxReferenceLines` is dropped: an empty result means the
+ * citation does not resolve.
+ */
+// Tests and mocks show what the code does, not what it is meant to do: never documentation of intent.
+const testCode = /(?:^|\/)(?:tests?|mocks?)\/|(?:^|\/)mock[^/]*\.sol$|\.t\.sol$|\.(?:test|spec)\.[^/]+$/i
+
+export const readCitedSpans = async (
+  deps: { snapshot: SourceSnapshotPort; security: SecurityFilterPort },
+  input: { text: string; snapshotId: string; signal?: AbortSignal },
+): Promise<JudgeVerdict["citesEvidence"]> => {
+  const references = [...input.text.matchAll(documentReference)]
+    .map((match) => ({ filePath: match[1]!, startLine: Number(match[2]), endLine: Number(match[3] ?? match[2]) }))
+    .filter((reference) => reference.startLine >= 1 && reference.endLine >= reference.startLine && reference.endLine - reference.startLine < MaxReferenceLines)
+    .slice(0, MaxReferences)
+  if (references.length === 0) return []
+  const paths = await deps.snapshot.listFiles({ snapshotId: input.snapshotId }, input.signal)
+  const spans: JudgeVerdict["citesEvidence"] = []
+  for (const reference of references) {
+    // The exact snapshot path first: `README.md` names the root one even when nested READMEs share the name.
+    const path = paths.includes(reference.filePath) ? reference.filePath : snapshotPath(reference.filePath, paths)
+    if (path === undefined || testCode.test(path)) continue
+    const read = await deps.snapshot.readLines({ snapshotId: input.snapshotId, path, startLine: reference.startLine, endLine: reference.endLine }, input.signal)
+    if (read.kind !== "ok") continue
+    const exact = read.lines.join("\n")
+    const filtered = await deps.security.filterSecrets(exact, input.signal)
+    spans.push({
+      filePath: path, startLine: reference.startLine, endLine: reference.endLine,
+      explanation: "Cited as documentation of the intended behavior; lines read from the snapshot by the harness.",
+      snippet: filtered.content, contentDigest: textDigest(exact),
+    })
+  }
+  return spans
+}

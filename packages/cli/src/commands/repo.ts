@@ -8,6 +8,7 @@ export interface RepoAddCommandOptions {
   sourceDir?: string
   storageDir: string
   includeRoots?: string[]
+  includeDocs?: boolean
   snapshotId?: string
   secrets?: readonly string[]
 }
@@ -31,6 +32,7 @@ export async function executeRepoAddCommand(options: RepoAddCommandOptions): Pro
       storageDir: options.storageDir,
       ...(options.snapshotId ? { snapshotId: options.snapshotId } : {}),
       ...(options.includeRoots !== undefined ? { includeRoots: options.includeRoots } : {}),
+      ...(options.includeDocs ? { includeDocs: true } : {}),
     })
     const skippedCounts = countSkipped(manifest)
     return {
@@ -39,6 +41,7 @@ export async function executeRepoAddCommand(options: RepoAddCommandOptions): Pro
         `Snapshot ID: ${manifest.snapshotId}`,
         `Files: ${Object.keys(manifest.files).length}`,
         `Skipped: ${Object.entries(skippedCounts).map(([reason, count]) => `${reason}=${count}`).join(", ")}`,
+        ...(manifest.docs === undefined ? [] : [`Docs: ${manifest.docs.join(", ")}`]),
       ].join("\n"), options.secrets),
     }
   } catch (error) {

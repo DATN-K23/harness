@@ -4,8 +4,11 @@ import { parseJsonObject } from "../util/json-object"
 
 /** Snapshot paths listed for the model to name a target; a longer listing is cut and says so. */
 export const MaxListedSourceFiles = 400
-/** Claim extraction answers with short excerpts, so it never needs the run's full output allowance. */
-export const MaxExtractionOutputTokens = 2_000
+/**
+ * Cap on one claim-extraction reply. The answer is short, but reasoning models spend output on thinking first: at 2,000
+ * a reply from mimo-v2.6-flash was cut off before its JSON (2026-12-02), so the run's own allowance applies up to this.
+ */
+export const MaxExtractionOutputTokens = 8_192
 
 /**
  * v2 frames the request as clerical work in an authorized, defensive review and keeps attack vocabulary out of the

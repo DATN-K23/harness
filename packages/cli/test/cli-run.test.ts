@@ -275,3 +275,91 @@ describe("executeRunCommand", () => {
     }
   })
 })
+
+describe("--poc for run --finding", () => {
+  test("is accepted only with run --finding and judge-fixture", async () => {
+    const { parseCliArgs } = await import("../src/index")
+    expect(parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s", "--poc"]).poc).toBe(true)
+    expect(parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s"]).poc).toBe(false)
+    expect(() => parseCliArgs(["judge", "--finding", "f.md", "--snapshot", "s", "--poc"])).toThrow()
+    expect(() => parseCliArgs(["run", "--prompt", "x", "--poc"])).toThrow()
+    expect(() => parseCliArgs(["run", "--finding", "f.md", "--probe", "p"])).toThrow()
+    expect(parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s", "--poc", "--poc-stop-on-failure"]).pocStopOnFailure).toBe(true)
+    expect(() => parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s", "--poc-stop-on-failure"])).toThrow()
+    expect(parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s", "--claim-extraction-attempts", "3"]).claimExtractionAttempts).toBe("3")
+  })
+
+  test("a Foundry snapshot without a config line gets a detected harness", async () => {
+    const { mkdtemp, mkdir, rm, writeFile } = await import("node:fs/promises")
+    const { tmpdir } = await import("node:os")
+    const { join } = await import("node:path")
+    const { SnapshotManager } = await import("@harness/core")
+    const source = await mkdtemp(join(tmpdir(), "cli-detect-src-"))
+    const snapshots = await mkdtemp(join(tmpdir(), "cli-detect-snaps-"))
+    try {
+      await mkdir(join(source, "src"))
+      await mkdir(join(source, "test"))
+      await writeFile(join(source, "foundry.toml"), "[profile.default]\nsolc_version = \"0.8.19\"\n")
+      await writeFile(join(source, "src", "Vault.sol"), "pragma solidity 0.8.19;\ncontract Vault { function withdraw() external {} }\n")
+      await writeFile(join(source, "test", "Vault.t.sol"),
+        "pragma solidity 0.8.19;\nimport \"../src/Vault.sol\";\ncontract VaultTest { Vault vault = new Vault(); function testWithdraw() public { vault.withdraw(); } }\n")
+      const finding = join(source, "finding.md")
+      await writeFile(finding, "Target: Vault.withdraw\nRoot cause: missing check\nImpact: loss\n\n```solidity\nfunction testDrain() public { vault.withdraw(); }\n```\n")
+      const { snapshotId } = await SnapshotManager.ingestRepository({ sourceDir: source, storageDir: snapshots, snapshotId: "cli-detect-snap" })
+      const out: string[] = []
+      const code = await runCli(["run", "--finding", finding, "--snapshot", snapshotId, "--mock", "--poc", "--no-live"],
+        { snapshotDir: snapshots, stdout: (line) => out.push(line), stderr: (line) => out.push(line) })
+      expect(code).toBe(0)
+      expect(out.join("\n")).toContain("PoC: detected harness test/Vault.t.sol:VaultTest")
+    } finally {
+      await rm(source, { recursive: true, force: true })
+      await rm(snapshots, { recursive: true, force: true })
+    }
+  }, 120_000)
+
+  test("a snapshot without a contest harness line runs Judge without executing the PoC", async () => {
+    const { mkdtemp, rm, writeFile } = await import("node:fs/promises")
+    const { tmpdir } = await import("node:os")
+    const { join } = await import("node:path")
+    const { SnapshotManager } = await import("@harness/core")
+    const source = await mkdtemp(join(tmpdir(), "cli-poc-src-"))
+    const snapshots = await mkdtemp(join(tmpdir(), "cli-poc-snaps-"))
+    try {
+      await writeFile(join(source, "Vault.sol"), "contract Vault { function withdraw() external {} }\n")
+      const finding = join(source, "finding.md")
+      await writeFile(finding, "Target: Vault.withdraw\nRoot cause: missing check\nImpact: loss\n\n```solidity\nfunction testX() public { vm.ffi(cmd); }\n```\n")
+      const { snapshotId } = await SnapshotManager.ingestRepository({ sourceDir: source, storageDir: snapshots, snapshotId: "cli-poc-snap" })
+      const out: string[] = []
+      const code = await runCli(["run", "--finding", finding, "--snapshot", snapshotId, "--mock", "--poc", "--no-live"],
+        { snapshotDir: snapshots, stdout: (line) => out.push(line), stderr: (line) => out.push(line) })
+      expect(code).toBe(0)
+      expect(out.join("\n")).toContain("PoC: no test harness detected (no_foundry)")
+    } finally {
+      await rm(source, { recursive: true, force: true })
+      await rm(snapshots, { recursive: true, force: true })
+    }
+  })
+})
+
+describe("--bare-name-targets", () => {
+  test("parses the mode", async () => {
+    const { parseCliArgs } = await import("../src/index")
+    expect(parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s", "--bare-name-targets", "first"]).bareNameTargets).toBe("first")
+    expect(parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s"]).bareNameTargets).toBeUndefined()
+    expect(parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s", "--trust-check", "--impact-check"])).toMatchObject({ trustCheck: true, impactCheck: true })
+    expect(parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s"])).toMatchObject({ trustCheck: true, impactCheck: false })
+    expect(parseCliArgs(["run", "--finding", "f.md", "--snapshot", "s", "--no-trust-check"])).toMatchObject({ trustCheck: false })
+    const base = ["run", "--finding", "f.md", "--snapshot", "s"]
+    expect(parseCliArgs(base)).toMatchObject({ trustUnclearBlocksValid: true, intentCheck: false, missingFunctionClaims: true })
+    expect(parseCliArgs([...base, "--no-trust-unclear-blocks-valid", "--no-missing-function-claims", "--intent-check"]))
+      .toMatchObject({ trustUnclearBlocksValid: false, intentCheck: true, missingFunctionClaims: false })
+    expect(parseCliArgs([...base, "--trust-unclear-blocks-valid", "--missing-function-claims"])).toMatchObject({ trustUnclearBlocksValid: true, missingFunctionClaims: true })
+    // Without the trust check the unclear rule has nothing to act on, so it stays off and the prompts are not v4.
+    expect(parseCliArgs([...base, "--no-trust-check"]).trustUnclearBlocksValid).toBe(false)
+    expect(parseCliArgs(base)).toMatchObject({ readEndLineWindow: false, noProgressForcesAnswer: false })
+    expect(parseCliArgs([...base, "--read-end-line-window", "--no-progress-forces-answer"])).toMatchObject({ readEndLineWindow: true, noProgressForcesAnswer: true })
+    expect(parseCliArgs(["repo", "add", "./repo"]).includeDocs).toBe(true)
+    expect(parseCliArgs(["repo", "add", "./repo", "--include-docs"]).includeDocs).toBe(true)
+    expect(parseCliArgs(["repo", "add", "./repo", "--no-include-docs"]).includeDocs).toBe(false)
+  })
+})

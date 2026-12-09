@@ -17,6 +17,7 @@ describe("SnapshotIngestion", () => {
     expect(result).toEqual({
       kind: "narrative_only",
       pocArtifact: { kind: "absent" },
+      targetSource: "explicit",
       claim: { targetContracts: ["Vault"], targetFunctions: ["withdraw"], rootCause: "access check missing", attackScenario: "attacker withdraws", callerAssumptions: [], claimedImpact: "funds stolen", claimedState: "vault balance decreases" },
     })
     // The explicit target is confirmed in the file named after the contract; nothing else is read.
@@ -261,5 +262,13 @@ describe("SnapshotIngestion", () => {
       const rewritten = await ingest(vague, { target: "Hub.withdraw", rootCause: "Deficit accounting is broken", impact: "Loss of funds" })
       expect(rewritten).toMatchObject({ kind: "incomplete", missingFields: ["target", "rootCause", "attackOrImpact"] })
     })
+  })
+
+  test("a claim about a function the contract lacks resolves only with missingFunctions on", async () => {
+    const source = snapshot({ "lib/auth/OwnableRoles.sol": "abstract contract OwnableRoles {\n    function grantRoles(address u, uint256 r) public virtual {}\n}\n" })
+    const report = narrative.replace("Target: Vault.withdraw", "Target: Vault.grantRoles")
+    const ingest = (missingFunctions: boolean) => new SnapshotIngestion({ source }).ingest({ runId: "run-1", snapshotId: "snap-1", finding: finding(report), missingFunctions })
+    expect(await ingest(false)).toEqual({ kind: "incomplete", reason: "target_not_found", missingFields: ["target"] })
+    expect(await ingest(true)).toMatchObject({ kind: "narrative_only", targetSource: "missing_function", claim: { targetContracts: ["Vault"], targetFunctions: ["grantRoles"] } })
   })
 })

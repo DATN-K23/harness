@@ -171,3 +171,107 @@ Khi luật hiện tại không tìm được target và cờ `bareNameTargets` c
 - **GIVEN** `bareNameTargets: off`
 - **WHEN** báo cáo chỉ nhắc tên hàm trần
 - **THEN** ingestion cho kết quả giống hệt trước change
+
+### Requirement: Kiểm vai trò tin cậy và impact trong xác minh hai hướng
+Khi cờ `trustCheck` hoặc `impactCheck` là `on`, hai hướng xác minh SHALL dùng prompt v3: cả hai hướng trả thêm `trustedMisuse` (`yes`|`no`|`unclear`), hướng backward trả thêm `actualImpact` (`as_claimed`|`lower`|`none`) và `actualSeverity` (`HIGH`|`MEDIUM`|`LOW`|`NONE`). `blocked` SHALL vẫn chỉ dành cho check đọc được trong mã. Trường mới thiếu hoặc sai giá trị SHALL được đọc là `unclear`, không làm reply bị từ chối. Với verdict valid và consensus `agreed-valid`, harness SHALL áp theo thứ tự: (1) `trustCheck=on` và cả hai hướng `yes` → `invalid / TRUSTED_ROLE_REQUIRED`, chỉ nhận khi dẫn chứng có check vai trò, không thì unverified; (2) `impactCheck=on` và `actualSeverity` LOW/NONE hoặc `actualImpact=none` → `invalid / IMPACT_OVERSTATED`; (3) `impactCheck=on`, `actualImpact=lower` và `actualSeverity` HIGH/MEDIUM → valid với severity đó. Với `trustCheck=on`, hai hướng cùng reachable/reconstructed mà chỉ một hướng `yes` SHALL ra consensus `disputed`. Hai reason code mới SHALL chỉ do harness đặt và SHALL NOT có trong schema verdict của model. `trustCheck` và `impactCheck` SHALL được ghi vào config của run (snapshot cũ đọc ra `off`), và digest prompt hướng SHALL theo bản được dùng.
+
+#### Scenario: Cả hai hướng cần owner làm sai vai trò
+- **GIVEN** `trustCheck: on`, hai hướng reachable/reconstructed và cùng `trustedMisuse: yes`, verdict của model là valid HIGH, dẫn chứng có dòng `onlyOwner`
+- **WHEN** harness áp luật TV4
+- **THEN** verdict là `invalid / TRUSTED_ROLE_REQUIRED`
+
+#### Scenario: Chỉ một hướng nói cần vai trò tin cậy
+- **GIVEN** `trustCheck: on`, forward `trustedMisuse: yes`, backward `no`, cả hai reachable/reconstructed
+- **WHEN** harness quyết consensus
+- **THEN** consensus là `disputed` và verdict không thể là valid
+
+#### Scenario: Impact thật chỉ ở mức Low
+- **GIVEN** `impactCheck: on`, consensus `agreed-valid`, backward `actualImpact: lower`, `actualSeverity: LOW`
+- **WHEN** model trả verdict valid HIGH có dẫn chứng
+- **THEN** verdict là `invalid / IMPACT_OVERSTATED`
+
+#### Scenario: Impact thấp hơn nhưng vẫn Medium
+- **GIVEN** `impactCheck: on`, backward `actualImpact: lower`, `actualSeverity: MEDIUM`
+- **WHEN** model trả verdict valid HIGH
+- **THEN** verdict giữ valid với severity MEDIUM
+
+#### Scenario: Cờ tắt giữ hành vi cũ
+- **GIVEN** `trustCheck: off` và `impactCheck: off`
+- **WHEN** run chạy xác minh hai hướng
+- **THEN** prompt, digest prompt, tool submission, note kết quả và verdict giống hệt trước change
+
+### Requirement: Kiểm hành vi có chủ đích và trust unclear trong xác minh hai hướng
+Khi cờ `trustUnclearBlocksValid` hoặc `intentCheck` là `on`, hai hướng xác minh SHALL dùng prompt v4. Prompt v4 thêm `intendedBehavior` (`yes`|`no`|`unclear`) và `intendedBehaviorSource` (`file:start-end`), coi contract/tham số do vai trò tin cậy cấu hình sai là `trustedMisuse: yes`, và định nghĩa reachable là đạt được thay đổi trạng thái report mô tả. `intendedBehavior` thiếu hoặc sai giá trị SHALL được đọc là `unclear`. Với `trustCheck=on` và `trustUnclearBlocksValid=on`, hai hướng reachable/reconstructed mà một hướng trust `unclear` SHALL ra consensus `disputed`. Với `intentCheck=on`, consensus đã có (kể cả `agreed-invalid`), cả hai hướng `intendedBehavior: yes`, và harness đọc được dòng trích dẫn của mỗi hướng trong snapshot, verdict SHALL là `invalid / INTENDED_BEHAVIOR` do harness dựng, với bằng chứng là các dòng đã đọc, không cần guard trong mã. Đường dẫn trích dẫn khớp đúng một tệp trong snapshot SHALL được ưu tiên. Trích dẫn trỏ vào test hoặc mock (`test/`, `tests/`, `mocks/`, `Mock*.sol`, `*.t.sol`, `*.test.*`, `*.spec.*`) SHALL NOT được tính là tài liệu. Trích dẫn không resolve được SHALL làm luật bị bỏ qua. `INTENDED_BEHAVIOR` SHALL chỉ do harness đặt và SHALL NOT có trong schema verdict của model. Hai cờ SHALL được ghi vào config của run (snapshot cũ đọc ra `off`).
+
+#### Scenario: Hai hướng trích tài liệu nói hành vi là có chủ đích
+- **GIVEN** `intentCheck: on`, forward reachable, backward blocked, hai hướng `intendedBehavior: yes` với `intendedBehaviorSource: src/Vault.sol:1-2`
+- **WHEN** harness đọc trạng thái hai hướng
+- **THEN** verdict là `invalid / INTENDED_BEHAVIOR`, có bằng chứng `src/Vault.sol:1-2`, và không cần thêm lượt gọi model cho verdict
+
+#### Scenario: Hai hướng cùng blocked và trích tài liệu nói hành vi có chủ đích
+- **GIVEN** `intentCheck: on`, consensus `agreed-invalid`, hai hướng `intendedBehavior: yes` trích `README.md:30-31` có trong snapshot, verdict của model không dẫn guard nào
+- **WHEN** harness áp luật
+- **THEN** verdict là `invalid / INTENDED_BEHAVIOR`, không cần guard trong mã
+
+#### Scenario: Trích dẫn từ test không phải tài liệu
+- **GIVEN** `intentCheck: on`, hai hướng `intendedBehavior: yes` chỉ trích `test/StakedTokenLock.t.sol:78-88`
+- **WHEN** harness áp luật
+- **THEN** luật bị bỏ qua
+
+#### Scenario: Trích dẫn không có trong snapshot
+- **GIVEN** `intentCheck: on`, hai hướng `intendedBehavior: yes` với `src/Vault.sol:900-901` ngoài phạm vi tệp
+- **WHEN** harness áp luật
+- **THEN** luật bị bỏ qua và verdict không phải `INTENDED_BEHAVIOR`
+
+#### Scenario: Trust unclear chặn valid
+- **GIVEN** `trustCheck: on`, `trustUnclearBlocksValid: on`, forward reachable với trust `unclear`, backward reconstructed với trust `no`
+- **WHEN** harness quyết consensus
+- **THEN** consensus là `disputed` và verdict không thể là valid
+
+#### Scenario: Cờ tắt giữ hành vi cũ
+- **GIVEN** `trustUnclearBlocksValid: off` và `intentCheck: off`
+- **WHEN** run chạy xác minh hai hướng
+- **THEN** prompt, digest prompt, tool submission và verdict giống hệt trước change
+
+### Requirement: Claim về hàm contract không khai báo
+Khi cờ `missingFunctionClaims` là `on` và không resolve được target theo cách thường, ingestion SHALL nhận tham chiếu `Contract.function` có contract là `contract` hoặc `abstract contract` trong mã của dự án (không phải lib, test, mock, script) nhưng không khai báo hàm đó, với `targetSource: missing_function`. Interface và contract chỉ có trong mã ngoài dự án SHALL NOT được nhận. Cờ SHALL được ghi vào config của run (snapshot cũ đọc ra `off`).
+
+#### Scenario: Hàm kế thừa từ thư viện
+- **GIVEN** `missingFunctionClaims: on`, report nhắm `FeeManager.grantRoles`, `FeeManager` kế thừa `grantRoles` từ lib và không khai báo nó
+- **WHEN** ingestion chạy
+- **THEN** claim nhắm `FeeManager.grantRoles` với `targetSource: missing_function`
+
+#### Scenario: Cờ tắt
+- **GIVEN** `missingFunctionClaims: off` và cùng report
+- **WHEN** ingestion chạy
+- **THEN** kết quả là `incomplete / target_not_found`
+
+### Requirement: Ép trả lời khi không tiến triển
+Khi `noProgressForcesAnswer` là `on`, lần dừng `no_progress` đầu tiên của run SHALL NOT kết thúc run; harness SHALL chạy một bước không có tool để hướng đang chờ hoặc pha verdict trả lời bằng bằng chứng đã có, rồi đếm lại streak. Lần `no_progress` tiếp theo SHALL kết thúc run như cũ. Cờ SHALL được ghi vào config của run (snapshot cũ đọc ra `off`). Khi cờ tắt, cách dừng SHALL giữ như trước.
+
+#### Scenario: Lặp lời gọi y hệt
+- **GIVEN** `noProgressForcesAnswer: on`
+- **WHEN** model gọi cùng một `read_file` 3 lần liền
+- **THEN** bước kế tiếp không có tool, và run đi tiếp tới kết quả thay vì kết thúc `no_progress`
+
+#### Scenario: Cờ tắt
+- **GIVEN** cờ `off`
+- **WHEN** model gọi cùng một `read_file` 3 lần liền
+- **THEN** run kết thúc `budget_exhausted / no_progress` như trước
+
+### Requirement: Sửa lỗi tồn đọng của hướng xác minh và report
+Khi `directionRepairHint` là `on` và reply của một hướng xác minh không parse được, thông báo sửa SHALL nêu đây là bước kết quả hướng chứ không phải verdict, SHALL đưa dạng JSON của hướng đó, và SHALL nói rõ reply là verdict khi reply có `validity`, `verificationStatus` hoặc `reasonCode`. Khi `intentSourceNamesTarget` là `on`, câu trả lời `intendedBehavior: yes` của một hướng SHALL được ghi thành `unclear` nếu các dòng nó trích không nhắc tên contract hoặc hàm đích nào của claim. Hai cờ SHALL được ghi vào config của run, snapshot cũ đọc ra `off`, và khi tắt hành vi SHALL như trước. Bộ kiểm metadata của report SHALL NOT coi một từ đứng trước `::` (toán tử phạm vi Solidity) là khoá metadata.
+
+#### Scenario: Hướng trả verdict
+- **GIVEN** `directionRepairHint: on`
+- **WHEN** ở bước forward model trả một verdict JSON
+- **THEN** thông báo sửa bắt đầu bằng "Your reply was a verdict." và chứa dạng `{"reachability": …, "explanation": …}`
+
+#### Scenario: Docs không nhắc đích
+- **GIVEN** `intentSourceNamesTarget: on`, claim nhắm `ERC7575VaultUpgradeable.fulfillRedeem`
+- **WHEN** một hướng trả `intendedBehavior: yes` và trích các dòng không nhắc hai tên đó
+- **THEN** kết quả hướng được ghi với `intendedBehavior: unclear`
+
+#### Scenario: Toán tử phạm vi Solidity trong report
+- **WHEN** report chứa `` `TitlesCore::createEdition` ``
+- **THEN** report không bị từ chối vì metadata

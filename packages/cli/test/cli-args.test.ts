@@ -26,19 +26,24 @@ describe("parseCliArgs", () => {
     expect(parseCliArgs(["run"]).mock).toBe(false)
   })
 
-  test("parses the Judge experiment flags, all off by default", () => {
+  test("parses the Judge experiment flags: overflow-only reductions on, the rest off by default", () => {
     expect(parseCliArgs(["run"])).toMatchObject({
       structuredOutput: false,
       noBidirectional: false,
-      obsMasking: false,
+      obsMasking: true,
       llmCompaction: false,
     })
-    expect(parseCliArgs(["run", "--structured-output", "--no-bidirectional", "--obs-masking", "--llm-compaction"])).toMatchObject({
+    expect(parseCliArgs(["run", "--structured-output", "--no-bidirectional", "--no-obs-masking", "--llm-compaction"])).toMatchObject({
       structuredOutput: true,
       noBidirectional: true,
-      obsMasking: true,
+      obsMasking: false,
       llmCompaction: true,
     })
+  })
+
+  test("parses the shared context window override", () => {
+    expect(parseCliArgs(["run"]).contextWindow).toBeUndefined()
+    expect(parseCliArgs(["run", "--context-window", "48000"]).contextWindow).toBe("48000")
   })
 
   test("parses help flag correctly", () => {

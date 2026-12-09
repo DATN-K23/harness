@@ -15,6 +15,17 @@ const runtimeEvidence = {
 }
 
 describe("judge live trace", () => {
+  test("shows each result the context hides, and a re-read of hidden lines as new, as the saturation rule counts it", () => {
+    const trace = createJudgeLiveTrace()
+    const read = (id: string) =>
+      event("context.item_added", { item: { id, turn: 2, type: "tool_result", isPinned: false, content: "code", toolMeta: { callId: `c-${id}`, toolName: "read_file", filePath: "src/A.sol", lineRange: [1, 50] } } })
+    expect(trace(read("first"))).toEqual(["   ← read_file src/A.sol:1-50 (50 new lines)"])
+    expect(trace(event("context.transformed", { action: "masked", targetItemId: "first", tokensBefore: 1200, tokensAfter: 30, replacementNote: "[earlier …]" })))
+      .toEqual(["   context: hid read_file src/A.sol:1-50 (oldest, 1.2k → 30 tokens)"])
+    expect(trace(read("again"))).toEqual(["   ← read_file src/A.sol:1-50 (50 new lines)"])
+    expect(trace(read("third"))).toEqual(["   ← read_file src/A.sol:1-50 (nothing new)"])
+  })
+
   test("displays historical sandbox and current verification stage names", () => {
     const trace = createJudgeLiveTrace()
     expect(trace(event("stage.finished", { stage: "sandbox", outcome: "ok", durationMs: 4 }))).toEqual(["[stage] sandbox ok"])

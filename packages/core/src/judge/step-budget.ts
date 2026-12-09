@@ -61,11 +61,20 @@ export const DefaultEvidenceSaturationReads = 3
  * error is never new. The model is free to read as long as reading
  * still turns up something (Gemini re-reads the same ranges once it has what it needs: traces of 2026-10-23).
  */
-export const isEvidenceSaturated = (items: readonly ContextItem[], phaseSince: number, reads: number) => {
+export const isEvidenceSaturated = (
+  items: readonly ContextItem[],
+  phaseSince: number,
+  reads: number,
+  /**
+   * Tool results the request just sent hides (context reduction). The model no longer sees them, so they neither make
+   * a later read of the same lines look old nor count as reads of this phase: re-reading hidden code is new evidence.
+   */
+  hidden: ReadonlySet<string> = new Set(),
+) => {
   const novelty = createEvidenceTracker()
   const fresh: boolean[] = []
   for (const item of items) {
-    if (item.type !== "tool_result") continue
+    if (item.type !== "tool_result" || hidden.has(item.id)) continue
     const added = novelty(item)
     if (item.turn > phaseSince) fresh.push(added.kind === "lines" ? added.newLines > 0 : added.isNew)
   }

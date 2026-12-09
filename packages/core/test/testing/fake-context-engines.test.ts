@@ -360,6 +360,26 @@ describe("observation masking", () => {
   })
 })
 
+describe("overflow-only reduction on the fake engines", () => {
+  // room = 1,000 - 200 = 800: hiding starts past 0.5 x 800 = 400 tokens and stops at 0.3 x 800 = 240.
+  const overflowOnly = policy({ reductionTarget: 0.3, flags: { ...policy().flags, enableObsMasking: true } })
+  const read = (id: string, characters: number) =>
+    item(id, characters, { toolMeta: { callId: `c-${id}`, toolName: "read_file", filePath: `src/${id}.sol`, lineRange: [1, 50] } })
+
+  test("hides nothing under the threshold and only the oldest results past it, as the production engine does", async () => {
+    const under = [read("a", 800), read("recent", 400)]
+    const quiet = await new PassThroughContextEngine().prepare(input(under, { policy: overflowOnly }))
+    if (quiet.status !== "ready") throw new Error("expected ready")
+    expect(quiet.preparedItems).toEqual(under)
+
+    const over = [read("a", 800), read("b", 800), read("recent", 400)]
+    const reduced = await new PassThroughContextEngine().prepare(input(over, { policy: overflowOnly }))
+    if (reduced.status !== "ready") throw new Error("expected ready")
+    expect(reduced.transformations?.map((change) => [change.targetItemId, change.action])).toEqual([["a", "masked"], ["b", "masked"]])
+    expect(reduced.preparedItems.at(-1)).toEqual(over.at(-1)!)
+  })
+})
+
 describe("ScriptedContextEngine", () => {
   const items = [item("a", 40)]
 

@@ -16,10 +16,10 @@ Pon duyệt ngày 03/12/2026, chỉ kiểm offline. Không chạy live khi chưa
 ## 3. Kiểm
 
 - [x] 3.1 `bun turbo typecheck`, `bun turbo test`, demo offline, stress 100 run.
-- [x] 3.2 Ghi khảo sát trước và sau vào `docs/claim-extraction-check.md`.
+- [x] 3.2 Ghi khảo sát trước và sau vào `docs/judge-reports/claim-extraction-check.md`.
 
 
-Bằng chứng (03/12/2026): `docs/claim-extraction-check.md`.
+Bằng chứng (03/12/2026): `docs/judge-reports/claim-extraction-check.md`.
 - Báo cáo thiếu root cause giảm từ 92 xuống 24; báo cáo đủ trường tăng từ 129 lên 179.
 - typecheck 6/6; test toàn repo pass (trừ `disk-snapshot-e2e` có sẵn); demo và stress 0 lỗi.
 - Thêm CLI `--claim-extraction-attempts`.

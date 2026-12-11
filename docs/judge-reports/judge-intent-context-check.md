@@ -1,7 +1,7 @@
 # Kiểm change judge-intent-and-context-checks
 
 > Change: `openspec/changes/judge-intent-and-context-checks/`. Bắt đầu 08/12/2026, kiểm offline ngày 09/12/2026. Chưa chạy model thật.
-> Nguồn: mục "Phân tích ca sai" trong `docs/judge-trust-impact-check.md`.
+> Nguồn: mục "Phân tích ca sai" trong `docs/judge-reports/judge-trust-impact-check.md`.
 
 ## Tóm tắt
 

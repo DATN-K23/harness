@@ -16,7 +16,7 @@ Pon bảo làm ngày 09/12/2026. Kiểm offline; chạy live cần duyệt. Khô
 
 - [x] 3.1 typecheck 6/6. Test chỉ còn lỗi cũ `disk-snapshot-e2e`. Demo, stress đạt.
 - [x] 3.2 Script kiểm lời gọi tool bất thường, 0 token (`.local/tools/tool-call-audit.py`, đọc Postgres tạm nên để ngoài repo). Chạy sau mỗi đợt đo.
-- [x] 3.3 Live 10 run với A+B bật: thay bằng đợt 200k ngày 10/12 (`docs/read-file-no-progress-check.md`); cờ A đã bỏ, B giữ tắt mặc định.
+- [x] 3.3 Live 10 run với A+B bật: thay bằng đợt 200k ngày 10/12 (`docs/judge-reports/read-file-no-progress-check.md`); cờ A đã bỏ, B giữ tắt mặc định.
 
 ## 4. Cập nhật 10/12
 

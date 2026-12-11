@@ -35,4 +35,4 @@ Thang chung, không viết riêng cho contest nào. Prompt v3 giữ quy ước v
 ## Kiểm
 
 - Offline (0 token): unit test tổ hợp `trustedMisuse` × `actualImpact` × cờ off/on; hồi quy cờ off (prompt, digest, tool, verdict); parse thiếu trường → `unclear`; schema config; test runner đầu-cuối với `ScriptedModelGateway`; demo, stress; một run `--mock` qua CLI.
-- Live: bản gọn 48 run (08/12), kết quả ở `docs/judge-trust-impact-check.md`.
+- Live: bản gọn 48 run (08/12), kết quả ở `docs/judge-reports/judge-trust-impact-check.md`.

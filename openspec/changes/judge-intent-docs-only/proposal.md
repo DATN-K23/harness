@@ -4,7 +4,7 @@
 
 ## Why
 
-Đợt 10 ca ở cửa sổ 200k (`docs/read-file-no-progress-check.md`) có hai ca valid bị kéo xuống vì "đúng thiết kế":
+Đợt 10 ca ở cửa sổ 200k (`docs/judge-reports/read-file-no-progress-check.md`) có hai ca valid bị kéo xuống vì "đúng thiết kế":
 
 - **sukukfi-M02**: cả hai hướng ghi `intendedBehavior: yes` và trích `src/ERC7575VaultUpgradeable.sol:790-812`. Đó chính là đoạn code bị báo lỗi. Code không thể tự chứng minh nó đúng ý đồ. Đoạn trích nhắc đúng tên đích, nên `intentSourceNamesTarget` không chặn được.
 - **titles-M04**: trích `README.md:34-38`, đúng là docs và có nhắc `FeeManager`, nhưng model đọc ngược nghĩa.

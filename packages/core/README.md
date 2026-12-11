@@ -237,4 +237,4 @@ The pinned toolchain is `forge` 1.5.1 plus solc builds for linux-x64. They live 
 bun run --cwd packages/core poc:survey -- <contest-dataset> <scratch-snapshot-store> --run
 ```
 
-See [docs/contest-poc-detect-check.md](../../docs/contest-poc-detect-check.md) for the latest survey.
+See [docs/judge-reports/contest-poc-detect-check.md](../../docs/judge-reports/contest-poc-detect-check.md) for the latest survey.

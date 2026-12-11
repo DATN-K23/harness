@@ -22,6 +22,6 @@ Pon bảo bắt đầu ngày 07/12/2026. Chỉ kiểm offline, không gọi mode
 
 - [x] 4.1 `bun turbo typecheck`, `bun turbo test`, demo, stress.
 - [x] 4.2 Chạy `--mock` qua CLI với hai cờ bật và tắt.
-- [x] 4.3 Ghi `docs/judge-trust-impact-check.md` phần kiểm offline.
-- [x] 4.4 Live bản gọn 48 run (08/12, 6,06M token), kết quả ở `docs/judge-trust-impact-check.md`.
+- [x] 4.3 Ghi `docs/judge-reports/judge-trust-impact-check.md` phần kiểm offline.
+- [x] 4.4 Live bản gọn 48 run (08/12, 6,06M token), kết quả ở `docs/judge-reports/judge-trust-impact-check.md`.
 - [x] 4.5 Mặc định CLI theo quyết định 08/12: `trustCheck` on (`--no-trust-check` để tắt), `impactCheck` off. Bằng chứng: test CLI.

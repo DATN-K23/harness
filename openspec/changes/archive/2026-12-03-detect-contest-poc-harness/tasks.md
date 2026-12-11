@@ -14,14 +14,14 @@ Pon duyệt hướng làm ngày 30/11/2026. Không chạy live, không commit kh
 
 ## 3. Toolchain
 
-- [x] 3.1 Chạy bộ dò trên 19 contest để lấy danh sách phiên bản solc cần dùng. Tải solc linux-amd64 từng bản, kiểm sha256 với `list.json`, rồi thêm vào bảng ghim. Bằng chứng: bảng phiên bản và mã băm trong `docs/contest-poc-detect-check.md`.
+- [x] 3.1 Chạy bộ dò trên 19 contest để lấy danh sách phiên bản solc cần dùng. Tải solc linux-amd64 từng bản, kiểm sha256 với `list.json`, rồi thêm vào bảng ghim. Bằng chứng: bảng phiên bản và mã băm trong `docs/judge-reports/contest-poc-detect-check.md`.
 
 ## 4. Đo
 
-- [x] 4.1 Chạy bộ dò, chống gian lận và Forge trên mọi PoC của các contest có test Foundry, 0 token. Ghi tỉ lệ dò ra, khớp gợi ý, chạy được và pass theo từng contest vào `docs/contest-poc-detect-check.md`.
+- [x] 4.1 Chạy bộ dò, chống gian lận và Forge trên mọi PoC của các contest có test Foundry, 0 token. Ghi tỉ lệ dò ra, khớp gợi ý, chạy được và pass theo từng contest vào `docs/judge-reports/contest-poc-detect-check.md`.
 - [x] 4.2 `bun turbo typecheck` và `bun turbo test` xanh (trừ lỗi `disk-snapshot-e2e` có sẵn từ trước).
 
-Bằng chứng (30/11/2026): `docs/contest-poc-detect-check.md`. Khác plan ở 4 chỗ, phát hiện khi đo:
+Bằng chứng (30/11/2026): `docs/judge-reports/contest-poc-detect-check.md`. Khác plan ở 4 chỗ, phát hiện khi đo:
 - PoC dùng `console` mà file gốc chưa import: harness thêm import vào file gốc, PoC giữ nguyên.
 - solc lấy theo mọi pragma của dự án, không chỉ của file chạy.
 - Đọc `remappings` trong `foundry.toml`.

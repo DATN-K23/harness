@@ -15,10 +15,10 @@ Pon bảo bắt đầu ngày 05/12/2026 mà không trả lời Q1–Q2, nên dù
 ## 3. Kiểm
 
 - [x] 3.1 `bun turbo typecheck`, `bun turbo test`, demo, stress.
-- [x] 3.2 Khảo sát 253 báo cáo và bảng so nhãn (phía chấm), ghi vào `docs/bare-name-target-check.md`.
+- [x] 3.2 Khảo sát 253 báo cáo và bảng so nhãn (phía chấm), ghi vào `docs/judge-reports/bare-name-target-check.md`.
 - [x] 3.3 Chạy offline `--mock --bare-name-targets first` với wenwin M03: có target mà không gọi model.
 
-Bằng chứng: `docs/bare-name-target-check.md`. 34 báo cáo có target từ tên hàm trần; trong 27 báo cáo có nhãn, 12 trùng nhãn.
+Bằng chứng: `docs/judge-reports/bare-name-target-check.md`. 34 báo cáo có target từ tên hàm trần; trong 27 báo cáo có nhãn, 12 trùng nhãn.
 
 Khác plan: mặc định `fallback` chỉ áp dụng cho CLI. `JudgeRunner` gọi thẳng (ví dụ từ server) không đặt cờ thì vẫn là `off`, để không đổi hành vi server khi chưa được duyệt.
 

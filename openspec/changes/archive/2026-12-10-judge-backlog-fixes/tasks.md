@@ -16,5 +16,5 @@ Pon bảo làm ngày 09/12/2026 (UTC). Kiểm offline; chạy live cần duyệt
 ## 3. Kiểm
 
 - [x] 3.1 typecheck 6/6, test (chỉ còn lỗi cũ `disk-snapshot-e2e`), demo, stress, `openspec validate`.
-- [x] 3.2 Đợt 10 ca ở cửa sổ 200k, bật hai cờ mới: đúng nhãn 6/11 (đợt 32k là 3/10). Kết quả ở `docs/read-file-no-progress-check.md`.
+- [x] 3.2 Đợt 10 ca ở cửa sổ 200k, bật hai cờ mới: đúng nhãn 6/11 (đợt 32k là 3/10). Kết quả ở `docs/judge-reports/read-file-no-progress-check.md`.
 - [x] 3.3 Bật mặc định ở CLI (`--no-direction-repair-hint`, `--no-intent-source-names-target`). Bằng chứng: test CLI.

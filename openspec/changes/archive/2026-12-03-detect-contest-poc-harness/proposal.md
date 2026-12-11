@@ -42,4 +42,4 @@ RQ1: tăng số finding có PoC chạy được để so có và không có `--p
 - Thêm mới `packages/core/src/verification/contest-detect.ts` cùng test.
 - Sửa nhỏ `contest-poc.ts` (bảng ghim solc, PoC dạng cả contract không cần đọc file gốc) và `protocol/run-config.ts` (thêm trường `harness`).
 - `packages/cli/src/index.ts`: lấy dòng cấu hình nếu có, không có thì tự dò.
-- `docs/contest-poc-detect-check.md`: kết quả đo.
+- `docs/judge-reports/contest-poc-detect-check.md`: kết quả đo.

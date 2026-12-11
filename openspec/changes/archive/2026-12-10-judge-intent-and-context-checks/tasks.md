@@ -23,8 +23,8 @@ Pon bảo bắt đầu ngày 08/12/2026. Chỉ kiểm offline, không gọi mode
 ## 4. Kiểm
 
 - [x] 4.1 `bun turbo typecheck`, `bun turbo test`, demo, stress. Lỗi `disk-snapshot-e2e` (EACCES `/private`) có từ trước.
-- [x] 4.2 `docs/judge-intent-context-check.md`: viết phần offline, phần live để trống.
-- [x] 4.3 Chạy live 52 run (Pon duyệt 09/12), 6,47M token. Kết quả trong `docs/judge-intent-context-check.md`.
+- [x] 4.2 `docs/judge-reports/judge-intent-context-check.md`: viết phần offline, phần live để trống.
+- [x] 4.3 Chạy live 52 run (Pon duyệt 09/12), 6,47M token. Kết quả trong `docs/judge-reports/judge-intent-context-check.md`.
 
 ## 5. Quyết định 09/12 (Pon chọn "Bật mặc định + sửa luật intent", chỉ offline)
 

@@ -1,6 +1,6 @@
 # Proposal: sửa các lỗi tồn đọng sau đợt kiểm lại 10/12
 
-> Trạng thái: ngày 09/12/2026 (UTC) Pon bảo "ok á viết plan trong openspec rồi apply luôn". Đã apply và kiểm offline; chưa chạy live. Số liệu gốc ở `docs/read-file-no-progress-check.md`, mục "Kiểm lại sau khi gộp PR #16".
+> Trạng thái: ngày 09/12/2026 (UTC) Pon bảo "ok á viết plan trong openspec rồi apply luôn". Đã apply và kiểm offline; chưa chạy live. Số liệu gốc ở `docs/judge-reports/read-file-no-progress-check.md`, mục "Kiểm lại sau khi gộp PR #16".
 
 ## Why
 

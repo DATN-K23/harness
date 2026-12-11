@@ -35,4 +35,4 @@ Hiện `intentCheck` tắt mặc định, nên chưa run invalid nào đúng nh�
 6 ca có `yes`: sukukfi-M02, titles-M04, basin-44, pooltogether-179, titles-391 (titles-docs), wenwin-484. Chạy ở cửa sổ 200k, bật `intentDocsOnly` cùng hai cờ của `judge-backlog-fixes`. Ước tính khoảng 1,0–1,2M token (trung bình khoảng 170k mỗi run ở 200k). So verdict với đợt 200k.
 
 ## Kết quả đo (10/12)
-Mỗi ca chạy 2 lần bật và 2 lần tắt. Đúng nhãn: bật 6/12, tắt 7/12. Cờ chỉ hạ intent 1 lần trong 12 run bật, và nhiễu giữa các lần chạy lớn hơn độ chênh, nên chưa kết luận được. Giữ tắt mặc định, giữ change mở. Chi tiết ở `docs/judge-intent-docs-only-check.md`.
+Mỗi ca chạy 2 lần bật và 2 lần tắt. Đúng nhãn: bật 6/12, tắt 7/12. Cờ chỉ hạ intent 1 lần trong 12 run bật, và nhiễu giữa các lần chạy lớn hơn độ chênh, nên chưa kết luận được. Giữ tắt mặc định, giữ change mở. Chi tiết ở `docs/judge-reports/judge-intent-docs-only-check.md`.

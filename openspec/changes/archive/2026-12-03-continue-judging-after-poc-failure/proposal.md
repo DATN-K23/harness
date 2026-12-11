@@ -6,7 +6,7 @@
 
 Hiện tại, khi PoC chạy mà không pass (assertion fail, lỗi build, hết giờ…), run dừng ngay với verdict `unverified / EXECUTION_FAILED` (`run-stages.ts`, dòng `if (executed.outcome !== "passed") return unverified(...)`). Model không được đọc mã nguồn hay cân nhắc gì thêm.
 
-Đợt so sánh model nhỏ (01–03/12, `docs/contest-poc-small-models.md`) cho thấy cái giá của việc này. PoC của wenwin M04 fail, nên cả 3 model đều dừng ở unverified khi bật `--poc`. Trong khi đó, lượt không PoC của glm chấm đúng là valid. Bật PoC làm kết quả tệ đi, trái với mục đích của PoC.
+Đợt so sánh model nhỏ (01–03/12, `docs/judge-reports/contest-poc-small-models.md`) cho thấy cái giá của việc này. PoC của wenwin M04 fail, nên cả 3 model đều dừng ở unverified khi bật `--poc`. Trong khi đó, lượt không PoC của glm chấm đúng là valid. Bật PoC làm kết quả tệ đi, trái với mục đích của PoC.
 
 Prompt `judge-system.v2` đã ghi rằng một lần chạy thất bại không chứng minh claim sai. Vậy PoC fail nên là **một bằng chứng** cho model cân nhắc, chứ không phải điểm dừng.
 

@@ -1,7 +1,7 @@
 # Proposal: Judge kiểm "hành vi có chủ đích", trust `unclear`, đọc docs và nhận claim về hàm thiếu
 
 > Trạng thái: Pon duyệt ngày 08/12/2026 ("Ngoại trừ cái này thử làm những đề xuất còn lại, tạo change để bắt đầu lên plan và apply luôn đi"). Chỉ kiểm offline. Chạy live cần duyệt riêng.
-> Nguồn: mục "Phân tích ca sai" trong `docs/judge-trust-impact-check.md` (7 bài sai sau đợt live 08/12).
+> Nguồn: mục "Phân tích ca sai" trong `docs/judge-reports/judge-trust-impact-check.md` (7 bài sai sau đợt live 08/12).
 
 ## Why
 

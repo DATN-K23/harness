@@ -19,6 +19,6 @@ Pon duyệt ngày 03/12/2026. Không chạy live, không commit khi Pon chưa b�
 Bằng chứng (03/12/2026):
 - typecheck 6/6. Test: core 1.090 pass (1 fail `disk-snapshot-e2e` có sẵn từ trước), cli 83, protocol 170, server 73, llm 50, schema 2.
 - Demo 6 kịch bản và stress 100 run: 0 lỗi.
-- Chạy offline M04: `docs/contest-poc-trial.md`, mục "PoC fail vẫn chấm tiếp".
+- Chạy offline M04: `docs/judge-reports/contest-poc-trial.md`, mục "PoC fail vẫn chấm tiếp".
 
 Kết quả được coi là "PoC đã chạy" gồm `assertion_failed`, `setup_failed`, `timed_out` và `output_limit`, và trace phải khác rỗng. Các kết quả `unavailable`, `denied`, `cancelled`, `infrastructure_failed` vẫn dừng run như cũ.

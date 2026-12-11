@@ -15,7 +15,7 @@ import type {
 import { NextStepMarker, describeArguments } from "../step/parallel-tool-dispatcher"
 import type { IdGenerator } from "../util/id"
 import { bounded } from "../runner/judge-step-support"
-import { directionPrompt, type VerificationDirection } from "./bidirectional-verifier"
+import { directionPrompt, type VerificationChecks, type VerificationDirection } from "./bidirectional-verifier"
 
 const MaxStateDeltaChars = 1_000
 const MaxStateDeltas = 32
@@ -174,6 +174,8 @@ export interface InitialContextInput {
   structuredOutputInstruction?: string
   /** The direction bidirectional verification starts with; omitted when the run does not verify bidirectionally. */
   verificationDirection?: VerificationDirection
+  /** The trust and impact checks, which choose the direction prompt version; absent means both off. */
+  verificationChecks?: VerificationChecks
   /** The execution trace after the security filter and `shapeToolResult`. */
   shapedTrace: string
   ids: IdGenerator
@@ -236,7 +238,7 @@ export const buildInitialContext = (input: InitialContextInput): ContextItem[] =
     pinned("candidate_finding", input.finding.reportMarkdown),
     ...(input.pocCode === "" ? [] : [pinned("submitter_poc", input.pocCode)]),
     ...(input.claim === undefined ? [] : [pinned("candidate_finding", `${ClaimDecompositionHeader}${JSON.stringify(input.claim)}`)]),
-    ...(input.verificationDirection === undefined ? [] : [pinned("system_prompt", directionPrompt(input.verificationDirection))]),
+    ...(input.verificationDirection === undefined ? [] : [pinned("system_prompt", directionPrompt(input.verificationDirection, input.verificationChecks))]),
     // The trace stays last: a takeover reads a persisted trace as "the initial context is complete".
     pinned("execution_trace", input.shapedTrace),
   ]

@@ -30,7 +30,7 @@ import {
   type ToolRegistryPort,
   type TrajectoryEvent,
 } from "@harness/protocol"
-import { verificationPromptDigest } from "../judge/bidirectional-verifier"
+import { verificationChecksOf, verificationPromptDigest } from "../judge/bidirectional-verifier"
 import { sanitizeJudgeReport } from "../ingestion/judge-report"
 import { claimExtractionPrompt } from "../judge/claim-extraction"
 import { DefaultEvidenceSaturationReads, DefaultVerificationStepBudget } from "../judge/step-budget"
@@ -99,6 +99,30 @@ export interface JudgeRunConfig {
   enableStructuredOutput?: boolean
   /** One provider call to locate claim fields a report's layout did not yield, before the run is unresolved. */
   enableClaimExtraction?: boolean
+  /** A PoC that ran and did not pass is passed to the model as evidence instead of ending the run unverified. */
+  continueAfterPocFailure?: boolean
+  /** Claim-extraction calls allowed when a reply is unusable (not JSON, cut off, or no verbatim field); defaults to 2. */
+  claimExtractionAttempts?: number
+  /** When a bare function name the report mentions may become the target: never, after the model, or before it. */
+  bareNameTargets?: "off" | "fallback" | "first"
+  /** A valid verdict both directions say needs a trusted role misused becomes invalid; off unless set. */
+  trustCheck?: "off" | "on"
+  /** A valid verdict whose backward direction finds the impact Low or none becomes invalid; off unless set. */
+  impactCheck?: "off" | "on"
+  /** Under trustCheck, a direction answering trusted misuse `unclear` keeps the verdict from being valid; off unless set. */
+  trustUnclearBlocksValid?: "off" | "on"
+  /** Both directions cite documentation that the behavior is intended: invalid INTENDED_BEHAVIOR; off unless set. */
+  intentCheck?: "off" | "on"
+  /** A claim about a function its contract lacks may target that contract; off unless set. */
+  missingFunctionClaims?: "off" | "on"
+  /** The first no_progress stop of a run forces an answer from the evidence gathered instead of ending the run (R1). */
+  noProgressForcesAnswer?: "off" | "on"
+  /** Intended behavior counts only when the cited lines name a claim target (R1). */
+  intentSourceNamesTarget?: "off" | "on"
+  /** A failed direction reply gets a repair message with the exact JSON shape (R1). */
+  directionRepairHint?: "off" | "on"
+  /** Intended behavior counts only when every cited span is a documentation file (R1). */
+  intentDocsOnly?: "off" | "on"
   /** Steps one verification direction may take, its answer included; defaults to `DefaultVerificationStepBudget`. */
   verificationStepBudget?: number
   /** Tool results without new evidence after which a direction must answer; defaults to `DefaultEvidenceSaturationReads`. */
@@ -132,6 +156,8 @@ export interface JudgeRunnerDeps {
   reviewedFixture?: {
     fixtureId: string; claimId: string; snapshotId: string; suite: string; test: string; testFile: string; probeId?: string
   }
+  /** Lets a PoC indexed from the report reach the sanitizer; set only with a contest harness and `--poc`. */
+  reportPocExecution?: boolean
   cancellation: CancellationPort
   clock: ClockPort
   random: RandomPort
@@ -229,6 +255,7 @@ class RunExecution {
   private compactionsCount = 0
   private repairsUsed = 0
   private noProgress: NoProgressState = initialNoProgress
+  private noProgressAnswered = false
   private observed: StopReason[] = []
   /** Real prompt counts of earlier steps, from the `provider.attempted` events written (or hydrated) so far. */
   private observedPrompts: ObservedPrompt[] = []
@@ -458,6 +485,12 @@ class RunExecution {
           enableBidirectionalVerification: config.enableBidirectionalVerification,
           enableStructuredOutput: config.enableStructuredOutput,
           enableClaimExtraction: config.enableClaimExtraction,
+          continueAfterPocFailure: config.continueAfterPocFailure,
+          claimExtractionAttempts: config.claimExtractionAttempts,
+          bareNameTargets: config.bareNameTargets,
+          ...verificationChecksOf(config),
+          missingFunctionClaims: config.missingFunctionClaims,
+          noProgressForcesAnswer: config.noProgressForcesAnswer,
           ...(config.reasoningEffort === undefined ? {} : { reasoningEffort: config.reasoningEffort }),
           ...(config.enableBidirectionalVerification === false
             ? {}
@@ -468,7 +501,7 @@ class RunExecution {
           runtime: config.runtime,
           systemPromptDigest: textDigest(this.systemPrompt),
           verdictSchemaDigest: textDigest(verdictText),
-          ...(config.enableBidirectionalVerification === false ? {} : { verificationPromptDigest: verificationPromptDigest() }),
+          ...(config.enableBidirectionalVerification === false ? {} : { verificationPromptDigest: verificationPromptDigest(verificationChecksOf(config)) }),
           ...(config.enableStructuredOutput === true ? { structuredOutputPromptDigest: structuredOutputPrompt().digest } : {}),
           ...(config.enableClaimExtraction === true ? { claimExtractionPromptDigest: claimExtractionPrompt().digest } : {}),
         }),
@@ -569,7 +602,14 @@ class RunExecution {
     while (true) {
       // Checked before every step, so also right after each tool boundary: max_steps, no_progress, budgets, clock.
       const stop = this.stopReason()
-      if (stop !== undefined) return this.exhausted(stop)
+      // noProgressForcesAnswer: the run's first no-progress streak is answered from the evidence gathered, in one step
+      // without tools; the streak starts over, and a second one ends the run as before.
+      const forceAnswer = stop === "no_progress_detected" && config.noProgressForcesAnswer === "on" && !this.noProgressAnswered
+      if (stop !== undefined && !forceAnswer) return this.exhausted(stop)
+      if (forceAnswer) {
+        this.noProgressAnswered = true
+        this.noProgress = initialNoProgress
+      }
       const boundary = await checkBoundary(deps.cancellation, this.runId, "before_model", { signal: this.signal })
       if (boundary.kind === "cancel") return { state: "cancelled", boundary: boundary.boundary }
 
@@ -601,6 +641,8 @@ class RunExecution {
         signal: this.signal,
         ...(config.verificationStepBudget === undefined ? {} : { verificationStepBudget: config.verificationStepBudget }),
         ...(config.evidenceSaturationReads === undefined ? {} : { evidenceSaturationReads: config.evidenceSaturationReads }),
+        verificationChecks: verificationChecksOf(config),
+        ...(forceAnswer ? { forceAnswer: true } : {}),
       })
       this.usage = addUsage(this.usage, result.usage)
       this.observe(result.observedLimits)

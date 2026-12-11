@@ -28,7 +28,8 @@ export const indexReportPoc = (
     // Preserve the excerpt verbatim, excluding the line terminator immediately before the closing fence.
     const excerpt = lines.slice(start + 1, index).join("\n").replace(/\r$/, "")
     const code = excerpt.replace(commentsAndStrings, " ")
-    if (!/\bcontract\s+[A-Za-z_$][\w$]*/.test(code) || !/\bfunction\s+test[\w$]*\s*\(/.test(code)) continue
+    // A bare test function counts: most reports ask to paste it into an existing test contract.
+    if (!/\bfunction\s+test[\w$]*\s*\(/.test(code)) continue
     if (selected) return { pocArtifact: { kind: "ambiguous" } }
     selected = {
       pocCode: excerpt,

@@ -20,6 +20,8 @@ export interface IngestRepositoryOptions {
   snapshotId?: string
   extraDeniedPrefixes?: readonly string[]
   includeRoots?: readonly string[]
+  /** With include roots: also keep public documents (Markdown at the repository root and under `docs/`). */
+  includeDocs?: boolean
   maxFileBytes?: number
   maxFiles?: number
   maxTotalBytes?: number
@@ -44,6 +46,7 @@ interface IngestState {
   warnings: SnapshotWarningEntry[]
   fileCount: number
   totalBytes: number
+  docs: string[]
 }
 
 export class SnapshotManager {
@@ -67,7 +70,7 @@ export class SnapshotManager {
     await fs.mkdir(storageRoot, { recursive: true })
     const stagingDir = path.join(storageRoot, ".tmp-" + randomUUID())
     await fs.mkdir(stagingDir)
-    const state: IngestState = { files: {}, skipped: [], warnings: [], fileCount: 0, totalBytes: 0 }
+    const state: IngestState = { files: {}, skipped: [], warnings: [], fileCount: 0, totalBytes: 0, docs: [] }
 
     try {
       await SnapshotManager.copyFilesRecursive({
@@ -77,6 +80,7 @@ export class SnapshotManager {
         state,
         extraDeniedPrefixes,
         includeRoots,
+        includeDocs: options.includeDocs === true,
         maxFileBytes,
         maxFiles,
         maxTotalBytes,
@@ -97,6 +101,7 @@ export class SnapshotManager {
         files: state.files,
         ...(state.skipped.length > 0 ? { skipped: state.skipped } : {}),
         ...(state.warnings.length > 0 ? { warnings: state.warnings } : {}),
+        ...(state.docs.length > 0 ? { docs: state.docs.sort() } : {}),
       }
 
       await fs.writeFile(path.join(stagingDir, "manifest.json"), serializeManifest(manifest), "utf8")
@@ -183,6 +188,7 @@ export class SnapshotManager {
     state: IngestState
     extraDeniedPrefixes: readonly string[]
     includeRoots: readonly string[] | undefined
+    includeDocs: boolean
     maxFileBytes: number
     maxFiles: number
     maxTotalBytes: number
@@ -203,7 +209,9 @@ export class SnapshotManager {
         params.state.skipped.push({ path: checked.path, reason: "symlink" })
         continue
       }
-      if (!isIncludedPath(checked.path, params.includeRoots, stat.isDirectory())) {
+      const included = isIncludedPath(checked.path, params.includeRoots, stat.isDirectory())
+      const document = !included && params.includeDocs && isPublicDocument(checked.path, stat.isDirectory())
+      if (!included && !document) {
         params.state.skipped.push({ path: checked.path, reason: "denied" })
         continue
       }
@@ -252,6 +260,7 @@ export class SnapshotManager {
         byteSize: Buffer.byteLength(content, "utf8"),
       }
       params.state.totalBytes += bytes.byteLength
+      if (document) params.state.docs.push(checked.path)
 
       const filename = path.posix.basename(checked.path).toLowerCase()
       if (reportLikeFragments.some((fragment) => filename.includes(fragment))) {
@@ -280,6 +289,17 @@ function isIncludedPath(
     if (root === "" || relativePath === root || relativePath.startsWith(root + "/")) return true
     return isDirectory && root.startsWith(relativePath + "/")
   })
+}
+
+/**
+ * A public document `includeDocs` keeps beside the include roots: Markdown at the repository root or under `docs/`.
+ * Anything named like a finding, report, judging, label or score is never a document (R2), whatever its folder.
+ */
+function isPublicDocument(relativePath: string, isDirectory: boolean): boolean {
+  const segments = relativePath.toLowerCase().split("/")
+  if (segments.some((segment) => reportLikeFragments.some((fragment) => segment.includes(fragment)) || segment === "cases.json")) return false
+  if (isDirectory) return segments[0] === "docs"
+  return relativePath.toLowerCase().endsWith(".md") && (segments.length === 1 || segments[0] === "docs")
 }
 
 function validateLimit(name: string, value: number): number {

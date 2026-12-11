@@ -15,7 +15,8 @@
     "test": "bun test",
     "demo": "bun run src/demo/run-demo.ts",
     "stress": "bun run src/demo/run-stress.ts",
-    "corpus:verify": "bun run src/eval/corpus-verify.ts"
+    "corpus:verify": "bun run src/eval/corpus-verify.ts",
+    "poc:survey": "bun run src/verification/poc-harness-survey.ts"
   },
   "dependencies": {
     "@harness/protocol": "workspace:*",

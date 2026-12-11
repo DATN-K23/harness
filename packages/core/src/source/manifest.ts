@@ -19,6 +19,8 @@ export interface SnapshotManifest {
   files: Record<string, SnapshotFileEntry>
   skipped?: SnapshotSkippedEntry[]
   warnings?: SnapshotWarningEntry[]
+  /** Public documents kept beside the include roots (`includeDocs`), for the record. */
+  docs?: string[]
 }
 
 const sha256Pattern = /^sha256:[a-f0-9]{64}$/
@@ -64,6 +66,8 @@ export function validateManifest(data: unknown): SnapshotManifest {
 
   const skipped = validatePathEntries(obj.skipped, "skipped", ["denied", "symlink", "too_large", "binary"] as const)
   const warnings = validatePathEntries(obj.warnings, "warnings", ["report_like_name"] as const)
+  if (obj.docs !== undefined && (!Array.isArray(obj.docs) || obj.docs.some((doc) => typeof doc !== "string" || validatedFiles[doc] === undefined)))
+    throw new Error("Invalid docs in manifest")
   return {
     snapshotId: obj.snapshotId,
     createdAt: obj.createdAt,
@@ -74,6 +78,7 @@ export function validateManifest(data: unknown): SnapshotManifest {
     files: validatedFiles,
     ...(skipped !== undefined ? { skipped } : {}),
     ...(warnings !== undefined ? { warnings } : {}),
+    ...(obj.docs !== undefined ? { docs: obj.docs as string[] } : {}),
   }
 }
 
@@ -113,6 +118,7 @@ export function serializeManifest(manifest: SnapshotManifest): string {
       files: sortedFiles,
       ...(manifest.skipped !== undefined ? { skipped: manifest.skipped } : {}),
       ...(manifest.warnings !== undefined ? { warnings: manifest.warnings } : {}),
+      ...(manifest.docs !== undefined ? { docs: manifest.docs } : {}),
     },
     null,
     2,

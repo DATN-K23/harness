@@ -9,6 +9,7 @@ import {
   type IngestionResult,
   type ReportPocArtifact,
   type StopReason,
+  type TargetSource,
   type ToolRegistryPort,
 } from "@harness/protocol"
 import {
@@ -22,7 +23,9 @@ import {
   type SanitizedPoc,
 } from "../judge/adjudication-step"
 import { MaxExtractionOutputTokens, claimExtractionItems, parseExtractedFields } from "../judge/claim-extraction"
+import { DefaultClaimExtractionAttempts } from "./run-config"
 import { structuredOutputPrompt, withSubmissionTools } from "../judge/structured-output"
+import { verificationChecksOf } from "../judge/bidirectional-verifier"
 import { VerificationUnverified, unverifiedVerdict, type VerdictWording } from "../judge/unverified-verdict"
 import { isDeniedSourceFile } from "../source/source-snapshot"
 import { digestOf, textDigest } from "../util/digest"
@@ -71,7 +74,7 @@ const runStage = async <Result>(
   stage: StageName,
   call: () => Promise<Result>,
   rejected: (result: Result) => string | undefined,
-  telemetry?: (result: Result) => Pick<EventPayload<"stage.finished">, "verification" | "pocArtifact" | "runtimeEvidence"> | undefined,
+  telemetry?: (result: Result) => Pick<EventPayload<"stage.finished">, "verification" | "pocArtifact" | "runtimeEvidence" | "extractionReplies" | "targetSource"> | undefined,
 ) => {
   const { clock } = context.deps
   const startedAt = clock.nowMs()
@@ -97,7 +100,7 @@ const runStage = async <Result>(
 
 /** What an ingestion result means for the run: a claim to judge, a zero-token fast-reject, or an unresolved end. */
 type Admission =
-  | { kind: "judge"; claim?: DeconstructedClaim; pocCode?: string; pocArtifact?: ReportPocArtifact; fixtureEligible: boolean }
+  | { kind: "judge"; claim?: DeconstructedClaim; pocCode?: string; pocArtifact?: ReportPocArtifact; fixtureEligible: boolean; targetSource?: TargetSource }
   | { kind: "fast_reject"; reject: FastReject }
   /** `missing` is set when the report only lacked claim fields, which claim extraction may still locate. */
   | { kind: "unresolved"; wording: VerdictWording; missing?: ClaimField[] }
@@ -235,6 +238,7 @@ const admit = (ingested: IngestionResult): Admission => {
       return {
         kind: "judge", claim: ingested.claim, pocCode: pocOf(ingested.pocCode), fixtureEligible: false,
         ...(ingested.kind === "narrative_only" ? { pocArtifact: ingested.pocArtifact } : {}),
+        ...(ingested.kind === "narrative_only" && ingested.targetSource !== undefined ? { targetSource: ingested.targetSource } : {}),
       }
     }
   }
@@ -247,66 +251,89 @@ const admissionRejection = (admission: Admission) => {
   return admission.missing === undefined ? "UNRESOLVED" : "CLAIM_INCOMPLETE"
 }
 
-type Extraction = { kind: "admitted"; admission: Admission } | { kind: "ended"; terminal: TerminalCommit; code: string }
+const bareNameMode = (input: JudgeRunInput) => input.config.bareNameTargets ?? "off"
+const missingFunctionsOf = (input: JudgeRunInput) => input.config.missingFunctionClaims === "on"
+/** Before any model call a bare name may decide under `first`, or under `fallback` when no model call will follow. */
+const bareNamesBeforeModel = (input: JudgeRunInput) =>
+  bareNameMode(input) === "first" || (bareNameMode(input) === "fallback" && input.config.enableClaimExtraction !== true)
 
-/** One extraction attempt is a provider call: purpose `claim_extraction`, step 1, charged to the run as it happens. */
-const ExtractionStep = 1
+type ExtractionReply = { attempt: number; finishReason: string; text: string }
+type Extraction =
+  | { kind: "admitted"; admission: Admission; replies: ExtractionReply[] }
+  | { kind: "ended"; terminal: TerminalCommit; code: string; replies: ExtractionReply[] }
+
+/** Longest reply text a `stage.finished` event keeps for one extraction attempt. */
+const MaxStoredReplyChars = 4_000
 
 /**
- * Asks the model once to locate the missing claim fields in the report, then lets the ingestion port take the claim
- * again with them. The port keeps only verbatim excerpts and a target the snapshot confirms, so the model can point
- * at the report but never rewrite it; whatever is still missing makes the run truly unresolved.
+ * Asks the model to locate the missing claim fields in the report, then lets the ingestion port take the claim again
+ * with them. The port keeps only verbatim excerpts and a target the snapshot confirms, so the model can point at the
+ * report but never rewrite it. A reply that is not JSON, was cut off, or yields no judgeable claim is asked again, up
+ * to `claimExtractionAttempts` calls; each call is its own step (1, 2, ...) charged to the run as it happens.
  */
 const extractClaim = async (context: StageContext): Promise<Extraction> => {
   const { deps, runId, input, signal } = context
   const { profileId, modelLimits } = input.config
+  const attempts = input.config.claimExtractionAttempts ?? DefaultClaimExtractionAttempts
   const sourcePaths = (await deps.snapshot.listFiles({ snapshotId: input.snapshotId }, signal))
     .filter((path) => path.endsWith(".sol") && !isDeniedSourceFile(path))
     .sort()
-  const items = claimExtractionItems({
-    reportMarkdown: input.finding.reportMarkdown,
-    sourcePaths,
-    id: () => deps.ids.next("itm_"),
-  })
-  const outcome = await context.retryPolicy
-    .run({
-      request: {
-        runId,
-        stepIndex: ExtractionStep,
-        profileId,
-        items,
-        toolsDisabled: true,
-        maxOutputTokens: Math.min(modelLimits.maxOutputTokens, MaxExtractionOutputTokens),
-      },
-      deadlineMs: context.deadlineMs,
-      signal,
-      beforeRetry: context.beforeRetry,
-      onAttempt: async (attempt) => {
-        context.charge(attempt)
-        await context.persist("provider.attempted", attemptPayload(ExtractionStep, "claim_extraction", profileId, attempt))
-      },
+  const replies: ExtractionReply[] = []
+  let admission: Admission | undefined
+  for (let call = 1; call <= attempts; call++) {
+    const items = claimExtractionItems({
+      reportMarkdown: input.finding.reportMarkdown,
+      sourcePaths,
+      id: () => deps.ids.next("itm_"),
     })
-    .catch(asFault("worker_interrupted"))
-  if (outcome.kind === "failed")
-    throw new StepFault(outcome.reason, new Error(`claim extraction failed: ${bounded(outcome.error.message, 500)}`))
-  if (outcome.kind === "context_overflow" || outcome.kind === "stopped") {
-    const reason = outcome.kind === "stopped" ? outcome.reason : "context_budget_exhausted"
-    return { kind: "ended", terminal: { state: "budget_exhausted", reason, observed: [reason] }, code: "BUDGET_EXHAUSTED" }
+    const outcome = await context.retryPolicy
+      .run({
+        request: {
+          runId,
+          stepIndex: call,
+          profileId,
+          items,
+          toolsDisabled: true,
+          maxOutputTokens: Math.min(modelLimits.maxOutputTokens, MaxExtractionOutputTokens),
+        },
+        deadlineMs: context.deadlineMs,
+        signal,
+        beforeRetry: context.beforeRetry,
+        onAttempt: async (attempt) => {
+          context.charge(attempt)
+          await context.persist("provider.attempted", attemptPayload(call, "claim_extraction", profileId, attempt))
+        },
+      })
+      .catch(asFault("worker_interrupted"))
+    if (outcome.kind === "failed")
+      throw new StepFault(outcome.reason, new Error(`claim extraction failed: ${bounded(outcome.error.message, 500)}`))
+    if (outcome.kind === "context_overflow" || outcome.kind === "stopped") {
+      const reason = outcome.kind === "stopped" ? outcome.reason : "context_budget_exhausted"
+      return { kind: "ended", terminal: { state: "budget_exhausted", reason, observed: [reason] }, code: "BUDGET_EXHAUSTED", replies }
+    }
+    if (outcome.kind === "cancelled")
+      return { kind: "ended", terminal: { state: "cancelled", boundary: "before_provider_call" }, code: "CANCELLED", replies }
+    const content = outcome.response.content ?? ""
+    const filtered = await deps.security.filterSecrets(content, signal).catch(asFault("worker_interrupted"))
+    replies.push({ attempt: call, finishReason: String(outcome.response.finishReason).slice(0, 32), text: filtered.content.slice(0, MaxStoredReplyChars) })
+    const extracted = parseExtractedFields(content)
+    // `fallback` lets a bare function name decide only once the model's last attempt found no target either.
+    const bareNames = bareNameMode(input) === "first" || (bareNameMode(input) === "fallback" && call === attempts)
+    const ingested = await deps.ingestion.ingest(
+      { runId, snapshotId: input.snapshotId, finding: input.finding, bareNames, missingFunctions: missingFunctionsOf(input), ...(extracted === undefined ? {} : { extracted }) },
+      signal,
+    )
+    admission = admit(ingested)
+    if (admission.kind !== "unresolved") break
   }
-  if (outcome.kind === "cancelled")
-    return { kind: "ended", terminal: { state: "cancelled", boundary: "before_provider_call" }, code: "CANCELLED" }
-  const extracted = parseExtractedFields(outcome.response.content ?? "")
-  const ingested = await deps.ingestion.ingest(
-    { runId, snapshotId: input.snapshotId, finding: input.finding, ...(extracted === undefined ? {} : { extracted }) },
-    signal,
-  )
-  const admission = admit(ingested)
+  const final = admission!
   return {
     kind: "admitted",
+    replies,
     admission:
-      admission.kind === "unresolved" && admission.missing !== undefined
-        ? { ...admission, wording: insufficient(admission.missing, true) }
-        : admission,
+      final.kind === "unresolved" && final.missing !== undefined
+        ? { ...final, wording: insufficient(final.missing, true) }
+        : final,
   }
 }
 
@@ -335,9 +362,11 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
     "ingestion",
     () => context.invalidReport
       ? Promise.resolve<IngestionResult>({ kind: "invalid_report" })
-      : deps.ingestion.ingest({ ...stage, finding: input.finding }, signal),
+      : deps.ingestion.ingest({ ...stage, finding: input.finding, bareNames: bareNamesBeforeModel(input), missingFunctions: missingFunctionsOf(input) }, signal),
     (result) => admissionRejection(admit(result)),
-    (result) => result.kind === "narrative_only" ? { pocArtifact: result.pocArtifact } : undefined,
+    (result) => result.kind === "narrative_only"
+      ? { pocArtifact: result.pocArtifact, ...(result.targetSource === undefined ? {} : { targetSource: result.targetSource }) }
+      : undefined,
   )
   let admission = admit(ingested)
   if (admission.kind === "unresolved" && admission.missing !== undefined && input.config.enableClaimExtraction === true) {
@@ -346,7 +375,12 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
       "claim_extraction",
       () => extractClaim(context),
       (result) => (result.kind === "ended" ? result.code : result.admission.kind === "judge" ? undefined : "INSUFFICIENT_REPORT"),
-      (result) => result.kind === "admitted" && result.admission.kind === "judge" ? { pocArtifact: result.admission.pocArtifact } : undefined,
+      (result) => ({
+        ...(result.kind === "admitted" && result.admission.kind === "judge" ? { pocArtifact: result.admission.pocArtifact } : {}),
+        ...(result.kind === "admitted" && result.admission.kind === "judge" && result.admission.targetSource !== undefined
+          ? { targetSource: result.admission.targetSource } : {}),
+        ...(result.replies.length > 0 ? { extractionReplies: result.replies } : {}),
+      }),
     )
     if (extraction.kind === "ended") return end(extraction.terminal)
     admission = extraction.admission
@@ -359,7 +393,7 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
   if (pocCode === undefined) return { kind: "passed", ...judged, trace: "" }
   if (!input.config.enablePocExecution) return { kind: "passed", ...judged, pocCode, trace: "" }
   // Excerpts indexed by report ingestion remain narrative evidence. An internal composition supplies approved fixtures separately.
-  if (!admission.fixtureEligible) return { kind: "passed", ...judged, pocCode, trace: "" }
+  if (!admission.fixtureEligible && !deps.reportPocExecution) return { kind: "passed", ...judged, pocCode, trace: "" }
 
   const sanitized = await runStage(
     context,
@@ -386,7 +420,8 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
     "verification",
     () => deps.verification.runSingleShot({ ...stage, testFile: sanitized.stitchedTestFile }, signal),
     (result) => (result.outcome === "passed" ? undefined : "EXECUTION_FAILED"),
-    (result) => result.telemetry === undefined ? undefined : { verification: result.telemetry },
+    (result) => result.telemetry === undefined ? undefined
+      : { verification: result.telemetry, ...(result.evidence === undefined ? {} : { runtimeEvidence: result.evidence }) },
   ).catch((error: unknown) => {
     if (error instanceof VerificationCallFailed) return undefined
     throw error
@@ -397,7 +432,12 @@ export const runStages = async (context: StageContext): Promise<Staged> => {
       { summary: VerificationUnverified.summary, reasoning: "The verification failed before reporting a validated test outcome." },
       "EXECUTION_FAILED",
     )
-  if (executed.outcome !== "passed") return unverified(VerificationUnverified, "EXECUTION_FAILED", textDigest(executed.trace))
+  // A PoC that ran but did not pass is evidence, not a verdict: with the flag on the model judges with that trace.
+  // `kind: "passed"` here means the run passed its stages, not that the PoC passed.
+  const ran = executed.outcome === "assertion_failed" || executed.outcome === "setup_failed" || executed.outcome === "timed_out" ||
+    executed.outcome === "output_limit"
+  if (executed.outcome !== "passed" && !(ran && input.config.continueAfterPocFailure === true && executed.trace !== ""))
+    return unverified(VerificationUnverified, "EXECUTION_FAILED", textDigest(executed.trace))
   return { kind: "passed", ...judged, pocCode, sanitized, trace: executed.trace }
 }
 
@@ -410,8 +450,8 @@ const structured = (input: JudgeRunInput) => input.config.enableStructuredOutput
  * `run_state_probe` only for a sanitized assertion-free PoC, then the submission tools when output is structured.
  */
 const runTools = (context: StageContext, probe?: { sanitized: SanitizedPoc; probeRunsUsed: number; claim?: DeconstructedClaim }) => {
-  const base = probe === undefined ? context.deps.tools : probeTools(context, probe.sanitized, probe.probeRunsUsed, probe.claim)
-  return structured(context.input) ? withSubmissionTools(base) : base
+  const snapshotTools = probe === undefined ? context.deps.tools : probeTools(context, probe.sanitized, probe.probeRunsUsed, probe.claim)
+  return structured(context.input) ? withSubmissionTools(snapshotTools, verificationChecksOf(context.input.config)) : snapshotTools
 }
 
 const probeTools = (context: StageContext, sanitized: SanitizedPoc, probeRunsUsed: number, claim?: DeconstructedClaim) => {
@@ -457,7 +497,7 @@ export const enterStageFour = async (
     pocCode: staged.pocCode ?? "",
     ...(staged.sanitized === undefined ? {} : { tier: selectTier(staged.sanitized) }),
     ...(staged.claim === undefined ? {} : { claim: staged.claim }),
-    ...(verifiesClaim ? { verificationDirection: "forward" as const } : {}),
+    ...(verifiesClaim ? { verificationDirection: "forward" as const, verificationChecks: verificationChecksOf(input.config) } : {}),
     maxProbeRuns: maxProbeRunsOf(input),
     systemPrompt: context.systemPrompt,
     tools: tools.definitions(),

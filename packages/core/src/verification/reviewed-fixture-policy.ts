@@ -5,7 +5,7 @@ export const ReviewedFixturePolicyVersion = 1
 type RuleId = "fixture_import" | "fixture_test" | "fixture_assertion" | "fixture_capability"
 export type ReviewFinding = { ruleId: RuleId; line: number }
 
-const tokensOf = (code: string) =>
+export const tokensOf = (code: string) =>
   [...code.matchAll(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[\w$]+|[^\s]/g)]
     .filter(([value]) => !value.startsWith("//") && !value.startsWith("/*"))
 
@@ -16,7 +16,7 @@ export const reviewedAssertionReason = (assertion: string): string | undefined =
   return /^"([^"\\]+)"$/.exec(tokens.at(-3) ?? "")?.[1]
 }
 
-const braceEnd = (tokens: string[], start: number) => {
+export const braceEnd = (tokens: string[], start: number) => {
   let depth = 0
   for (let i = start; i < tokens.length; i++) {
     if (tokens[i] === "{") depth++

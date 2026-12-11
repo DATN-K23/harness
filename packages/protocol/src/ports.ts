@@ -107,7 +107,7 @@ export type ReportPocArtifact = z.infer<typeof ReportPocArtifactSchema>
 
 export type IngestionResult =
   | { kind: "missing_poc" }
-  | { kind: "narrative_only"; pocCode?: string; pocArtifact?: ReportPocArtifact; claim: DeconstructedClaim }
+  | { kind: "narrative_only"; pocCode?: string; pocArtifact?: ReportPocArtifact; claim: DeconstructedClaim; targetSource?: TargetSource }
   | {
       kind: "incomplete"
       reason: "unsupported_report" | "target_not_found"
@@ -119,9 +119,13 @@ export type IngestionResult =
   | { kind: "invalid_report" }
   | { kind: "ok"; pocCode: string; claim?: DeconstructedClaim }
 
+/** Where a claim's target came from: a `Target:` field, a code reference, a bare function name, or the model. */
+export type TargetSource = "explicit" | "reference" | "bare_name" | "model" | "missing_function"
+
 export interface IngestionPort {
   ingest(
-    input: StageInput & { finding: CandidateFinding; extracted?: ExtractedClaimFields },
+    /** `bareNames` lets a function named only by its bare name become the target when nothing else resolves. */
+    input: StageInput & { finding: CandidateFinding; extracted?: ExtractedClaimFields; bareNames?: boolean; missingFunctions?: boolean },
     signal?: AbortSignal,
   ): Promise<IngestionResult>
 }

@@ -160,3 +160,49 @@ describe("resolved flags and defaults", () => {
     expect(DefaultMaxProbeRuns).toBe(2)
   })
 })
+
+describe("host execution harness record", () => {
+  const host = {
+    version: 1, backend: "host", platform: "linux", architecture: "x64", policyDigest: digest("a"), toolchainDigest: digest("b"),
+    snapshotDigest: digest("c"), testDigest: digest("d"), timeoutMs: 1, maxOutputBytes: 1,
+  }
+  test("keeps the detected harness and rejects an unknown source or field", async () => {
+    const { LocalExecutionProfileSchema } = await import("../src/run-config")
+    const harness = { source: "detected", detectorVersion: 1, foundryRoot: "", solc: "0.8.19", file: "test/A.t.sol", contract: "ATest" }
+    expect(LocalExecutionProfileSchema.parse({ ...host, harness })).toMatchObject({ harness })
+    expect(LocalExecutionProfileSchema.safeParse({ ...host, harness: { ...harness, source: "model" } }).success).toBe(false)
+    expect(LocalExecutionProfileSchema.safeParse({ ...host, harness: { ...harness, extra: 1 } }).success).toBe(false)
+  })
+})
+
+describe("continueAfterPocFailure", () => {
+  test("old snapshots without the flag read as stopping on a failed PoC", () => {
+    const { continueAfterPocFailure: _omitted, ...legacy } = RunConfigSnapshotSchema.parse(snapshot()) as RunConfigSnapshot
+    expect(RunConfigSnapshotSchema.parse(legacy).continueAfterPocFailure).toBe(false)
+    expect(RunConfigSnapshotSchema.parse({ ...legacy, continueAfterPocFailure: true }).continueAfterPocFailure).toBe(true)
+  })
+})
+
+describe("bareNameTargets", () => {
+  test("old snapshots read as off and each mode changes the config", () => {
+    const { bareNameTargets: _omitted, ...legacy } = RunConfigSnapshotSchema.parse(snapshot()) as RunConfigSnapshot
+    expect(RunConfigSnapshotSchema.parse(legacy).bareNameTargets).toBe("off")
+    const digests = (["off", "fallback", "first"] as const).map((mode) => JSON.stringify(canonicalize(RunConfigSnapshotSchema.parse({ ...legacy, bareNameTargets: mode }))))
+    expect(new Set(digests).size).toBe(3)
+    expect(RunConfigSnapshotSchema.safeParse({ ...legacy, bareNameTargets: "always" }).success).toBe(false)
+  })
+})
+
+describe("trustCheck, impactCheck, trustUnclearBlocksValid, intentCheck and missingFunctionClaims", () => {
+  test("old snapshots read as off, each value changes the config and only off/on parse", () => {
+    const { trustCheck: _t, impactCheck: _i, trustUnclearBlocksValid: _u, intentCheck: _n, missingFunctionClaims: _m, noProgressForcesAnswer: _p, ...legacy } =
+      RunConfigSnapshotSchema.parse(snapshot()) as RunConfigSnapshot
+    const parsed = RunConfigSnapshotSchema.parse(legacy)
+    expect([parsed.trustCheck, parsed.impactCheck, parsed.trustUnclearBlocksValid, parsed.intentCheck, parsed.missingFunctionClaims, parsed.noProgressForcesAnswer]).toEqual(["off", "off", "off", "off", "off", "off"])
+    for (const field of ["trustCheck", "impactCheck", "trustUnclearBlocksValid", "intentCheck", "missingFunctionClaims", "noProgressForcesAnswer"] as const) {
+      const digests = (["off", "on"] as const).map((mode) => JSON.stringify(canonicalize(RunConfigSnapshotSchema.parse({ ...legacy, [field]: mode }))))
+      expect(new Set(digests).size).toBe(2)
+      expect(RunConfigSnapshotSchema.safeParse({ ...legacy, [field]: true }).success).toBe(false)
+    }
+  })
+})

@@ -11,6 +11,7 @@ export interface ResolvedTarget {
   functionName: string
   /** Named by an explicit target field; confirmed like any other target by reading its declaration. */
   explicit: boolean
+  source: "explicit" | "reference" | "bare_name" | "model" | "missing_function"
 }
 
 interface Declaration {
@@ -88,7 +89,7 @@ export const resolveTarget = async (
   for (const reference of references) {
     if (reference.explicit && reference.contract !== undefined && reference.functionName !== undefined) {
       if (await declares(reference.contract, reference.functionName, paths, read))
-        return { contract: reference.contract, functionName: reference.functionName, explicit: true }
+        return { contract: reference.contract, functionName: reference.functionName, explicit: true, source: "explicit" }
       continue
     }
     const files =
@@ -110,7 +111,78 @@ export const resolveTarget = async (
           : []
     const owners = new Set(matches.map((fn) => fn.contract))
     const owner = matches[0]?.contract
-    if (owners.size === 1 && owner !== undefined) return { contract: owner, functionName: matches[0]!.name, explicit: false }
+    if (owners.size === 1 && owner !== undefined)
+      return { contract: owner, functionName: matches[0]!.name, explicit: false, source: reference.fromModel ? "model" : "reference" }
+  }
+  return undefined
+}
+
+/**
+ * For a claim that a contract lacks a function (one it inherits and does not override, or never declares): the first
+ * `Contract.function` reference whose contract the project's own code declares (a contract, never an interface) while
+ * that contract declares no function of that name. The target is that contract and the named function.
+ */
+export const resolveMissingFunction = async (
+  references: readonly TargetReference[],
+  paths: readonly string[],
+  read: (path: string) => Promise<string | undefined>,
+): Promise<ResolvedTarget | undefined> => {
+  const own = paths.filter((path) => !notReviewedCode.test(path))
+  for (const reference of references) {
+    if (reference.contract === undefined || reference.functionName === undefined || !/^[A-Za-z_$][\w$]*$/.test(reference.contract)) continue
+    for (const path of own) {
+      const code = withoutComments((await read(path)) ?? "")
+      const declared = new RegExp(`\\b(?:abstract\\s+contract|contract)\\s+${reference.contract}\\b`).test(code)
+      if (!declared) continue
+      if (await declares(reference.contract, reference.functionName, own, read)) break
+      return { contract: reference.contract, functionName: reference.functionName, explicit: false, source: "missing_function" }
+    }
+  }
+  return undefined
+}
+
+// Code that is not under review: dependencies, tests, mocks and deployment scripts.
+const notReviewedCode = /(?:^|\/)(?:lib|node_modules|tests?|mocks?|scripts?)\/|\.t\.sol$/i
+
+/**
+ * Entry points the project's own code declares: external or public functions that may change state, inside a contract
+ * or library (never an interface), keyed by name. Signatures are matched on the code with comments removed.
+ */
+const entryPoints = async (paths: readonly string[], read: (path: string) => Promise<string | undefined>) => {
+  const owners = new Map<string, Set<string>>()
+  for (const path of paths.filter((candidate) => !notReviewedCode.test(candidate))) {
+    const source = await read(path)
+    if (source === undefined) continue
+    const code = withoutComments(source)
+    const types = [...code.matchAll(/\b(abstract\s+contract|contract|library|interface)\s+([A-Za-z_$][\w$]*)/g)]
+      .map((match) => ({ kind: match[1]!, name: match[2]!, at: match.index }))
+    for (const match of code.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)([^{;]*)\{/g)) {
+      const owner = types.filter((type) => type.at < match.index).at(-1)
+      const modifiers = match[2]!
+      if (owner === undefined || owner.kind === "interface") continue
+      if (!/\b(?:external|public)\b/.test(modifiers) || /\b(?:view|pure)\b/.test(modifiers)) continue
+      const set = owners.get(match[1]!) ?? new Set<string>()
+      set.add(owner.name)
+      owners.set(match[1]!, set)
+    }
+  }
+  return owners
+}
+
+/**
+ * The first bare function name a report mentions that exactly one contract or library of the project's own code
+ * declares as a state-changing entry point. A name several contracts declare, or none, is skipped: no guess is made.
+ */
+export const resolveBareName = async (
+  names: readonly string[],
+  paths: readonly string[],
+  read: (path: string) => Promise<string | undefined>,
+): Promise<ResolvedTarget | undefined> => {
+  if (names.length === 0) return undefined
+  const owners = await entryPoints(paths, read)
+  for (const name of names) {
+    const declaring = owners.get(name)
+    if (declaring?.size === 1) return { contract: [...declaring][0]!, functionName: name, explicit: false, source: "bare_name" }
   }
   return undefined
 }

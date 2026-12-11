@@ -149,3 +149,71 @@ The CLI `view` command SHALL recognize Judge runs and format the structured verd
 #### Scenario: Viewing completed Judge run
 - **WHEN** user executes `bun run cli:view --id <judgeRunId>`
 - **THEN** the output includes a dedicated `Judge Verdict` block displaying `validity`, `verificationStatus`, `confidence`, `reasonCode`, `reasoning`, and each `citesEvidence` item with file path and line span
+
+### Requirement: Cờ --poc cho run --finding
+Lệnh `run --finding` SHALL nhận cờ `--poc`, mặc định tắt. Khi tắt, hành vi SHALL giống hệt hiện nay. Khi bật, CLI SHALL dùng bộ chống gian lận của PoC báo cáo và host verifier cho contest. CLI SHALL ghi `enablePocExecution`, backend, digest của khung test, bản ghi đè Forge, bộ luật và toolchain cùng các giới hạn thời gian và output vào config, telemetry và snapshot bất biến của run. `--poc` SHALL vẫn bị từ chối với `cli:judge` cho tới khi server hỗ trợ.
+
+#### Scenario: Bật và tắt cho config khác nhau
+- **GIVEN** cùng finding và snapshot
+- **WHEN** chạy một lần có `--poc` và một lần không
+- **THEN** hai run có config digest khác nhau và run không có `--poc` không gọi verifier
+
+#### Scenario: Chạy offline với --mock
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s --poc --mock`
+- **THEN** CLI dùng provider kịch bản và store trong bộ nhớ, không cần provider hay DB. PoC vẫn chạy bằng Forge thật nếu máy có toolchain đã ghim
+
+### Requirement: Cờ trust check và impact check cho run --finding
+`run --finding` SHALL bật `trustCheck` mặc định và SHALL tắt nó khi có `--no-trust-check`. `run --finding` SHALL để `impactCheck` tắt mặc định và SHALL bật nó khi có `--impact-check`. `--trust-check` SHALL vẫn được nhận và không đổi gì. Giá trị của hai cờ SHALL được ghi vào config của run (R1). Default của schema config (snapshot cũ) và của `JudgeRunner` gọi thẳng SHALL vẫn là `off`.
+
+#### Scenario: Mặc định
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s`, không có cờ nào
+- **THEN** config run ghi `trustCheck: on` và `impactCheck: off`, và hai hướng dùng prompt v3
+
+#### Scenario: Tắt trust check, bật impact check
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s --no-trust-check --impact-check`
+- **THEN** config run ghi `trustCheck: off` và `impactCheck: on`
+
+#### Scenario: Tắt cả hai cờ
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s --no-trust-check`
+- **THEN** config run ghi hai cờ là `off`, và prompt, tool và verdict giống hệt trước change
+
+### Requirement: Cờ kiểm intent, trust unclear, hàm thiếu và tài liệu của snapshot
+Từ 09/12/2026, `run --finding` SHALL bật `trustUnclearBlocksValid` mặc định khi `trustCheck` bật (với `--no-trust-check` cờ này SHALL là `off`), và SHALL bật `missingFunctionClaims` mặc định. `--no-trust-unclear-blocks-valid` và `--no-missing-function-claims` SHALL tắt từng cờ; các cờ dương SHALL vẫn được nhận và không đổi gì. `intentCheck` SHALL tắt mặc định và bật bằng `--intent-check`. Giá trị các cờ SHALL được ghi vào config của run (R1). Default của schema config (snapshot cũ) và của `JudgeRunner` gọi thẳng SHALL vẫn là `off`. `repo add` SHALL nạp tài liệu công khai mặc định (`includeDocs`), SHALL tắt nó khi có `--no-include-docs`, và SHALL in dòng `Docs:` khi có tài liệu được nhận.
+
+#### Scenario: Mặc định
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s`
+- **THEN** config run ghi `trustCheck: on`, `trustUnclearBlocksValid: on`, `missingFunctionClaims: on`, `intentCheck: off`, và hai hướng dùng prompt v4
+
+#### Scenario: Tắt các cờ mới
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s --no-trust-unclear-blocks-valid --no-missing-function-claims`
+- **THEN** config run ghi hai cờ là `off` và hai hướng dùng prompt v3 như trước
+
+#### Scenario: Tắt trust check
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s --no-trust-check`
+- **THEN** config run ghi `trustCheck: off` và `trustUnclearBlocksValid: off`
+
+#### Scenario: Snapshot có tài liệu mặc định
+- **WHEN** người dùng chạy `repo add ./repo --include-root src`
+- **THEN** snapshot có thêm README, KNOWN_ISSUES và `docs/*.md`, và output in dòng `Docs:`; với `--no-include-docs` thì chỉ có `src`
+
+### Requirement: Cờ ép trả lời khi không tiến triển
+`run --finding` SHALL để `noProgressForcesAnswer` tắt mặc định. `--no-progress-forces-answer` SHALL bật cờ, và giá trị SHALL được ghi vào config của run (R1).
+
+#### Scenario: Mặc định
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s`
+- **THEN** config run ghi `noProgressForcesAnswer: off`
+
+#### Scenario: Bật
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s --no-progress-forces-answer`
+- **THEN** config run ghi cờ là `on`
+
+### Requirement: Cờ sửa thông báo hướng và kiểm nguồn intent
+`run --finding` SHALL bật `directionRepairHint` và `intentSourceNamesTarget` mặc định. `--no-direction-repair-hint` và `--no-intent-source-names-target` SHALL tắt từng cờ, và giá trị SHALL được ghi vào config của run (R1).
+
+#### Scenario: Mặc định
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s`
+- **THEN** config run ghi `directionRepairHint: on` và `intentSourceNamesTarget: on`
+
+#### Scenario: Tắt cả hai
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s --no-direction-repair-hint --no-intent-source-names-target`
+- **THEN** config run ghi hai cờ là `off`

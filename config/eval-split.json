@@ -1,0 +1,180 @@
+{
+  "note": "Split by whole contest (R3). Proposed 2026-12-06 and used for the Judge val measurement of 2026-12-10/11; not yet an official team decision.",
+  "dev": [
+    "2023-03-wenwin",
+    "2024-08-fjord",
+    "2024-07-basin",
+    "2024-03-pooltogether",
+    "2024-04-titles",
+    "2025-11-megapot",
+    "2025-11-sukukfi"
+  ],
+  "val": [
+    "2024-01-decent",
+    "2024-05-napier-update",
+    "2024-09-stakelink",
+    "2024-10-swan-dria",
+    "2024-05-sophon"
+  ],
+  "test": [
+    "2024-02-spectra",
+    "2024-03-ondo-finance",
+    "2024-03-revert-lend",
+    "2024-04-interest-rate-model",
+    "2024-04-renzo",
+    "2024-06-mellow",
+    "2024-06-union-finance-update-2",
+    "2024-07-exactly-stacking-contracts",
+    "2024-08-tadle",
+    "2024-12-quantamm",
+    "2025-08-morpheus",
+    "2026-03-chainlink",
+    "2026-03-intuition"
+  ],
+  "valSampleB": {
+    "description": "Judge val run 2026-12-10/11: every verified case + an equal number of invalid H/M claims per contest (LCG seed 20261210), then the first 2 valid and 2 invalid per contest; 3 runs each. Result: docs/judge-val-check.md",
+    "seed": 20261210,
+    "cases": [
+      {
+        "id": "decent-H01",
+        "contest": "2024-01-decent",
+        "snapshot": "val-decent",
+        "finding": "finding/valid/report/H01.md",
+        "label": "valid"
+      },
+      {
+        "id": "decent-H02",
+        "contest": "2024-01-decent",
+        "snapshot": "val-decent",
+        "finding": "finding/valid/report/H02.md",
+        "label": "valid"
+      },
+      {
+        "id": "decent-i25",
+        "contest": "2024-01-decent",
+        "snapshot": "val-decent",
+        "finding": "finding/invalid/25.md",
+        "label": "invalid"
+      },
+      {
+        "id": "decent-i38",
+        "contest": "2024-01-decent",
+        "snapshot": "val-decent",
+        "finding": "finding/invalid/38.md",
+        "label": "invalid"
+      },
+      {
+        "id": "napier-H01",
+        "contest": "2024-05-napier-update",
+        "snapshot": "val-napier",
+        "finding": "finding/valid/report/H01.md",
+        "label": "valid"
+      },
+      {
+        "id": "napier-M01",
+        "contest": "2024-05-napier-update",
+        "snapshot": "val-napier",
+        "finding": "finding/valid/report/M01.md",
+        "label": "valid"
+      },
+      {
+        "id": "napier-i41",
+        "contest": "2024-05-napier-update",
+        "snapshot": "val-napier",
+        "finding": "finding/invalid/41.md",
+        "label": "invalid"
+      },
+      {
+        "id": "napier-i11",
+        "contest": "2024-05-napier-update",
+        "snapshot": "val-napier",
+        "finding": "finding/invalid/11.md",
+        "label": "invalid"
+      },
+      {
+        "id": "stakelink-H01",
+        "contest": "2024-09-stakelink",
+        "snapshot": "val-stakelink",
+        "finding": "finding/valid/report/H01.md",
+        "label": "valid"
+      },
+      {
+        "id": "stakelink-M01",
+        "contest": "2024-09-stakelink",
+        "snapshot": "val-stakelink",
+        "finding": "finding/valid/report/M01.md",
+        "label": "valid"
+      },
+      {
+        "id": "stakelink-i335",
+        "contest": "2024-09-stakelink",
+        "snapshot": "val-stakelink",
+        "finding": "finding/invalid/335.md",
+        "label": "invalid"
+      },
+      {
+        "id": "stakelink-i1106",
+        "contest": "2024-09-stakelink",
+        "snapshot": "val-stakelink",
+        "finding": "finding/invalid/1106.md",
+        "label": "invalid"
+      },
+      {
+        "id": "swan-dria-H02",
+        "contest": "2024-10-swan-dria",
+        "snapshot": "val-swan-dria",
+        "finding": "finding/valid/report/H02.md",
+        "label": "valid"
+      },
+      {
+        "id": "swan-dria-H03",
+        "contest": "2024-10-swan-dria",
+        "snapshot": "val-swan-dria",
+        "finding": "finding/valid/report/H03.md",
+        "label": "valid"
+      },
+      {
+        "id": "swan-dria-i10",
+        "contest": "2024-10-swan-dria",
+        "snapshot": "val-swan-dria",
+        "finding": "finding/invalid/10.md",
+        "label": "invalid"
+      },
+      {
+        "id": "swan-dria-i65",
+        "contest": "2024-10-swan-dria",
+        "snapshot": "val-swan-dria",
+        "finding": "finding/invalid/65.md",
+        "label": "invalid"
+      },
+      {
+        "id": "sophon-H01",
+        "contest": "2024-05-sophon",
+        "snapshot": "val-sophon",
+        "finding": "finding/valid/report/H01.md",
+        "label": "valid"
+      },
+      {
+        "id": "sophon-H02",
+        "contest": "2024-05-sophon",
+        "snapshot": "val-sophon",
+        "finding": "finding/valid/report/H02.md",
+        "label": "valid"
+      },
+      {
+        "id": "sophon-i15",
+        "contest": "2024-05-sophon",
+        "snapshot": "val-sophon",
+        "finding": "finding/invalid/15.md",
+        "label": "invalid"
+      },
+      {
+        "id": "sophon-i174",
+        "contest": "2024-05-sophon",
+        "snapshot": "val-sophon",
+        "finding": "finding/invalid/174.md",
+        "label": "invalid"
+      }
+    ]
+  }
+}

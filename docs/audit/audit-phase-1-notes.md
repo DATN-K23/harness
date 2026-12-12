@@ -1,6 +1,12 @@
 # Audit giai đoạn 1: những điểm phải làm đúng của từng phần
 
-Đi kèm [ke-hoach-audit-giai-doan-1.md](ke-hoach-audit-giai-doan-1.md). Mỗi điểm có lý do, phần lớn lấy từ số liệu của proposal (`audit-pipeline-proposal-vi.md`) và mã Hound gốc (`harness/.hound_reference`).
+Đi kèm [audit-phase-1-plan.md](audit-phase-1-plan.md). Mỗi điểm có lý do, phần lớn lấy từ số liệu của proposal (`audit-pipeline-proposal-vi.md`) và mã Hound gốc (`harness/.hound_reference`).
+
+## 0. Đầu vào chung: snapshot chỉ code (R2)
+
+- Chỉ tạo snapshot từ code và file cấu hình build cần để compile. Không lấy `finding/`, `cases.json`, `report/`, `CASES_LOG.md`, `meta.json`, `.git`.
+- Hàm tạo snapshot phải chặn các đường dẫn này (báo lỗi và dừng), kể cả khi `--include-root` trỏ quá rộng; sau đó kiểm lại manifest.
+- Mọi file JSON ghi `snapshotId`; B3 và Judge dùng đúng snapshot đó. Lệch `snapshotId` giữa các file là lỗi link.
 
 ## 1. Card: Quang Vinh
 
@@ -9,19 +15,19 @@
 | Điểm | Vì sao |
 |---|---|
 | Mỗi card là **nguyên 1 hàm**, từ chữ ký tới dấu `}` cuối. Không cắt theo số dòng hay số token. | Trên repo Nado, cắt kiểu "đủ dùng" làm đứt 17,6% hàm, mất dòng ghi state ở giữa. Slither: 0%. |
-| **Modifier phải gắn vào card của hàm** (danh sách mã card modifier), và modifier cũng có card riêng. | Khi thiếu modifier, 27% giả thuyết là báo sai kiểu "hàm này không kiểm quyền" trong khi có `onlyOwner`. |
+| **Modifier phải gắn vào card của hàm**: `modifiers` là mã card của modifier trong phạm vi; `modifierNames` luôn ghi đủ **tên** modifier, kể cả `onlyOwner`, `nonReentrant` của OpenZeppelin ngoài phạm vi. Modifier trong phạm vi cũng có card riêng. B3 đọc `modifierNames`, không suy từ `calls`. | Khi thiếu modifier, 27% giả thuyết là báo sai kiểu "hàm này không kiểm quyền" trong khi có `onlyOwner`. |
 | Biến state đọc/ghi **lấy từ Slither, không đoán bằng tìm chữ**. Cần cả biến đọc (proposal chỉ ghi biến ghi), vì B2 cần cả 2. | B2 kéo code theo biến state. Sai ở đây thì B2 gom sai. |
 | **Vị trí**: Slither trả vị trí theo byte. File có chữ có dấu, emoji hay xuống dòng kiểu Windows (`\r\n`) sẽ lệch nếu cắt nhầm theo ký tự. | Tự kiểm: `code` của card phải trùng y đoạn từ `startLine` tới `endLine` trong file. |
 | Card phần đầu contract chứa dòng kế thừa, struct, enum và **khai báo biến state**. | B3 cần biết biến khai báo kiểu gì, giá trị ban đầu là gì. |
 | Hàm được kế thừa: card thuộc contract **viết ra** hàm đó, không nhân bản cho từng contract con. | Tránh trùng card, tránh 1 hàm có nhiều mã. |
-| **Chỉ cắt file trong phạm vi contest**. Thư viện ngoài (OpenZeppelin…), test, mock thì không làm card, chỉ ghi tên trong `calls`. | Trên Nado, bỏ phần ngoài phạm vi giảm 81% chữ thừa. |
-| **Không compile được**: chuyển sang cắt theo chữ, ghi `method: "text"` và cảnh báo. Không được im lặng. | Phải biết kết quả nào chạy trên dữ liệu kém. |
+| **Chỉ cắt file trong phạm vi contest**. Thư viện ngoài (OpenZeppelin…), test, mock thì không làm card; ghi tên hàm ngoài phạm vi vào `externalCalls`, không nhét vào `calls`. | Trên Nado, bỏ phần ngoài phạm vi giảm 81% chữ thừa. `calls` chỉ chứa mã card có thật nên không thể chứa hàm ngoài phạm vi. |
+| **Không compile được**: chuyển sang cắt theo chữ, ghi `method: "text"`, bắt buộc `warnings` không rỗng và `producer.flags.textFallback: true`. B3 hạ `confidence` xuống LOW cho finding dựa vào modifier hoặc state. Không được im lặng. | Phải biết kết quả nào chạy trên dữ liệu kém; text mode không có dữ liệu modifier/state đáng tin. |
 
 **Lưu ý thêm**
 - Slither là Python. Đề xuất: 1 script Python riêng ghi `cards.json`, harness gọi script đó qua phần chạy tiến trình có sẵn. Ghi lại phiên bản Slither và solc.
 - **Việc đầu tiên:** chạy Slither trên 22 contest, ghi bảng contest nào compile được. Nếu nhiều contest hỏng, cả nhóm phải biết sớm.
 
-**Tự kiểm:** 0 card lệch ngoặc; mọi hàm public/external trong phạm vi đều có card; mọi mã trong `calls`, `modifiers` đều có thật trong file.
+**Tự kiểm:** 0 card lệch ngoặc; mọi hàm trong phạm vi đều có card (kể cả internal/private, vì `calls` và state-pivot cần); mọi mã trong `calls`, `modifiers` đều có thật trong file; mọi modifier của hàm đều có tên trong `modifierNames`.
 
 ## 2. Graph: Bảo An
 
@@ -51,7 +57,7 @@
 | Goal **không đưa ra bằng chứng khai thác**. Chỉ nêu điều cần kiểm. | Chứng minh là việc của B3. |
 | Bỏ goal trùng nhau (cùng hàm, cùng nghi vấn). | Mỗi goal tốn 1 lượt B2 + B3. |
 
-**Lưu ý về chấm điểm:** goal trong dataset viết trung lập, chỉ nói vùng code (vì không được lộ đáp án). Goal của B1 theo proposal thì nêu nghi vấn cụ thể. Không mâu thuẫn: chấm B1 bằng **trùng vùng code** (`focusCardIds` có chạm `target_entrypoint` hoặc `required_functions` của case không), không so câu chữ.
+**Lưu ý về chấm điểm (việc của scorer):** goal trong dataset viết trung lập, chỉ nói vùng code (vì không được lộ đáp án). Goal của B1 theo proposal thì nêu nghi vấn cụ thể. Không mâu thuẫn: scorer chấm B1 bằng **trùng vùng code** (`focusCardIds` có chạm `target_entrypoint` hoặc `required_functions` của case không), không so câu chữ. B1 không đọc dataset.
 
 ## 4. B2 Gom code: Đức Toàn
 
@@ -66,10 +72,10 @@
 | **Luôn kèm modifier của hàm đã chọn và card phần đầu contract** (khai báo biến). | Thiếu modifier thì B3 báo sai "không kiểm quyền". Thiếu khai báo biến thì B3 đoán kiểu dữ liệu. |
 | **Mọi card chọn phải là mã có thật trong `cards.json`.** Không có vòng model "đủ chưa, thiếu hàm gì". | Proposal chỉ ra vòng hỏi này làm model bịa tên hàm không tồn tại và lặp vô tận. |
 | Ghi `why` cho từng card (từ focus / bản đồ nào / kéo theo biến nào). | Giai đoạn 2 cần biết nguồn nào giúp ích, nguồn nào chỉ thêm rác. |
-| Ngân sách token là cờ. Proposal dùng 64k–128k, nhưng **phải nhỏ hơn cửa sổ của model B3** trừ phần prompt. | Hiện `.env` đặt cửa sổ 32k, cần chốt cửa sổ thật trước. |
+| Ngân sách token của B2 là cờ, **mặc định 64k** (`tokenBudget`). Phải nhỏ hơn cửa sổ model B3 trừ phần prompt; B3 có trần token riêng, không dùng chung ngân sách này. | Ngân sách cố định sẽ vỡ khi đổi model; tách trần B2 và B3 để không cắt cụt prompt phản biện. |
 | Kèm **bảng biến state** (`stateTable`): biến nào, ai ghi, ai đọc, ai bảo vệ. | Proposal gọi là "ma trận State-Pivot", giúp B3 thấy ngay điểm chạm giữa các hàm. |
 
-**Việc nhỏ phải làm thêm:** đổi tên hàm trong `required_functions` của dataset sang mã card để chấm được `required_recall` (bao nhiêu hàm cần thiết lọt vào bundle) và `noise` (bao nhiêu hàm thừa).
+**Việc của scorer, không phải B2:** đổi tên hàm trong `required_functions` của dataset sang `symbol` để chấm `required_recall` (bao nhiêu hàm cần thiết lọt vào bundle) và `noise` (bao nhiêu hàm thừa). B2 và mọi artifact không được đọc dataset hay `required_functions` (R2); nếu hàm trong dataset nằm ngoài phạm vi thì scorer loại khỏi mẫu số và báo riêng.
 
 ## 5. B3 Tìm lỗi: Nhật Đạt
 
@@ -82,6 +88,8 @@
 | **Không tính là lỗi khi chỉ xảy ra nếu admin/role tin cậy làm bậy.** Ghi rõ trong prompt. | Đây là điểm yếu Judge đã gặp (sukukfi): báo lỗi kiểu "admin có thể rút hết tiền". |
 | Chỉ giữ **High/Medium** trong đầu ra chính. Low ghi riêng. | Audit đo trên High/Medium. |
 | Bỏ trùng giữa các goal: cùng nguyên nhân gốc + cùng đoạn code thì gộp (Hound có sẵn cách làm này). | Nhiều goal có thể ra cùng 1 lỗi. |
-| **Viết `reportMarkdown` có đủ 3 mục: hàm bị nhắm, nguyên nhân gốc, cách tấn công hoặc hậu quả.** | Judge nhận 1 báo cáo dạng markdown và phải tách được 3 mục này, thiếu là Judge trả "không chấm được". |
+| **Viết `reportMarkdown` đúng mẫu `Target: Contract.hàm`, `Root cause: ...`, `Attack scenario: ...` hoặc `Impact: ...`.** Dòng `Target:` phải khớp `targetSymbols`; report ≤64.000 byte UTF-8. Không dùng heading `## Target`. | Judge chỉ tách target từ dòng key `Target:`; heading làm target rỗng và Judge trả "không chấm được". Giới hạn 64k byte khớp `SnapshotIngestion.MaxReportBytes`. |
+| Trước khi gửi Judge, chạy report qua `draftClaim` + `missingFields` của `@harness/core`; thêm test bằng report tiếng Việt. | Test schema không chứng minh Judge đọc được; phải kiểm bằng đúng bộ đọc của Judge. |
+| Nếu `cards.method: "text"`, hạ `confidence` xuống LOW cho finding dựa vào modifier hoặc state; không kết luận "thiếu guard" khi `modifierNames` rỗng vì text mode. | Text mode không có dữ liệu modifier/state đáng tin; giữ nguyên confidence sẽ tái tạo false positive 27%. |
 | **Judge chỉ gắn nhãn, không xoá finding** ở giai đoạn 1. | Judge còn yếu ở ca sai: bản val chỉ bắt được 2/10 ca invalid. Dùng làm bộ lọc lúc này sẽ cho kết quả không đáng tin. |
-| Chỉ gửi Judge các finding High/Medium, có trần số lượng. | Mỗi lần Judge tốn khoảng 110k token. |
+| Chỉ gửi Judge các finding High/Medium, có trần số lượng. | Mỗi lần Judge tốn khoảng 90,6k token (val 20 case × 3 run). B3 có trần token riêng cho vòng sinh + phản biện. |

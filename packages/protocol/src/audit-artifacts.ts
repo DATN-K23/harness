@@ -1,6 +1,6 @@
 /**
  * Định dạng file chung giữa 5 phần của Audit Mode giai đoạn 1 (Card, Graph, B1, B2, B3).
- * Plan: docs/audit/ke-hoach-audit-giai-doan-1.md. Điểm phải làm đúng: docs/audit/ke-hoach-audit-giai-doan-1-luu-y.md.
+ * Plan: docs/audit/audit-phase-1-plan.md. Điểm phải làm đúng: docs/audit/audit-phase-1-notes.md.
  *
  * Luồng file trong runs/<runId>/:
  *   cards.json (Card) -> graphs.json (Graph) -> goals.json (B1) -> bundles.json (B2) -> findings.json (B3)
@@ -60,6 +60,8 @@ export const ProducerSchema = z
 const fileHeader = (stage: z.infer<typeof ProducerSchema>["stage"]) => ({
   schemaVersion: z.literal(AuditSchemaVersion),
   runId: z.string().min(1),
+  /** Snapshot chỉ chứa code của contest. B3 và Judge phải mở đúng snapshot này; mọi file trong một lần chạy dùng chung. */
+  snapshotId: z.string().min(1),
   repo: z.string().min(1),
   producer: ProducerSchema.refine((p) => p.stage === stage, `producer.stage phải là "${stage}"`),
 })
@@ -79,8 +81,10 @@ const rejectForbiddenKeys = (value: unknown, ctx: z.RefinementCtx) => {
  * Một card = nguyên 1 hàm, 1 modifier, hoặc phần đầu 1 contract.
  * - `code` phải trùng y các dòng `startLine..endLine` trong file. `startLine` là dòng có chữ `function`/`modifier`/
  *   `contract` (không tính comment NatSpec phía trên), để khớp `locators` của dataset.
- * - `modifiers`: mã card của modifier bọc hàm, theo thứ tự viết. Modifier ngoài phạm vi (thư viện) thì không có card,
- *   ghi tên vào `externalCalls` của card modifier đó hoặc bỏ qua.
+ * - `modifiers`: mã card của modifier trong phạm vi bọc hàm, theo thứ tự viết.
+ * - `modifierNames`: TÊN mọi modifier bọc hàm, kể cả modifier ngoài phạm vi (`onlyOwner`, `nonReentrant` của
+ *   OpenZeppelin), theo thứ tự viết, không kèm tham số. B3 đọc trường này; modifier có card thì mã của nó cũng nằm
+ *   trong `modifiers`. Modifier ngoài phạm vi không được đẩy vào `calls`.
  * - `readsState`/`writesState`: lấy từ Slither, dạng `Contract.biến` theo contract khai báo. Cần CẢ HAI (proposal chỉ
  *   có writes) vì B2 kéo code theo biến state.
  * - `calls`: hàm trong phạm vi được gọi (mã card). `externalCalls`: gọi ra ngoài phạm vi hoặc qua interface,
@@ -100,6 +104,7 @@ export const CardSchema = z
     visibility: z.enum(["external", "public", "internal", "private"]).optional(),
     mutability: z.enum(["view", "pure", "payable", "nonpayable"]).optional(),
     modifiers: z.array(CardIdSchema).default([]),
+    modifierNames: z.array(z.string().min(1)).default([]),
     readsState: z.array(SymbolSchema).default([]),
     writesState: z.array(SymbolSchema).default([]),
     declaresState: z.array(SymbolSchema).default([]),
@@ -112,9 +117,20 @@ export const CardSchema = z
   .refine(lineSpanOk, { message: "endLine < startLine", path: ["endLine"] })
   .refine((c) => c.id.startsWith(`${c.file}:${c.contract}`), { message: "id phải bắt đầu bằng file:contract", path: ["id"] })
   .refine((c) => c.kind === "header" || c.symbol !== undefined, { message: "hàm và modifier cần symbol", path: ["symbol"] })
+  .refine(
+    (c) =>
+      c.modifiers.every((id) => {
+        const name = id.slice(id.lastIndexOf(".") + 1).replace(/\(.*$/, "")
+        return c.modifierNames.includes(name)
+      }),
+    { message: "modifierNames phải ghi tên của mọi modifier trong modifiers", path: ["modifierNames"] },
+  )
 export type Card = z.infer<typeof CardSchema>
 
-/** `method: "text"` khi Slither không compile được: card cắt theo chữ, `readsState`/`writesState` có thể rỗng. */
+/**
+ * `method: "text"` khi Slither không compile được: card cắt theo chữ, `readsState`/`writesState` có thể rỗng.
+ * Text mode không được im lặng: bắt buộc có `warnings` và `producer.flags.textFallback: true` để B3 hạ confidence.
+ */
 export const CardsFileSchema = z
   .object({
     ...fileHeader("card"),
@@ -123,6 +139,15 @@ export const CardsFileSchema = z
     cards: z.array(CardSchema).min(1),
   })
   .strict()
+  .superRefine((f, ctx) => {
+    if (f.method !== "text") return
+    if (f.warnings.length === 0) {
+      ctx.addIssue({ code: "custom", path: ["warnings"], message: 'method "text" bắt buộc có cảnh báo, không được im lặng' })
+    }
+    if (f.producer.flags.textFallback !== true) {
+      ctx.addIssue({ code: "custom", path: ["producer", "flags", "textFallback"], message: 'method "text" cần producer.flags.textFallback = true' })
+    }
+  })
   .superRefine(rejectForbiddenKeys)
 export type CardsFile = z.infer<typeof CardsFileSchema>
 
@@ -331,12 +356,26 @@ export const FindingEvidenceSchema = z
   .strict()
   .refine(lineSpanOk, { message: "endLine < startLine", path: ["endLine"] })
 
+/** Judge chỉ đọc target từ dòng `Target: Contract.hàm`, không đọc heading `## Target`. */
+const reportKeyValues = (report: string, key: string): string[] => {
+  const pattern = new RegExp(`^\\s*(?:[-*]\\s+)?\\*{0,2}${key}\\*{0,2}\\s*:\\s*(\\S.*)$`, "i")
+  return report.split(/\r?\n/).flatMap((line) => {
+    const match = pattern.exec(line)
+    return match ? [match[1]!.trim().replace(/^`+|`+$/g, "").trim()] : []
+  })
+}
+
+/** `SnapshotIngestion` từ chối report lớn hơn 64.000 byte; contract phải chặn cùng ngưỡng để B3 không tạo file Judge bỏ. */
+const ReportMaxBytes = 64_000
+const reportBytes = (report: string) => new TextEncoder().encode(report).byteLength
+
 /**
  * - `severity`: đầu ra chính chỉ HIGH/MEDIUM (Audit đo trên H/M); Low trở xuống không ghi vào file này.
  * - `targetSymbols`: hàm bị nhắm dạng `Contract.hàm` (đúng dạng Judge đọc được và dataset dùng).
  * - `citesEvidence`: dòng phải nằm trong một card cùng file (checkAuditArtifactLinks kiểm).
- * - `reportMarkdown`: bản đưa cho Judge (CandidateFinding.reportMarkdown). Phải có đủ hàm bị nhắm, nguyên nhân gốc,
- *   và cách tấn công hoặc hậu quả; thiếu thì Judge không tách được claim và trả "không chấm được".
+ * - `reportMarkdown`: bản đưa cho Judge (CandidateFinding.reportMarkdown). Đúng mẫu `Target: Contract.hàm`,
+ *   `Root cause: ...`, `Attack scenario: ...` hoặc `Impact: ...`; tối đa 64.000 byte UTF-8. Dòng `Target:` phải khớp
+ *   đúng `targetSymbols`; thiếu hoặc dùng heading `## Target` thì Judge không tách được claim.
  * - `judge`: Judge gắn sau. Giai đoạn 1 CHỈ gắn, không xoá finding (Judge mới bắt được 2/10 ca invalid ở bản val).
  * - `extraCardIds`: card B3 tự đọc thêm ngoài bundle, để biết B2 thiếu gì.
  */
@@ -361,6 +400,24 @@ export const AuditFindingRecordSchema = z
   })
   .strict()
   .refine((f) => f.attack.trim() !== "" || f.impact.trim() !== "", { message: "cần attack hoặc impact", path: ["attack"] })
+  .superRefine((f, ctx) => {
+    if (reportBytes(f.reportMarkdown) > ReportMaxBytes) {
+      ctx.addIssue({ code: "custom", path: ["reportMarkdown"], message: `report vượt ${ReportMaxBytes} byte UTF-8` })
+    }
+    const reported = new Set(reportKeyValues(f.reportMarkdown, "Target"))
+    for (const symbol of f.targetSymbols) {
+      if (!reported.has(symbol)) ctx.addIssue({ code: "custom", path: ["reportMarkdown"], message: `thiếu dòng Target: ${symbol}` })
+    }
+    for (const symbol of reported) {
+      if (!f.targetSymbols.includes(symbol)) ctx.addIssue({ code: "custom", path: ["reportMarkdown"], message: `Target: ${symbol} không có trong targetSymbols` })
+    }
+    if (reportKeyValues(f.reportMarkdown, "Root cause").length === 0) {
+      ctx.addIssue({ code: "custom", path: ["reportMarkdown"], message: "thiếu dòng Root cause:" })
+    }
+    if (reportKeyValues(f.reportMarkdown, "Attack scenario").length === 0 && reportKeyValues(f.reportMarkdown, "Impact").length === 0) {
+      ctx.addIssue({ code: "custom", path: ["reportMarkdown"], message: "thiếu dòng Attack scenario: hoặc Impact:" })
+    }
+  })
 export type AuditFindingRecord = z.infer<typeof AuditFindingRecordSchema>
 
 export const FindingsFileSchema = z
@@ -399,8 +456,9 @@ export const checkAuditArtifactLinks = (a: AuditArtifacts): AuditLinkIssue[] => 
     if (!cards.has(id)) issues.push({ file, path, message: `mã card không có trong cards.json: ${id}` })
   }
   if (cards.size !== a.cards.cards.length) issues.push({ file: "cards", path: "cards", message: "trùng mã card" })
-  const runIds = [a.cards, a.graphs, a.goals, a.bundles, a.findings].filter((f) => f !== undefined).map((f) => f.runId)
-  if (new Set(runIds).size > 1) issues.push({ file: "cards", path: "runId", message: "các file thuộc nhiều lần chạy khác nhau" })
+  const files = [a.cards, a.graphs, a.goals, a.bundles, a.findings].filter((f) => f !== undefined)
+  if (new Set(files.map((f) => f.runId)).size > 1) issues.push({ file: "cards", path: "runId", message: "các file thuộc nhiều lần chạy khác nhau" })
+  if (new Set(files.map((f) => f.snapshotId)).size > 1) issues.push({ file: "cards", path: "snapshotId", message: "các file dùng nhiều snapshot khác nhau" })
 
   a.cards.cards.forEach((c, i) => {
     c.modifiers.forEach((m, j) => need("cards", `cards.${i}.modifiers.${j}`, m))

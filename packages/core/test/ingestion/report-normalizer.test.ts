@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { draftClaim, isVerbatimExcerpt, leadParagraph, withExtracted } from "../../src/ingestion/report-normalizer"
+import { draftClaim, isVerbatimExcerpt, leadParagraph, missingFields, withExtracted } from "../../src/ingestion/report-normalizer"
 
 // Code4rena layout: a linked title, a credit line, the cause in the opening paragraph, then other sections.
 const code4rena = `## [[M-03] The buyer can be front-run by the seller](https://github.com/code-423n4/example/issues/1)
@@ -87,5 +87,22 @@ describe("bare function targets", () => {
   ])("does not guess a name %s", async (_case, name) => {
     const { resolveBareName } = await import("../../src/ingestion/target-resolver")
     expect(await resolveBareName([name], paths, read)).toBeUndefined()
+  })
+})
+
+describe("Vietnamese report in the harness template", () => {
+  test("keeps Target, Root cause and Attack scenario readable by the Judge", () => {
+    const report = [
+      "Target: LotteryMath.calculateNewProfit",
+      "Root cause: Thiếu phép chia cho PERCENTAGE_BASE khi tính lợi nhuận.",
+      "Attack scenario: Người dùng gọi executeDraw và nhận lợi nhuận sai.",
+      "Impact: Quỹ protocol bị thất thoát.",
+    ].join("\n")
+    const draft = draftClaim(report)
+    expect(draft.targets).toEqual([{ contract: "LotteryMath", functionName: "calculateNewProfit", explicit: true }])
+    expect(draft.rootCause).toBe("Thiếu phép chia cho PERCENTAGE_BASE khi tính lợi nhuận.")
+    expect(draft.attackScenario).toBe("Người dùng gọi executeDraw và nhận lợi nhuận sai.")
+    expect(draft.impact).toBe("Quỹ protocol bị thất thoát.")
+    expect(missingFields(draft, true)).toEqual([])
   })
 })

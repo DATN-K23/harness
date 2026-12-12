@@ -1,7 +1,4 @@
-# Kế hoạch Audit Mode, giai đoạn 1: 5 phần cho 5 người (bản 4)
-
-Ngày 11/12/2026. Bản nháp để Pon hỏi nhóm, **chưa implement**.
-Bám theo proposal (`audit-pipeline-proposal-vi.md`) và mã Hound gốc (`harness/.hound_reference`). Tên kỹ thuật trong ngoặc là để tra lại trong proposal, không cần nhớ.
+# Kế hoạch Audit Mode, giai đoạn 1
 
 ## Kết luận nhanh
 
@@ -9,12 +6,12 @@ Bám theo proposal (`audit-pipeline-proposal-vi.md`) và mã Hound gốc (`harne
 - Mỗi phần là **một hộp: nhận file JSON, ghi file JSON**. Không ai gọi thẳng code của người khác, nên 5 người làm song song được.
 - Chỉ có **1 quy ước bắt buộc với cả nhóm: mã card** (tên duy nhất của mỗi hàm, mục 3.1). Phần Card đặt mã này, mọi phần khác chỉ dùng lại.
 - **Card là gốc của mọi phần.** Quang Vinh nộp `cards.json` mẫu sớm nhất, và việc đầu tiên là thử Slither trên cả 22 contest (không tốn tiền model).
-- Các điểm **"phải làm đúng"** của từng phần nằm ở file riêng `ke-hoach-audit-giai-doan-1-luu-y.md`. Đây là các điểm proposal đã chứng minh: làm sai thì phần sau hỏng theo.
+- Các điểm **"phải làm đúng"** của từng phần nằm ở file riêng `audit-phase-1-notes.md`. Đây là các điểm proposal đã chứng minh: làm sai thì phần sau hỏng theo.
 
 ## 1. Luồng chạy
 
 ```
-Repo contest (chỉ code + README công khai)
+Snapshot contest (chỉ code + file cấu hình build)
   │
   ├─► [Card]  Quang Vinh ─► cards.json ───────────────────────────┐
   │                            │                                   │
@@ -31,6 +28,14 @@ Repo contest (chỉ code + README công khai)
 ```
 
 Mọi file của một lần chạy nằm chung thư mục `runs/<mã-lần-chạy>/`, kèm `config.json` ghi mọi cờ đã dùng.
+
+### 1.1. Đầu vào: snapshot chỉ code (R2)
+
+Tạo snapshot từ thư mục contest nhưng **chỉ lấy code và file cấu hình build cần để compile** (`src/`, `lib/`, `foundry.toml`, `remappings.txt`, `package.json`…). Tuyệt đối không lấy `finding/`, `cases.json`, `report/`, `CASES_LOG.md`, `meta.json`, `.git`.
+
+Bộ tạo snapshot phải có hàm chặn: gặp các đường dẫn trên thì **báo lỗi và dừng**, kể cả khi `--include-root` trỏ quá rộng. Sau khi tạo, kiểm lại danh sách file trong manifest.
+
+Mọi file JSON của pipeline ghi `snapshotId` ở phần đầu (cùng `runId`). B3 và Judge dùng đúng `snapshotId` đó; `checkAuditArtifactLinks` báo lỗi nếu các file lệch `snapshotId`.
 
 ## 2. Bảng tóm tắt
 
@@ -56,33 +61,27 @@ Mọi file của một lần chạy nằm chung thư mục `runs/<mã-lần-ch�
 - Modifier: `src/Vault.sol:Vault.onlyOwner`. Phần đầu contract: `src/Vault.sol:Vault#header`.
 - Mỗi card hàm còn có `symbol` dạng `Contract.hàm` (vd `Vault.withdraw`), đúng dạng `required_functions` của dataset, để chấm điểm.
 
-Schema card khác `Card` của proposal (Hound + 5 trường): harness viết bằng TypeScript nên không cần giữ tương thích Hound (Python); mã card đọc được và có `symbol` để khớp thẳng dataset; dùng số dòng thay offset ký tự vì Judge và dataset đều trích theo dòng.
+Schema card khác `Card` của proposal (Hound + các trường bổ sung cho harness): harness viết bằng TypeScript nên không cần giữ tương thích Hound (Python); mã card đọc được và có `symbol` để khớp thẳng dataset; dùng số dòng thay offset ký tự vì Judge và dataset đều trích theo dòng.
 
 ### 3.2 Các file và trường chính
 
 | File | Ai ghi | Trường chính |
 |---|---|---|
-| `cards.json` | Card | `method` (slither/text), `cards[]`: `id`, `kind`, `symbol`, `file`, `startLine`/`endLine`, `code`, `modifiers`, `readsState`, `writesState`, `declaresState`, `calls`, `externalCalls`, `tokenEstimate` |
+| `cards.json` | Card | `method` (slither/text), `warnings`, `cards[]`: `id`, `kind`, `symbol`, `file`, `startLine`/`endLine`, `code`, `modifiers`, `modifierNames`, `readsState`, `writesState`, `declaresState`, `calls`, `externalCalls`, `tokenEstimate` |
 | `graphs.json` | Graph | `graphs[]`: `name`, `focus`, `nodes[]` (`id`, `type`, `title`, `cardIds` ≥1), `edges[]` (`from`, `to`, `type`, `cardIds`). Bản đồ đầu là `SystemArchitecture` |
 | `goals.json` | B1 | `goals[]`: `id` (G-01), `entryCardId`, `steps[]` (`n`, dòng, `action`, `kind`), `question`, `targetSteps`, `focusCardIds`, `graphNames`, `priors` (rỗng ở giai đoạn 1) |
-| `bundles.json` | B2 | `bundles[]`: `goalId`, `cards[]` (`id`, `why[]`: focus/graph+rank/state/modifier/header), `stateTable`, `tokenEstimate` ≤ `tokenBudget` |
+| `bundles.json` | B2 | `bundles[]`: `goalId`, `cards[]` (`id`, `why[]`: focus/graph+rank/state/modifier/header), `stateTable`, `tokenEstimate` ≤ `tokenBudget` (mặc định 64k, là cờ) |
 | `findings.json` | B3 | `findings[]`: `findingId` (F-01), `goalIds`, `title`, `severity` (HIGH/MEDIUM), `confidence`, `targetSymbols`, `rootCause`, `attack`/`impact`, `citesEvidence`, `extraCardIds`, `reportMarkdown`, `judge` |
 
-Mọi file có chung phần đầu: `schemaVersion`, `runId`, `repo`, `producer` (phần nào, model nào, cờ nào, cho R1).
-
-### 3.3 Những điều file contract tự kiểm
-
-- Mã card đúng quy ước; mọi mã card, tên bản đồ, goal được nhắc tới đều có thật ở file đứng trước (`checkAuditArtifactLinks`).
-- Không có trường mang tên bị cấm như `label`, `score`, `token` (R2, giống trajectory event). Vì vậy nút graph dùng `title`, B2 ghi `rank` chứ không ghi điểm.
-- Bundle không vượt ngân sách token; dòng trích của finding nằm trong một card; finding có attack hoặc impact (Judge cần).
+Mọi file có chung phần đầu: `schemaVersion`, `runId`, `snapshotId`, `repo`, `producer` (phần nào, model nào, cờ nào, cho R1).
 
 ## 4. Từng phần làm gì
 
-Các điểm "phải làm đúng" của từng phần nằm ở file riêng: [ke-hoach-audit-giai-doan-1-luu-y.md](ke-hoach-audit-giai-doan-1-luu-y.md).
+Các điểm "phải làm đúng" của từng phần nằm ở file riêng: [audit-phase-1-notes.md](audit-phase-1-notes.md).
 
 ### 4.1 Card: Quang Vinh
 
-**Làm gì:** dùng Slither đọc code đã compile, cắt mỗi hàm, mỗi modifier và phần đầu mỗi contract thành 1 card, kèm thông tin: modifier nào bọc hàm, biến state nào được đọc/ghi, hàm nào được gọi.
+**Làm gì:** dùng Slither đọc code đã compile, cắt mỗi hàm, mỗi modifier và phần đầu mỗi contract thành 1 card, kèm thông tin: modifier nào bọc hàm (cả tên modifier ngoài phạm vi như `onlyOwner`, `nonReentrant`), biến state nào được đọc/ghi, hàm nào được gọi.
 
 Điểm phải làm đúng: xem file lưu ý, mục cùng tên.
 

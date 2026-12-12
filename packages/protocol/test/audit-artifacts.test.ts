@@ -8,19 +8,22 @@ import {
   GraphsFileSchema,
 } from "../src/audit-artifacts"
 
-const head = (stage: string) => ({ schemaVersion: 1, runId: "run-1", repo: "2023-03-wenwin", producer: { stage } })
+const head = (stage: string) => ({ schemaVersion: 1, runId: "run-1", snapshotId: "snap-1", repo: "2023-03-wenwin", producer: { stage } })
 const DRAW = "src/Lottery.sol:Lottery.executeDraw()"
 const MATH = "src/LotteryMath.sol:LotteryMath.calculateNewProfit(int256,uint256,uint256,uint256,bool,uint256)"
 const HEADER = "src/Lottery.sol:Lottery#header"
+const GUARD = "src/Lottery.sol:Lottery.onlyOwner()"
 
 const cards = {
   ...head("card"),
   method: "slither",
   cards: [
     { id: HEADER, kind: "header", contract: "Lottery", file: "src/Lottery.sol", startLine: 20, endLine: 60, code: "contract Lottery {", declaresState: ["Lottery.currentNetProfit"], tokenEstimate: 300 },
+    { id: GUARD, kind: "modifier", symbol: "Lottery.onlyOwner", contract: "Lottery", file: "src/Lottery.sol", startLine: 62, endLine: 64, code: "modifier onlyOwner() {", tokenEstimate: 20 },
     {
       id: DRAW, kind: "function", symbol: "Lottery.executeDraw", contract: "Lottery", file: "src/Lottery.sol",
       startLine: 133, endLine: 142, code: "function executeDraw() ...", visibility: "external", mutability: "nonpayable",
+      modifiers: [GUARD], modifierNames: ["onlyOwner", "nonReentrant"],
       readsState: ["Lottery.currentNetProfit"], writesState: ["Lottery.currentNetProfit"], calls: [MATH], tokenEstimate: 120,
     },
     { id: MATH, kind: "function", symbol: "LotteryMath.calculateNewProfit", contract: "LotteryMath", file: "src/LotteryMath.sol", startLine: 35, endLine: 56, code: "function calculateNewProfit(...)", tokenEstimate: 200 },
@@ -60,7 +63,7 @@ const findings = {
     findingId: "F-01", goalIds: ["G-01"], title: "Lợi nhuận bị tính sai", severity: "HIGH", confidence: "MEDIUM",
     targetSymbols: ["LotteryMath.calculateNewProfit"], rootCause: "Thiếu chia cho PERCENTAGE_BASE", impact: "currentNetProfit âm sai",
     citesEvidence: [{ filePath: "src/LotteryMath.sol", startLine: 40, endLine: 45, explanation: "Nhân hệ số phần trăm nhưng không chia" }],
-    reportMarkdown: "## Target\nLotteryMath.calculateNewProfit\n## Root cause\n...\n## Impact\n...",
+    reportMarkdown: "Target: LotteryMath.calculateNewProfit\nRoot cause: Thiếu phép chia cho PERCENTAGE_BASE\nAttack scenario: Người dùng gọi executeDraw và lợi nhuận bị tính sai",
   }],
 }
 
@@ -79,10 +82,10 @@ describe("audit artifacts", () => {
 
   test("từ chối mã card sai quy ước và card thiếu symbol", () => {
     const bad = structuredClone(cards)
-    bad.cards[1]!.id = "Lottery.executeDraw"
+    bad.cards.find((c) => c.id === DRAW)!.id = "Lottery.executeDraw"
     expect(CardsFileSchema.safeParse(bad).success).toBe(false)
     const noSymbol = structuredClone(cards) as typeof cards
-    delete (noSymbol.cards[1] as { symbol?: string }).symbol
+    delete (noSymbol.cards.find((c) => c.id === DRAW) as { symbol?: string }).symbol
     expect(CardsFileSchema.safeParse(noSymbol).success).toBe(false)
   })
 
@@ -123,6 +126,52 @@ describe("audit artifacts", () => {
     const bare = structuredClone(findings)
     bare.findings[0]!.impact = ""
     expect(FindingsFileSchema.safeParse(bare).success).toBe(false)
+  })
+
+  test("modifier ngoài phạm vi vẫn có tên, modifier trong phạm vi phải có tên", () => {
+    expect(CardsFileSchema.safeParse(cards).success).toBe(true)
+    const missing = structuredClone(cards)
+    missing.cards.find((c) => c.id === DRAW)!.modifierNames = []
+    expect(CardsFileSchema.safeParse(missing).success).toBe(false)
+  })
+
+  test("text fallback bắt buộc cảnh báo và cờ textFallback", () => {
+    const text = structuredClone(cards) as Record<string, unknown>
+    text.method = "text"
+    text.warnings = []
+    text.producer = { stage: "card", flags: {} }
+    expect(CardsFileSchema.safeParse(text).success).toBe(false)
+    text.warnings = ["Slither không compile được"]
+    ;(text.producer as { flags: Record<string, boolean> }).flags.textFallback = true
+    expect(CardsFileSchema.safeParse(text).success).toBe(true)
+  })
+
+  test("report phải dùng dòng Target khớp targetSymbols và đúng mẫu Judge", () => {
+    const heading = structuredClone(findings)
+    heading.findings[0]!.reportMarkdown = "## Target\nLotteryMath.calculateNewProfit\n## Root cause\n...\n## Impact\n..."
+    expect(FindingsFileSchema.safeParse(heading).success).toBe(false)
+    const mismatch = structuredClone(findings)
+    mismatch.findings[0]!.reportMarkdown = "Target: Lottery.executeDraw\nRoot cause: ...\nImpact: ..."
+    expect(FindingsFileSchema.safeParse(mismatch).success).toBe(false)
+    const noRoot = structuredClone(findings)
+    noRoot.findings[0]!.reportMarkdown = "Target: LotteryMath.calculateNewProfit\nAttack scenario: ..."
+    expect(FindingsFileSchema.safeParse(noRoot).success).toBe(false)
+  })
+
+  test("report tiếng Việt bị chặn theo 64.000 byte, không theo số ký tự", () => {
+    const fits = structuredClone(findings)
+    fits.findings[0]!.reportMarkdown = `Target: LotteryMath.calculateNewProfit\nRoot cause: ${"ầ".repeat(20_000)}\nImpact: ...`
+    expect(FindingsFileSchema.safeParse(fits).success).toBe(true)
+    const over = structuredClone(findings)
+    over.findings[0]!.reportMarkdown = `Target: LotteryMath.calculateNewProfit\nRoot cause: ${"ầ".repeat(22_000)}\nImpact: ...`
+    expect(over.findings[0]!.reportMarkdown.length).toBeLessThan(100_000)
+    expect(FindingsFileSchema.safeParse(over).success).toBe(false)
+  })
+
+  test("các file phải cùng snapshot", () => {
+    const a = parsed()
+    a.goals.snapshotId = "snap-2"
+    expect(checkAuditArtifactLinks(a).map((i) => i.path)).toContain("snapshotId")
   })
 
   test("bắt mã card không có, tổng token sai và dòng trích nằm ngoài card", () => {

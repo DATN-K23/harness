@@ -21,6 +21,7 @@
 | Card phần đầu contract chứa dòng kế thừa, struct, enum và **khai báo biến state**. | B3 cần biết biến khai báo kiểu gì, giá trị ban đầu là gì. |
 | Hàm được kế thừa: card thuộc contract **viết ra** hàm đó, không nhân bản cho từng contract con. | Tránh trùng card, tránh 1 hàm có nhiều mã. |
 | **Chỉ cắt file trong phạm vi contest**. Thư viện ngoài (OpenZeppelin…), test, mock thì không làm card; ghi tên hàm ngoài phạm vi vào `externalCalls`, không nhét vào `calls`. | Trên Nado, bỏ phần ngoài phạm vi giảm 81% chữ thừa. `calls` chỉ chứa mã card có thật nên không thể chứa hàm ngoài phạm vi. |
+| **Slither chạy trên snapshot** (snapshot có sẵn `lib/`, `foundry.toml`… để compile) nhưng **chỉ làm card cho file trong phạm vi**, giữ nguyên đường dẫn tương đối từ gốc snapshot. | B3 và Judge đọc code qua cùng snapshot. Đường dẫn hay số dòng trong card lệch snapshot thì dẫn chứng của finding trỏ sai chỗ. |
 | **Không compile được**: chuyển sang cắt theo chữ, ghi `method: "text"`, bắt buộc `warnings` không rỗng và `producer.flags.textFallback: true`. B3 hạ `confidence` xuống LOW cho finding dựa vào modifier hoặc state. Không được im lặng. | Phải biết kết quả nào chạy trên dữ liệu kém; text mode không có dữ liệu modifier/state đáng tin. |
 
 **Lưu ý thêm**
@@ -39,7 +40,7 @@
 | Đưa **card** cho model (kèm mã card), không đưa file thô. | Có vậy model mới trả đúng mã card để nối. |
 | Bản đồ **chỉ mô tả hệ thống, không ghi nhận xét lỗi**. Hound cũng để trống phần "nhận xét/giả định" khi dựng. | Tìm lỗi là việc của B3. Nếu bản đồ đã có ý kiến lỗi thì B2, B3 bị dắt theo. |
 | Mỗi bản đồ **phủ toàn hệ thống theo góc nhìn của nó**, không chia theo file hay theo contract. | Lỗi nặng thường nằm ở chỗ 2 contract gặp nhau. Chia theo contract sẽ mù đúng chỗ đó. |
-| Dựng **1 lần mỗi contest** rồi lưu lại dùng lại. Ghi model và số vòng vào `config.json`. | Đây là phần chuẩn bị tốn token nhất. |
+| Dựng **1 lần mỗi contest** rồi lưu lại dùng lại. Ghi model và số vòng vào `producer.model` / `producer.flags` của `graphs.json`. | Đây là phần chuẩn bị tốn token nhất. |
 
 **Tự kiểm:** tỉ lệ nút có mã card (mục tiêu 100%); số nút lẻ loi; mỗi bản đồ có focus khác nhau.
 
@@ -50,14 +51,14 @@
 | Điểm | Vì sao |
 |---|---|
 | **Chọn hàm nào để sinh goal:** hàm public/external có ghi state hoặc chuyển tiền. Bỏ hàm chỉ đọc, getter. | Chi phí tăng theo số goal (có thể gấp ~10 lần), nên phải chọn. |
-| **Có trần số goal** cho cả repo (đề xuất 10 ở giai đoạn 1) và trần mỗi hàm. Ghi vào `config.json`. | Như trên. |
+| **Có trần số goal** cho cả repo (đề xuất 10 ở giai đoạn 1) và trần mỗi hàm. Ghi vào `producer.flags` của `goals.json`. | Như trên. |
 | Khi tách bước, **chỉ mô tả code làm gì, không đoán bước nào có lỗi**. Mỗi bước giữ số dòng. | Phần "đoán lỗi" để cho bước sinh goal (và RAG sau này). Bước tách mà đoán lỗi thì RAG sau này không dùng được. |
 | Tách riêng thành 1 bước mỗi khi có: **gọi ra contract khác, đọc giá, phép tính tỉ lệ/chia, kiểm quyền, ghi state**. Gộp các dòng vụn vặt. | Đây là chỗ lỗi hay nằm. Gộp chung thì lỗi bị chìm. |
 | **Mỗi goal là 1 nghi vấn**, kiểm được, nói rõ bước nào (`targetSteps`) và cần xem hàm/biến nào (`focusCardIds`). | B2 dùng `focusCardIds` làm điểm xuất phát. Thiếu thì B2 không biết gom từ đâu. |
 | Goal **không đưa ra bằng chứng khai thác**. Chỉ nêu điều cần kiểm. | Chứng minh là việc của B3. |
 | Bỏ goal trùng nhau (cùng hàm, cùng nghi vấn). | Mỗi goal tốn 1 lượt B2 + B3. |
 
-**Lưu ý về chấm điểm (việc của scorer):** goal trong dataset viết trung lập, chỉ nói vùng code (vì không được lộ đáp án). Goal của B1 theo proposal thì nêu nghi vấn cụ thể. Không mâu thuẫn: scorer chấm B1 bằng **trùng vùng code** (`focusCardIds` có chạm `target_entrypoint` hoặc `required_functions` của case không), không so câu chữ. B1 không đọc dataset.
+**Lưu ý về chấm điểm (việc của scorer):** goal trong dataset viết trung lập, chỉ nói vùng code (vì không được lộ đáp án). Goal của B1 theo proposal thì nêu nghi vấn cụ thể. Không mâu thuẫn: scorer chấm B1 bằng **trùng vùng code** (`symbol` của các card trong `focusCardIds` có trùng `target_entrypoint` hoặc `required_functions` của case không), không so câu chữ. B1 không đọc dataset.
 
 ## 4. B2 Gom code: Đức Toàn
 
@@ -69,13 +70,13 @@
 | `focusCardIds` của goal luôn được tính như 1 phiếu hạng nhất. | Giữ việc gom quanh đúng chỗ B1 chỉ ra. |
 | **Kéo theo biến state, không chỉ theo "hàm gọi hàm".** | Nhiều lỗi xảy ra giữa 2 hàm không gọi nhau nhưng dùng chung biến (reentrancy, lệch sổ sách). |
 | Kéo theo biến state **có trần** (đề xuất tối đa 5 hàm mỗi biến, ưu tiên hàm ghi). Bỏ qua biến dùng ở khắp nơi như cờ khoá. | Nếu không, bundle phình ra cả repo. |
-| **Luôn kèm modifier của hàm đã chọn và card phần đầu contract** (khai báo biến). | Thiếu modifier thì B3 báo sai "không kiểm quyền". Thiếu khai báo biến thì B3 đoán kiểu dữ liệu. |
+| **Luôn kèm card của modifier trong phạm vi (`modifiers`) và card phần đầu contract** (khai báo biến). Modifier thư viện không có card: B3 đọc tên qua `modifierNames`. | Thiếu modifier thì B3 báo sai "không kiểm quyền". Thiếu khai báo biến thì B3 đoán kiểu dữ liệu. |
 | **Mọi card chọn phải là mã có thật trong `cards.json`.** Không có vòng model "đủ chưa, thiếu hàm gì". | Proposal chỉ ra vòng hỏi này làm model bịa tên hàm không tồn tại và lặp vô tận. |
 | Ghi `why` cho từng card (từ focus / bản đồ nào / kéo theo biến nào). | Giai đoạn 2 cần biết nguồn nào giúp ích, nguồn nào chỉ thêm rác. |
 | Ngân sách token của B2 là cờ, **mặc định 64k** (`tokenBudget`). Phải nhỏ hơn cửa sổ model B3 trừ phần prompt; B3 có trần token riêng, không dùng chung ngân sách này. | Ngân sách cố định sẽ vỡ khi đổi model; tách trần B2 và B3 để không cắt cụt prompt phản biện. |
 | Kèm **bảng biến state** (`stateTable`): biến nào, ai ghi, ai đọc, ai bảo vệ. | Proposal gọi là "ma trận State-Pivot", giúp B3 thấy ngay điểm chạm giữa các hàm. |
 
-**Việc của scorer, không phải B2:** đổi tên hàm trong `required_functions` của dataset sang `symbol` để chấm `required_recall` (bao nhiêu hàm cần thiết lọt vào bundle) và `noise` (bao nhiêu hàm thừa). B2 và mọi artifact không được đọc dataset hay `required_functions` (R2); nếu hàm trong dataset nằm ngoài phạm vi thì scorer loại khỏi mẫu số và báo riêng.
+**Việc của scorer, không phải B2:** so `symbol` của các card trong bundle với `required_functions` của dataset (cùng dạng `Contract.hàm`, không cần đổi tên) để chấm `required_recall` (bao nhiêu hàm cần thiết lọt vào bundle) và `noise` (bao nhiêu hàm thừa). B2 và mọi artifact không được đọc dataset hay `required_functions` (R2); nếu hàm trong dataset nằm ngoài phạm vi thì scorer loại khỏi mẫu số và báo riêng.
 
 ## 5. B3 Tìm lỗi: Nhật Đạt
 

@@ -27,7 +27,7 @@ Snapshot contest (chỉ code + file cấu hình build)
             [B3 Tìm lỗi] Nhật Đạt ──► findings.json ──► Judge có sẵn gắn nhãn ──► report
 ```
 
-Mọi file của một lần chạy nằm chung thư mục `runs/<mã-lần-chạy>/`, kèm `config.json` ghi mọi cờ đã dùng.
+Mọi file của một lần chạy nằm chung thư mục `runs/<mã-lần-chạy>/`. Cờ và model của từng phần ghi trong `producer.flags` / `producer.model` ở phần đầu file mà phần đó tạo ra (R1).
 
 ### 1.1. Đầu vào: snapshot chỉ code (R2)
 
@@ -41,11 +41,11 @@ Mọi file JSON của pipeline ghi `snapshotId` ở phần đầu (cùng `runId`
 
 | Phần | Người | Nhận | Ghi ra | Gọi model? | Để giai đoạn 2 |
 |---|---|---|---|---|---|
-| Card | Quang Vinh | Repo | `cards.json` | Không | Tối ưu cách cắt khi không compile được |
-| Graph | Bảo An | Repo + `cards.json` | `graphs.json` | Có | Chọn số graph, số vòng dựng tốt nhất |
+| Card | Quang Vinh | Snapshot (mục 1.1) | `cards.json` | Không | Tối ưu cách cắt khi không compile được |
+| Graph | Bảo An | `cards.json` | `graphs.json` | Có | Chọn số graph, số vòng dựng tốt nhất |
 | B1 Goal | Thế Vinh | `cards.json` (+ graph) | `goals.json` | Có | Cắm RAG bug cũ vào |
 | B2 Gom code | Đức Toàn | 1 goal + `cards.json` + `graphs.json` | `bundles.json` | Có, nhẹ | Giảm điểm phần đã xem nhiều, chỉnh các hệ số |
-| B3 Tìm lỗi | Nhật Đạt | 1 goal + 1 bundle | `findings.json` | Có | Dùng Judge để lọc bỏ finding sai |
+| B3 Tìm lỗi | Nhật Đạt | 1 goal + 1 bundle + `cards.json` (lấy code) | `findings.json` | Có | Dùng Judge để lọc bỏ finding sai |
 
 ---
 

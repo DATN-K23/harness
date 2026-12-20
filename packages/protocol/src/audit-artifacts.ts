@@ -286,7 +286,7 @@ export const GoalsFileSchema = z
 export type GoalsFile = z.infer<typeof GoalsFileSchema>
 
 // ---------------------------------------------------------------------------------------------------------------------
-// 4. bundles.json — phần B2 (Đức Toàn). Theo Scatter-Gather + VN-RRF + State-Pivot + knapsack (proposal mục 4–5).
+// 4. bundles.json — phần B2 (Đức Toàn). Theo Scatter-Gather + VN-RRF + State-Pivot + greedy score selection.
 // ---------------------------------------------------------------------------------------------------------------------
 
 /**

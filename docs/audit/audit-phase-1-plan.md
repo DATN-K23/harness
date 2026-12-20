@@ -70,7 +70,7 @@ Schema card khác `Card` của proposal (Hound + các trường bổ sung cho ha
 | `cards.json` | Card | `method` (slither/text), `warnings`, `cards[]`: `id`, `kind`, `symbol`, `file`, `startLine`/`endLine`, `code`, `modifiers`, `modifierNames`, `readsState`, `writesState`, `declaresState`, `calls`, `externalCalls`, `tokenEstimate` |
 | `graphs.json` | Graph | `graphs[]`: `name`, `focus`, `nodes[]` (`id`, `type`, `title`, `cardIds` ≥1), `edges[]` (`from`, `to`, `type`, `cardIds`). Bản đồ đầu là `SystemArchitecture` |
 | `goals.json` | B1 | `goals[]`: `id` (G-01), `entryCardId`, `steps[]` (`n`, dòng, `action`, `kind`), `question`, `targetSteps`, `focusCardIds`, `graphNames`, `priors` (rỗng ở giai đoạn 1) |
-| `bundles.json` | B2 | `bundles[]`: `goalId`, `cards[]` (`id`, `why[]`: focus/graph+rank/state/modifier/header), `stateTable`, `tokenEstimate` ≤ `tokenBudget` (mặc định 64k, là cờ) |
+| `bundles.json` | B2 | `bundles[]`: `goalId`, `cards[]` (`id`, `why[]`: focus/graph+rank/state/modifier/header), `stateTable`, `tokenEstimate` ≤ `tokenBudget` (cờ cấu hình, mặc định 4.096 token mỗi bundle) |
 | `findings.json` | B3 | `findings[]`: `findingId` (F-01), `goalIds`, `title`, `severity` (HIGH/MEDIUM), `confidence`, `targetSymbols`, `rootCause`, `attack`/`impact`, `citesEvidence`, `extraCardIds`, `reportMarkdown`, `judge` |
 
 Mọi file có chung phần đầu: `schemaVersion`, `runId`, `snapshotId`, `repo`, `producer` (phần nào, model nào, cờ nào, cho R1).
@@ -124,7 +124,7 @@ Proposal có sẵn đường "không tìm được bug cũ thì sinh goal như H
 | 2. Gộp các danh sách (VN-RRF + IVF) | Cộng điểm theo thứ hạng; nút có ở mọi bản đồ (nút "trung tâm") bị giảm điểm để không lấn át nút nhỏ quan trọng | Làm (chỉ là 1 công thức) |
 | 3. Giảm điểm phần đã xem nhiều lần (decay) | Chỉ có ý nghĩa khi chạy nhiều vòng | Để giai đoạn 2 |
 | 4. Kéo theo biến state (State-Pivot) | Hàm được chọn đọc/ghi biến nào, thì lấy thêm các hàm khác ghi biến đó, modifier bảo vệ, hàm đọc nó | Làm |
-| 5. Xếp vào ngân sách token (knapsack) | Xếp card theo "điểm chia căn bậc hai số token", lấy dần tới khi đầy | Làm |
+| 5. Xếp vào ngân sách token | Xếp card còn lại theo score giảm dần, lấy lần lượt tới khi đầy; card vượt ngân sách thì bỏ qua | Làm |
 
 Điểm phải làm đúng: xem file lưu ý, mục cùng tên.
 

@@ -72,7 +72,7 @@
 | **Luôn kèm modifier của hàm đã chọn và card phần đầu contract** (khai báo biến). | Thiếu modifier thì B3 báo sai "không kiểm quyền". Thiếu khai báo biến thì B3 đoán kiểu dữ liệu. |
 | **Mọi card chọn phải là mã có thật trong `cards.json`.** Không có vòng model "đủ chưa, thiếu hàm gì". | Proposal chỉ ra vòng hỏi này làm model bịa tên hàm không tồn tại và lặp vô tận. |
 | Ghi `why` cho từng card (từ focus / bản đồ nào / kéo theo biến nào). | Giai đoạn 2 cần biết nguồn nào giúp ích, nguồn nào chỉ thêm rác. |
-| Ngân sách token của B2 là cờ, **mặc định 64k** (`tokenBudget`). Phải nhỏ hơn cửa sổ model B3 trừ phần prompt; B3 có trần token riêng, không dùng chung ngân sách này. | Ngân sách cố định sẽ vỡ khi đổi model; tách trần B2 và B3 để không cắt cụt prompt phản biện. |
+| Cờ `tokenBudget` của B2 **mặc định 4.096 token mỗi bundle**. Ngân sách này phải nhỏ hơn cửa sổ model B3 trừ phần prompt. B3 có trần token riêng. | Ngân sách cố định sẽ vỡ khi đổi model; tách trần B2 và B3 để không cắt cụt prompt phản biện. |
 | Kèm **bảng biến state** (`stateTable`): biến nào, ai ghi, ai đọc, ai bảo vệ. | Proposal gọi là "ma trận State-Pivot", giúp B3 thấy ngay điểm chạm giữa các hàm. |
 
 **Việc của scorer, không phải B2:** đổi tên hàm trong `required_functions` của dataset sang `symbol` để chấm `required_recall` (bao nhiêu hàm cần thiết lọt vào bundle) và `noise` (bao nhiêu hàm thừa). B2 và mọi artifact không được đọc dataset hay `required_functions` (R2); nếu hàm trong dataset nằm ngoài phạm vi thì scorer loại khỏi mẫu số và báo riêng.

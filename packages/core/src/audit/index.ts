@@ -17,3 +17,12 @@ export type {
   AuditRunConfig,
   AuditRunnerDeps,
 } from "./audit-runner"
+export { BundleBudgetError, buildAuditBundles } from "./bundle-builder"
+export type {
+  BundleBudgetOmission,
+  BundleBuilderDeps,
+  BundleBuilderDiagnostics,
+  BundleBuilderOptions,
+  BundleBuilderResult,
+  GraphRankDiagnostic,
+} from "./bundle-builder"

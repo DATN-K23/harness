@@ -1,0 +1,11 @@
+{
+  "name": "card-deps-2024-09-stakelink",
+  "private": true,
+  "dependencies": {
+    "@chainlink/contracts": "0.8.0",
+    "@chainlink/contracts-ccip": "1.4.0",
+    "@openzeppelin/contracts": "4.9.6",
+    "@openzeppelin/contracts-upgradeable": "4.9.6",
+    "solidity-bytes-utils": "0.8.2"
+  }
+}

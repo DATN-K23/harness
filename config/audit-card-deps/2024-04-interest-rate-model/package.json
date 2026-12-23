@@ -1,0 +1,9 @@
+{
+  "name": "card-deps-2024-04-interest-rate-model",
+  "private": true,
+  "dependencies": {
+    "@openzeppelin/contracts": "4.9.5",
+    "@openzeppelin/contracts-upgradeable": "4.9.5",
+    "solmate": "github:transmissions11/solmate#eaa7041378f9a6c12f943de08a6c41b31a9870fc"
+  }
+}

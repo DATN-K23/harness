@@ -24,10 +24,10 @@
 | **Không compile được**: chuyển sang cắt theo chữ, ghi `method: "text"`, bắt buộc `warnings` không rỗng và `producer.flags.textFallback: true`. B3 hạ `confidence` xuống LOW cho finding dựa vào modifier hoặc state. Không được im lặng. | Phải biết kết quả nào chạy trên dữ liệu kém; text mode không có dữ liệu modifier/state đáng tin. |
 
 **Lưu ý thêm**
-- Slither là Python. Đề xuất: 1 script Python riêng ghi `cards.json`, harness gọi script đó qua phần chạy tiến trình có sẵn. Ghi lại phiên bản Slither và solc.
-- **Việc đầu tiên:** chạy Slither trên 22 contest, ghi bảng contest nào compile được. Nếu nhiều contest hỏng, cả nhóm phải biết sớm.
+- Slither là Python nên có 1 script Python nhỏ (`slither_facts.py`) chỉ để lấy biến đọc/ghi và lời gọi. Chọn phạm vi, biên dịch, cắt card, tự kiểm và ghi `cards.json` đều là TypeScript. Công cụ và thư viện cài bằng `cards:prepare` (Bun + lockfile trong repo). Chi tiết: [card-phase-1.md](card-phase-1.md).
+- **Đã xong:** chạy Slither trên 23 contest có trong dataset, cả 23 đều compile được.
 
-**Tự kiểm:** 0 card lệch ngoặc; mọi hàm trong phạm vi đều có card (kể cả internal/private, vì `calls` và state-pivot cần); mọi mã trong `calls`, `modifiers` đều có thật trong file; mọi modifier của hàm đều có tên trong `modifierNames`.
+**Tự kiểm:** 0 card lệch ngoặc; mọi hàm trong phạm vi đều có card (kể cả internal/private, vì `calls` và state-pivot cần; riêng hàm khai báo trong interface không có card riêng, cả interface nằm trong 1 card `#header` và được đếm bằng chỉ số riêng); mọi mã trong `calls`, `modifiers` đều có thật trong file; mọi modifier của hàm đều có tên trong `modifierNames`.
 
 ## 2. Graph: Bảo An
 

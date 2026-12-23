@@ -1,6 +1,6 @@
 import * as fs from "node:fs/promises"
 import * as path from "node:path"
-import { SnapshotManager } from "@harness/core"
+import { answersLeftOut, describeAnswerFiles, SnapshotManager } from "@harness/core"
 import type { SnapshotManifest } from "@harness/core"
 import { redactSecrets } from "../redaction"
 
@@ -27,20 +27,22 @@ export async function executeRepoAddCommand(options: RepoAddCommandOptions): Pro
         output: "Error: snapshot storage must be outside the source repository.",
       }
     }
-    const { manifest } = await SnapshotManager.ingestRepository({
+    const { manifest, seen } = await SnapshotManager.ingestRepository({
       sourceDir: options.sourceDir,
       storageDir: options.storageDir,
       ...(options.snapshotId ? { snapshotId: options.snapshotId } : {}),
       ...(options.includeRoots !== undefined ? { includeRoots: options.includeRoots } : {}),
       ...(options.includeDocs ? { includeDocs: true } : {}),
     })
-    const skippedCounts = countSkipped(manifest)
+    const skippedCounts = countSkipped(seen.skipped)
+    const answers = answersLeftOut(seen)
     return {
       exitCode: 0,
       output: redactSecrets([
         `Snapshot ID: ${manifest.snapshotId}`,
         `Files: ${Object.keys(manifest.files).length}`,
         `Skipped: ${Object.entries(skippedCounts).map(([reason, count]) => `${reason}=${count}`).join(", ")}`,
+        ...(answers.length === 0 ? [] : [`Left out as possible dataset answers (R2): ${describeAnswerFiles(answers)}`]),
         ...(manifest.docs === undefined ? [] : [`Docs: ${manifest.docs.join(", ")}`]),
       ].join("\n"), options.secrets),
     }
@@ -50,9 +52,9 @@ export async function executeRepoAddCommand(options: RepoAddCommandOptions): Pro
   }
 }
 
-function countSkipped(manifest: SnapshotManifest): Record<string, number> {
+function countSkipped(entries: NonNullable<SnapshotManifest["skipped"]>): Record<string, number> {
   const counts: Record<string, number> = { denied: 0, symlink: 0, too_large: 0, binary: 0 }
-  for (const skipped of manifest.skipped ?? []) counts[skipped.reason] += 1
+  for (const skipped of entries) counts[skipped.reason] += 1
   return counts
 }
 

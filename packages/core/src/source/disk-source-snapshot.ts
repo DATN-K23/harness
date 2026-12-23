@@ -2,7 +2,8 @@ import * as fs from "node:fs/promises"
 import * as path from "node:path"
 import type { SnapshotReadResult, SourceSnapshotPort } from "@harness/protocol"
 import { digestOf } from "../util/digest"
-import { parseManifest, type SnapshotManifest } from "./manifest"
+import { loadCheckedManifest } from "./load-manifest"
+import type { SnapshotManifest } from "./manifest"
 import { checkSnapshotPath, comparePaths, splitLines } from "./source-snapshot"
 import { SnapshotIntegrityError } from "./snapshot-errors"
 import { resolveSnapshotDir } from "./snapshot-path"
@@ -30,10 +31,7 @@ export class DiskSourceSnapshot implements SourceSnapshotPort {
 
   private async ensureManifest(): Promise<SnapshotManifest> {
     if (this.manifest) return this.manifest
-    const manifestPath = path.join(this.snapshotDir, "manifest.json")
-    const content = await fs.readFile(manifestPath, "utf8").catch(() => null)
-    if (!content) throw new Error("Snapshot not found: \"" + this.snapshotId + "\"")
-    this.manifest = parseManifest(content)
+    this.manifest = await loadCheckedManifest(path.dirname(this.snapshotDir), this.snapshotId)
     return this.manifest
   }
 

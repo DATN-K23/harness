@@ -5,7 +5,7 @@
 - Giai đoạn 1 chỉ cần **chạy được từ đầu đến cuối** trên 1 contest nhỏ. Mỗi phần làm **bản đơn giản nhưng đúng hướng proposal**, để giai đoạn 2 chỉ phải làm tốt hơn chứ không phải làm lại.
 - Mỗi phần là **một hộp: nhận file JSON, ghi file JSON**. Không ai gọi thẳng code của người khác, nên 5 người làm song song được.
 - Chỉ có **1 quy ước bắt buộc với cả nhóm: mã card** (tên duy nhất của mỗi hàm, mục 3.1). Phần Card đặt mã này, mọi phần khác chỉ dùng lại.
-- **Card là gốc của mọi phần.** Quang Vinh nộp `cards.json` mẫu sớm nhất, và việc đầu tiên là thử Slither trên cả 22 contest (không tốn tiền model).
+- **Card là gốc của mọi phần.** Quang Vinh nộp `cards.json` mẫu sớm nhất, và việc đầu tiên là thử Slither trên cả 23 contest (không tốn tiền model).
 - Các điểm **"phải làm đúng"** của từng phần nằm ở file riêng `audit-phase-1-notes.md`. Đây là các điểm proposal đã chứng minh: làm sai thì phần sau hỏng theo.
 
 ## 1. Luồng chạy

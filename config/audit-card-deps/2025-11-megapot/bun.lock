@@ -1,0 +1,21 @@
+{
+  "lockfileVersion": 1,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "card-deps-2025-11-megapot",
+      "dependencies": {
+        "@openzeppelin/contracts": "5.4.0",
+        "@pythnetwork/entropy-sdk-solidity": "2.0.0",
+        "solady": "0.1.24",
+      },
+    },
+  },
+  "packages": {
+    "@openzeppelin/contracts": ["@openzeppelin/contracts@5.4.0", "", {}, "sha512-eCYgWnLg6WO+X52I16TZt8uEjbtdkgLC0SUX/xnAksjjrQI4Xfn4iBRoI5j55dmlOhDv1Y7BoR3cU7e3WWhC6A=="],
+
+    "@pythnetwork/entropy-sdk-solidity": ["@pythnetwork/entropy-sdk-solidity@2.0.0", "", {}, "sha512-VgxSax4e58skgffYrHkd6V0dSR8jxzpoY2ugLJJTxavyBYfPncrirwg+WzuknUa0bFmeCE3G335nWSZbJDOjVQ=="],
+
+    "solady": ["solady@0.1.24", "", {}, "sha512-uFTtYane4KMn2Tbth+7f8svTOrQ5+SUksFyTA9Vqwffwxak7OduHZxBYxSz34foBGnbsKtleM2FbgiAP1NYB1A=="],
+  }
+}

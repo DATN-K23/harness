@@ -26,5 +26,8 @@ export {
   SnapshotExistsError,
   SnapshotIntegrityError,
   SnapshotInUseError,
+  SnapshotRejectedError,
 } from "./snapshot-errors"
 export { snapshotInUse } from "./snapshot-usage"
+export { describeAnswerFiles, findAnswerFiles, isAnswerPath } from "./answer-paths"
+export { answersLeftOut, checkSnapshotId, loadCheckedManifest, readPlainFile, snapshotGapsProven, type SnapshotIdentity } from "./load-manifest"

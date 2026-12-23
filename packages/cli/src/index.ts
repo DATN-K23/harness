@@ -2,7 +2,7 @@ import { createContestPocVerification, detectPocHarness, parseContestHarness, pi
 import { parseArgs } from "node:util"
 import { resolve } from "node:path"
 import type { ModelGatewayPort, ReasoningEffort, RunStorePort } from "@harness/protocol"
-import { DEFAULT_MAX_READ_LINES, DiskSourceSnapshot, EventBus, JudgeDefaultLimits, MultiTurnRunner, SharedContextWindowTokens, SnapshotIngestion, claimMarkdown, indexReportPoc, PassThroughContextEngine, ProductionContextEngine, ProductionSecurityFilter, createIdGenerator, systemIdSources, createO200kTokenizer, SnapshotManager, ToolRegistry } from "@harness/core"
+import { DEFAULT_MAX_READ_LINES, DiskSourceSnapshot, EventBus, JudgeDefaultLimits, MultiTurnRunner, SharedContextWindowTokens, SnapshotIngestion, claimMarkdown, indexReportPoc, PassThroughContextEngine, ProductionContextEngine, ProductionSecurityFilter, createIdGenerator, systemIdSources, createO200kTokenizer, SnapshotManager, SnapshotRejectedError, ToolRegistry } from "@harness/core"
 import type { SnapshotManifest } from "@harness/core"
 import { DefaultRetryConfig, ReasoningEfforts } from "@harness/protocol"
 import { InMemoryRunStore, ScriptedModelGateway, textResponse, toolCallResponse } from "@harness/core/testing"
@@ -548,8 +548,9 @@ async function runCommand(
     if (parsed.snapshot !== undefined) {
       try {
         manifest = await SnapshotManager.loadSnapshotManifest(snapshotDir, parsed.snapshot)
-      } catch {
-        stderr(redactSecrets(`Error: Snapshot ${parsed.snapshot} not found`, secrets))
+      } catch (error) {
+        const reason = error instanceof SnapshotRejectedError ? `was rejected. ${error.message}` : "not found"
+        stderr(redactSecrets(`Error: Snapshot ${parsed.snapshot} ${reason}`, secrets))
         return 1
       }
       snapshot = new DiskSourceSnapshot({ storageDir: snapshotDir, snapshotId: parsed.snapshot, manifest })

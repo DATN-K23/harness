@@ -111,10 +111,10 @@ Every snapshot operation (ingest, load, read, list, delete) SHALL accept only a 
 - **THEN** the operation fails with an invalid-snapshot-ID error, no file or directory outside the storage root is read, written or removed, and the error text contains no absolute path
 
 ### Requirement: Content-addressed write-once snapshots with read-time integrity
-When no snapshot ID is supplied, ingestion SHALL derive it from the content as `snap_` followed by the first 12 hexadecimal characters of the tree digest. Ingestion SHALL never remove or overwrite an existing snapshot:
+When no snapshot ID is supplied, ingestion SHALL derive it from the content as `snap_` followed by the first 12 hexadecimal characters of the tree digest. When files were left out because they may be dataset answers (R2), it SHALL instead derive an ID starting with `snapr_` from the tree digest and the list of those files, so that the same repository gives the same ID and the same acceptance decision in every store. An explicit ID that has the exact form of a derived one SHALL be refused unless it equals the derived one, and every ID that ingestion accepts SHALL be readable afterwards. Ingestion SHALL never remove or overwrite an existing snapshot:
 
-- When the target ID exists with the same tree digest, ingestion SHALL return the existing snapshot unchanged.
-- When the target ID exists with a different tree digest, ingestion SHALL fail.
+- When the target ID exists with the same tree digest and the same files left out under R2, ingestion SHALL return the existing snapshot unchanged.
+- When the target ID exists with a different tree digest or different files left out under R2, ingestion SHALL fail.
 
 Every read from a disk-backed snapshot SHALL recompute the file digest and compare it with the manifest entry. A mismatch SHALL fail the read with an integrity error that names only the relative path.
 

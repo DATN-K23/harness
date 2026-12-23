@@ -13,8 +13,8 @@ function safeRelativePath(relativePath: string): string | undefined {
 export class InvalidSnapshotIdError extends Error {
   readonly snapshotId: string | undefined
 
-  constructor(snapshotId: string) {
-    super("Invalid snapshot ID")
+  constructor(snapshotId: string, message = "Invalid snapshot ID") {
+    super(message)
     this.name = "InvalidSnapshotIdError"
     this.snapshotId = safeSnapshotId(snapshotId)
   }
@@ -43,5 +43,12 @@ export class SnapshotInUseError extends Error {
   constructor(snapshotId: string) {
     super("Snapshot \"" + snapshotId + "\" is referenced by an active run")
     this.name = "SnapshotInUseError"
+  }
+}
+/** The snapshot is there but must not be used: it was changed after ingestion, or it holds dataset answers (R2). */
+export class SnapshotRejectedError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "SnapshotRejectedError"
   }
 }

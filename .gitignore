@@ -39,3 +39,4 @@ zinn/
 .env.*
 !.env.example
 contest-dataset/
+.ua

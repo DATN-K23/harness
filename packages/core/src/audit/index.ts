@@ -31,3 +31,6 @@ export type { BuildCardsOptions, BuildCardsResult, CardCoverage } from "./cards/
 export { CardBuildError } from "./cards/errors"
 export type { CardRepoConfig } from "./cards/repo-config"
 export { ingestCardSnapshot } from "./cards/snapshot"
+export { buildFindingPrompt } from "./finding-prompt"
+export { searchFindings } from "./finding-search"
+export type { FindingSearchResult } from "./finding-search"

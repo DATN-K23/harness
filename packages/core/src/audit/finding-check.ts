@@ -18,6 +18,10 @@ export interface FindingCheckResult {
 
 // The Judge reads each field from one `Key: value` line, so a line break inside a value would cut or fake a field.
 const oneLine = (value: unknown) => (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "")
+/** The cards whose source holds every line of `span`; none when the model named a line that does not exist. */
+export const cardsHolding = (cards: CardsFile, span: { filePath: string; startLine: number; endLine: number }) =>
+  cards.cards.filter((card) => card.file === span.filePath && card.startLine <= span.startLine && span.endLine <= card.endLine)
+
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
 
 const reportFor = (finding: Record<string, unknown>) =>
@@ -80,10 +84,8 @@ export const checkFindings = (
     }
 
     // shortcut: only cited cards count as read beyond the bundle, use the tool log if B2 needs every read.
-    const extraCardIds = cards.cards
-      .filter((card) => !bundled.has(card.id) && record.citesEvidence.some((evidence) =>
-        card.file === evidence.filePath && card.startLine <= evidence.startLine && evidence.endLine <= card.endLine))
-      .map((card) => card.id)
+    const cited = record.citesEvidence.flatMap((evidence) => cardsHolding(cards, evidence)).map((card) => card.id)
+    const extraCardIds = [...new Set(cited)].filter((id) => !bundled.has(id))
     accepted.push({ ...record, extraCardIds })
   }
   return { accepted, rejected }

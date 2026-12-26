@@ -12,7 +12,7 @@ export interface FindingSearchResult {
 }
 
 /** The prompt alone takes about 8,000 tokens on a real contest; the runner's 16,384 leaves room for one file read. */
-const FindingWindowTokens = 32_768
+export const FindingWindowTokens = 32_768
 
 const findingsFrom = (reply: string): Record<string, unknown>[] | undefined => {
   const findings = parseJsonObject(reply)?.findings

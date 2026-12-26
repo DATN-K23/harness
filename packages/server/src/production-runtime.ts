@@ -11,7 +11,7 @@ import { startCheckedLocalServer } from "./production-startup"
 import { createJudgeRuntime } from "./judge-runtime"
 import { ConservativePocPolicy } from "./poc-policy"
 import { PostgresCancellation } from "@harness/schema"
-import type { ClockPort, ModelGatewayPort, RandomPort, SleepPort, SourceSnapshotPort } from "@harness/protocol"
+import type { ClockPort, ModelGatewayPort, RandomPort, ReasoningEffort, SleepPort, SourceSnapshotPort } from "@harness/protocol"
 import { startPollingWorker } from "./worker-lifecycle"
 
 export const assertProductionJudgeConfig = <T extends { enablePocExecution?: boolean }>(config: T): T & { enablePocExecution: false } => {
@@ -39,19 +39,19 @@ class ProductionSnapshotResolver implements SourceSnapshotPort {
   }
 }
 
+/** Hosts the `openai` provider may send the key to: OpenAI itself and OpenCode, which speaks the same API. */
+const OpenAiHosts = ["api.openai.com", "opencode.ai"]
+
 export const resolveProductionProvider = (input: { providerName: string; apiKey: string; model?: string; baseURL?: string }) => {
   if (input.providerName !== "openai" && !input.baseURL)
     throw new Error(`${input.providerName} requires an explicit OpenAI-compatible base URL`)
   if (input.baseURL) {
     const parsed = new URL(input.baseURL)
-    const routerLoopback = input.providerName === "9router" && parsed.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(parsed.hostname)
-    if (parsed.protocol !== "https:" && !routerLoopback) throw new Error("Model base URL must use HTTPS except for 9router on loopback")
+    if (parsed.protocol !== "https:") throw new Error("Model base URL must use HTTPS")
     if (parsed.username || parsed.password || parsed.search || parsed.hash)
       throw new Error("Model base URL must not contain credentials")
-    if (input.providerName === "9router" && parsed.protocol === "http:" && !["localhost", "127.0.0.1", "::1"].includes(parsed.hostname))
-      throw new Error("9router HTTP base URL must use loopback only")
-    if (input.providerName === "openai" && parsed.hostname !== "api.openai.com")
-      throw new Error("OpenAI base URL must use only api.openai.com")
+    if (input.providerName === "openai" && !OpenAiHosts.includes(parsed.hostname))
+      throw new Error(`OpenAI base URL must use only ${OpenAiHosts.join(" or ")}`)
     if (input.providerName !== "openai" && parsed.hostname === "api.openai.com")
       throw new Error("third-party provider configuration requires a provider-specific OpenAI-compatible base URL")
     return { apiKey: input.apiKey, model: input.model ?? "model", baseURL: parsed.toString() }
@@ -61,6 +61,7 @@ export const resolveProductionProvider = (input: { providerName: string; apiKey:
 
 export const makeProductionJudgeConfig = (runtime: {
   providerName: string; modelName: string; modelBaseUrl?: string; modelTimeoutMs?: number;
+  modelReasoningEffort?: ReasoningEffort
   modelInputCostPerMTok?: number
   modelOutputCostPerMTok?: number
   modelMaxOutputTokens?: number
@@ -103,6 +104,7 @@ export const makeProductionJudgeConfig = (runtime: {
       noProgressMaxRepeats: 3,
     },
     maxProbeRuns: 0, enablePocExecution: false,
+    ...(runtime.modelReasoningEffort === undefined ? {} : { reasoningEffort: runtime.modelReasoningEffort }),
     // Real reports (Sherlock, Code4rena, Hound …) rarely use the harness template; one extraction call locates the
     // claim fields before a finding is declared unresolved.
     enableClaimExtraction: true,
@@ -177,6 +179,7 @@ export const startProductionLocalServer = async (options: {
   modelTimeoutMs?: number
   modelMaxOutputTokens?: number
   modelMaxContextTokens?: number
+  modelReasoningEffort?: ReasoningEffort
   modelInputCostPerMTok?: number
   modelOutputCostPerMTok?: number
   maxSteps?: number
@@ -213,6 +216,7 @@ export const startProductionLocalServerWithOperations = async (options: {
   modelTimeoutMs?: number
   modelMaxOutputTokens?: number
   modelMaxContextTokens?: number
+  modelReasoningEffort?: ReasoningEffort
   modelInputCostPerMTok?: number
   modelOutputCostPerMTok?: number
   maxSteps?: number
@@ -228,7 +232,7 @@ export const startProductionLocalServerWithOperations = async (options: {
   if (!isLoopbackHost(options.hostname)) throw new Error("Server must bind to loopback")
   if (!options.databaseUrl || !options.modelApiKey || !options.modelName || !options.providerName)
     throw new Error("Database and model configuration are required")
-  if (!["openai", "openrouter", "9router"].includes(options.providerName))
+  if (!["openai", "openrouter"].includes(options.providerName))
     throw new Error("Unsupported model provider")
   const providerConfig = resolveProductionProvider({ providerName: options.providerName, apiKey: options.modelApiKey,
     model: options.modelName, baseURL: options.modelBaseUrl })
@@ -255,7 +259,7 @@ export const startProductionLocalServerWithOperations = async (options: {
             if (!run?.snapshotId) throw new Error("admitted Judge snapshot is missing")
             const snapshot: SourceSnapshotPort = new ProductionSnapshotResolver(snapshotRoot)
             const gateway = operations.createGateway?.() ?? new RealModelGateway({ ...providerConfig,
-              timeoutMs: options.modelTimeoutMs, secrets: [options.modelApiKey], inputCostPerMTok: options.modelInputCostPerMTok,
+              timeoutMs: options.modelTimeoutMs, reasoningEffort: options.modelReasoningEffort, secrets: [options.modelApiKey], inputCostPerMTok: options.modelInputCostPerMTok,
               outputCostPerMTok: options.modelOutputCostPerMTok })
             return { gateway, contextEngine: new ProductionContextEngine(createO200kTokenizer()), snapshot,
               tools: new ToolRegistry({ snapshot, snapshotId: run.snapshotId, secrets: [options.modelApiKey] }),

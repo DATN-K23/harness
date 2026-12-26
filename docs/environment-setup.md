@@ -33,7 +33,7 @@ The CLI finds the nearest `.env` by walking up from the working directory, so th
 | `PROVIDER_NAME` | Provider family | `openai` for any OpenAI-compatible endpoint (also `anthropic`, `google`, `openrouter`) |
 | `MODEL_NAME` | Model identifier | `gpt-4o-mini` |
 | `MODEL_API_KEY` | Provider (or local router) API key | `sk-...` |
-| `MODEL_BASE_URL` | Optional OpenAI-compatible endpoint | `http://127.0.0.1:20128/v1` |
+| `MODEL_BASE_URL` | Optional OpenAI-compatible endpoint | `https://opencode.ai/inference/go/v1` |
 | `MODEL_TIMEOUT_MS` | Per-attempt timeout in ms | `30000` (min: 1000, max: 300000) |
 | `MODEL_MAX_OUTPUT_TOKENS` | Output-token limit sent on every attempt | `4096` (min: 1, max: 32768) |
 | `MODEL_OUTPUT_TOKENS_FIELD` | Request field carrying that limit | `max_tokens` (default) or `max_completion_tokens` |
@@ -187,38 +187,21 @@ bun run cli:run -- --help
 
 ---
 
-## 6. Using a local 9router with a Codex account
+## 6. Using OpenCode Go
 
-[9router](https://github.com/decolua/9router) exposes an OpenAI-compatible endpoint on the local machine. It can route to a ChatGPT/Codex subscription through OAuth.
+[OpenCode Go](https://opencode.ai) exposes an OpenAI-compatible endpoint. One key serves every command (`cli:run`, `cli:judge`, `audit:findings`, `audit:judge`).
 
-1. **Install and run it on loopback only**, with an API key required and auto-update off:
+Configure `.env`:
 
-   ```bash
-   npm install -g 9router@0.5.104
-   REQUIRE_API_KEY=true 9router -H 127.0.0.1 -p 20128 --no-browser --skip-update
-   ```
+```
+PROVIDER_NAME=openai
+MODEL_BASE_URL=https://opencode.ai/inference/go/v1
+MODEL_API_KEY=<OpenCode key>
+MODEL_NAME=gpt-6-luna
+MODEL_REASONING_EFFORT=medium
+```
 
-2. **In the dashboard** (`http://127.0.0.1:20128/dashboard`):
-   - change the default password;
-   - connect **only** the Codex provider;
-   - create an API key.
-
-   For valid measurements, use no combos, fallback or tool-result compression: a silent model switch or rewritten tool output invalidates a run.
-
-3. **Configure `.env`:**
-
-   ```
-   PROVIDER_NAME=openai
-   MODEL_BASE_URL=http://127.0.0.1:20128/v1
-   MODEL_API_KEY=<9router key>
-   MODEL_NAME=cx/gpt-6-luna
-   ```
-
-   `cx/gpt-5.5` is rejected for ChatGPT accounts.
-
-**Caveats observed on 2026-10-18 and 2026-10-19:**
-
-- **The output-token limit is ignored.** Both `max_tokens` and `max_completion_tokens` are ignored by this provider. The only output cap is the runner's post-response token budget (`--max-total-tokens`).
-- **Hidden instructions are added when the request has no system message.** In that case about 2,490 prompt tokens are injected upstream. Harness snapshot runs send their own system prompt, and their prompt token counts showed no such overhead, but the provider's exact model-visible input is not guaranteed to equal the persisted trajectory.
-- **Cost is unknown.** `cx/...` models are absent from the registry, so cost is `unknown` unless explicit `*_COST_PER_MTOK` prices are set.
-- **Quota can run out mid-run.** The subscription quota resets on 5-hour and weekly windows, and exhaustion surfaces as `rate_limit` errors.
+- **Only listed models work.** `GET <MODEL_BASE_URL>/models` lists them; any other name returns HTTP 400 (`gpt-6-sol`, 2026-12-26).
+- **Required headers.** OpenCode refuses a request without `x-opencode-session`; the gateway adds it and a client name for this host only.
+- **Cost is unknown** unless explicit `MODEL_*_COST_PER_MTOK` prices are set.
+- **A prompt-only `cli:run`** (no `--snapshot`) refuses a reasoning effort, because that run does not record one. Clear `MODEL_REASONING_EFFORT` for it.

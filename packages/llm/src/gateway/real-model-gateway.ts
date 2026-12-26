@@ -36,6 +36,7 @@ export class RealModelGateway implements ModelGatewayPort {
   private readonly defaultModel: string
   private readonly outputTokensField: "max_tokens" | "max_completion_tokens"
   private readonly reasoningEffort?: ReasoningEffort
+  private readonly isOpenCode: boolean
   private readonly pricingOverride?: ModelPricingOverride
 
   constructor(options: RealModelGatewayOptions = {}) {
@@ -55,6 +56,7 @@ export class RealModelGateway implements ModelGatewayPort {
     this.defaultModel = options.model ?? "gpt-4o-mini"
     this.outputTokensField = options.outputTokensField ?? "max_tokens"
     this.reasoningEffort = options.reasoningEffort
+    this.isOpenCode = options.baseURL !== undefined && URL.parse(options.baseURL)?.hostname === "opencode.ai"
     this.pricingOverride =
       hasInputPrice && hasOutputPrice
         ? {
@@ -158,7 +160,11 @@ export class RealModelGateway implements ModelGatewayPort {
     try {
       const timeoutSignal = timeoutController.signal
       combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
-      const completion = await this.client.chat.completions.create(params, { signal: combinedSignal })
+      const completion = await this.client.chat.completions.create(params, {
+        signal: combinedSignal,
+        // OpenCode refuses a request without a session id and asks clients to name themselves.
+        ...(this.isOpenCode ? { headers: { "x-opencode-session": request.runId, "User-Agent": "audit-agent/1.0" } } : {}),
+      })
       const mapped = mapChatCompletion(completion, {
         model,
         pricing: this.pricingOverride,

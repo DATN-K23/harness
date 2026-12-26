@@ -71,6 +71,8 @@ export interface MultiTurnRunInput {
   maxOutputTokens?: number
   maxSourceEntries?: number
   maxPromptLength?: number
+  /** Context window the run may use, still capped by the model's own; 16,384 when absent. */
+  windowLimitTokens?: number
   secrets?: readonly string[]
   temperature?: number
   seed?: number
@@ -251,7 +253,7 @@ export class MultiTurnRunner {
     }
     let contextPolicy: ContextPolicy = {
       policyVersion: "v1",
-      windowLimitTokens: 16_384,
+      windowLimitTokens: input.windowLimitTokens ?? 16_384,
       outputReserveTokens: 4096,
       compactionThreshold: 0.8,
       safetyMarginFactor: 1.2,

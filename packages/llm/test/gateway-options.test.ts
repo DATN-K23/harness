@@ -55,6 +55,20 @@ describe("gateway request options", () => {
     expect(without.requests[0]).not.toHaveProperty("reasoning_effort")
   })
 
+  test("OpenCode gets the session id and client name it requires, other providers get neither", async () => {
+    const headersAt = async (baseURL: string) => {
+      const seen: unknown[] = []
+      const client = { chat: { completions: { create: async (_params: unknown, options: { headers?: unknown }) => {
+        seen.push(options.headers)
+        throw new Error("stop")
+      } } } } as unknown as OpenAI
+      await new RealModelGateway({ client, baseURL }).executeAttempt(baseRequest())
+      return seen[0]
+    }
+    expect(await headersAt("https://opencode.ai/inference/go/v1")).toEqual({ "x-opencode-session": baseRequest().runId, "User-Agent": "audit-agent/1.0" })
+    expect(await headersAt("https://opencode.ai.example.com/v1")).toBeUndefined()
+  })
+
   test("a required tool choice is lowered for structured output", async () => {
     const recording = new RecordingClient(readRecordingFixture("content-filter"))
     await new RealModelGateway({ client: recording.client }).executeAttempt(baseRequest({ tools, toolChoice: "required" }))

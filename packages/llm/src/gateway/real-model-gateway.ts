@@ -24,6 +24,8 @@ export interface RealModelGatewayOptions {
   outputTokensField?: "max_tokens" | "max_completion_tokens"
   /** Sent as `reasoning_effort` on every attempt; omitted, the provider's default applies. */
   reasoningEffort?: ReasoningEffort
+  /** Extra HTTP headers per attempt, e.g. the session id some providers route by; `runId` names the conversation. */
+  headersFor?: (request: ModelAttemptRequest) => Record<string, string>
   inputCostPerMTok?: number
   outputCostPerMTok?: number
 }
@@ -36,6 +38,7 @@ export class RealModelGateway implements ModelGatewayPort {
   private readonly defaultModel: string
   private readonly outputTokensField: "max_tokens" | "max_completion_tokens"
   private readonly reasoningEffort?: ReasoningEffort
+  private readonly headersFor: RealModelGatewayOptions["headersFor"]
   private readonly pricingOverride?: ModelPricingOverride
 
   constructor(options: RealModelGatewayOptions = {}) {
@@ -55,6 +58,7 @@ export class RealModelGateway implements ModelGatewayPort {
     this.defaultModel = options.model ?? "gpt-4o-mini"
     this.outputTokensField = options.outputTokensField ?? "max_tokens"
     this.reasoningEffort = options.reasoningEffort
+    this.headersFor = options.headersFor
     this.pricingOverride =
       hasInputPrice && hasOutputPrice
         ? {
@@ -158,7 +162,10 @@ export class RealModelGateway implements ModelGatewayPort {
     try {
       const timeoutSignal = timeoutController.signal
       combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
-      const completion = await this.client.chat.completions.create(params, { signal: combinedSignal })
+      const completion = await this.client.chat.completions.create(params, {
+        signal: combinedSignal,
+        ...(this.headersFor ? { headers: this.headersFor(request) } : {}),
+      })
       const mapped = mapChatCompletion(completion, {
         model,
         pricing: this.pricingOverride,

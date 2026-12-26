@@ -17,7 +17,8 @@
     "cli:snapshot": "bun run packages/cli/src/index.ts snapshot",
     "cli:serve": "bun run packages/cli/src/index.ts serve",
     "cli:judge": "bun run packages/cli/src/index.ts judge",
-    "audit:findings": "bun run packages/cli/src/audit-findings.ts"
+    "audit:findings": "bun run packages/cli/src/audit-findings.ts",
+    "audit:judge": "bun run packages/cli/src/audit-judge.ts"
   },
   "workspaces": {
     "packages": [

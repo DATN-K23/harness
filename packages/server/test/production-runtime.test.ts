@@ -7,8 +7,8 @@ import { startCheckedLocalServer } from "../src/production-startup"
 
 describe("production runtime safety", () => {
   test("keeps production defaults while allowing a bounded manual analysis config", () => {
-    const defaults = makeProductionJudgeConfig({ providerName: "9router", modelName: "test" })
-    const bounded = makeProductionJudgeConfig({ providerName: "9router", modelName: "test", maxSteps: 2, totalTokenBudget: 4096, wallClockTimeoutMs: 60_000, modelMaxOutputTokens: 512 })
+    const defaults = makeProductionJudgeConfig({ providerName: "openai", modelName: "test" })
+    const bounded = makeProductionJudgeConfig({ providerName: "openai", modelName: "test", maxSteps: 2, totalTokenBudget: 4096, wallClockTimeoutMs: 60_000, modelMaxOutputTokens: 512 })
     // Quality over cost (see JudgeDefaultLimits): steps and tokens do not constrain a run; 1 hour is the safety net.
     expect(defaults.limits).toMatchObject({ maxSteps: 10_000, totalTokenBudget: 5_000_000, wallClockTimeoutMs: 3_600_000 })
     expect(defaults.limits).toEqual(JudgeDefaultLimits)
@@ -17,7 +17,7 @@ describe("production runtime safety", () => {
   })
 
   test("records the overflow-only context policy by default (R1, TV2 decisions D1-D6)", () => {
-    const config = makeProductionJudgeConfig({ providerName: "9router", modelName: "test" })
+    const config = makeProductionJudgeConfig({ providerName: "openai", modelName: "test" })
     const reductions = { enableObsMasking: true, enableSupersedeReads: true, enableDropEmpty: true, enableLlmCompaction: false }
     expect(config.flags).toMatchObject({ enableToolTruncation: true, ...reductions })
     expect(config.policy.flags).toMatchObject({ enableToolTruncation: true, ...reductions })
@@ -27,14 +27,19 @@ describe("production runtime safety", () => {
     })
     // The model's own limit is only a safety check: without one, the shared window.
     expect(config.modelLimits.maxContextTokens).toBe(200_000)
-    expect(makeProductionJudgeConfig({ providerName: "9router", modelName: "test", modelMaxContextTokens: 1_000_000 }).modelLimits.maxContextTokens).toBe(1_000_000)
+    expect(makeProductionJudgeConfig({ providerName: "openai", modelName: "test", modelMaxContextTokens: 1_000_000 }).modelLimits.maxContextTokens).toBe(1_000_000)
   })
 
   test("records reductions off and compaction on when so configured, in both flag sets", () => {
-    const config = makeProductionJudgeConfig({ providerName: "9router", modelName: "test", enableObsMasking: false, enableLlmCompaction: true })
+    const config = makeProductionJudgeConfig({ providerName: "openai", modelName: "test", enableObsMasking: false, enableLlmCompaction: true })
     const flags = { enableObsMasking: false, enableSupersedeReads: false, enableDropEmpty: false, enableLlmCompaction: true }
     expect(config.flags).toMatchObject(flags)
     expect(config.policy.flags).toMatchObject(flags)
+  })
+
+  test("records the configured reasoning effort, and none when it is not set (R1)", () => {
+    expect(makeProductionJudgeConfig({ providerName: "openai", modelName: "test", modelReasoningEffort: "medium" }).reasoningEffort).toBe("medium")
+    expect(makeProductionJudgeConfig({ providerName: "openai", modelName: "test" })).not.toHaveProperty("reasoningEffort")
   })
 
   test("rejects PoC execution regardless of caller-provided config", () => {
@@ -108,11 +113,10 @@ describe("production runtime safety", () => {
     expect(() => resolveProductionProvider({ providerName: "openai", apiKey: "key", baseURL: "https://attacker.example/v1" })).toThrow("only api.openai.com")
   })
 
-  test("supports the configured loopback-only 9router HTTP endpoint without sending its key off-host", () => {
-    expect(resolveProductionProvider({ providerName: "9router", apiKey: "key", baseURL: "http://localhost:20128/v1" })).toEqual({
-      apiKey: "key", model: "model", baseURL: "http://localhost:20128/v1",
-    })
-    expect(() => resolveProductionProvider({ providerName: "9router", apiKey: "key", baseURL: "http://proxy.example:20128/v1" })).toThrow("loopback")
+  test("the openai provider also reaches OpenCode, but no look-alike host", () => {
+    const baseURL = "https://opencode.ai/inference/go/v1"
+    expect(resolveProductionProvider({ providerName: "openai", apiKey: "key", baseURL })).toEqual({ apiKey: "key", model: "model", baseURL })
+    expect(() => resolveProductionProvider({ providerName: "openai", apiKey: "key", baseURL: "https://opencode.ai.attacker.example/v1" })).toThrow("only api.openai.com or opencode.ai")
   })
 
   test("provider routing rejects URL query secrets and fragments for every supported provider", () => {

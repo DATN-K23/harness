@@ -58,7 +58,7 @@ Harness implements a **Hexagonal Architecture (Ports and Adapters)**, maintainin
   - `demo/`: 4-scenario offline demo runner and 100-run reliability stress test harness.
   - `testing/`: In-memory test doubles and parametric contract suites (`runStoreContractTests`).
 - **`@harness/schema`**: Persistence adapter for PostgreSQL via Drizzle ORM and `postgres.js`. Implements `RunStorePort` with optimistic locking (CAS), lease expiration, versioned transitions, and recursive secret sanitization across 3 tables: `runs`, `events`, `model_attempts`.
-- **`@harness/llm`**: Model provider adapter implementing `ModelGatewayPort` via OpenAI SDK. Enforces zero internal retries (`maxRetries: 0`), AbortSignal timeouts, model pricing registries, and normalized error mapping. Supports custom proxy routers (e.g. 9router / OpenRouter) via `MODEL_BASE_URL`.
+- **`@harness/llm`**: Model provider adapter implementing `ModelGatewayPort` via OpenAI SDK. Enforces zero internal retries (`maxRetries: 0`), AbortSignal timeouts, model pricing registries, and normalized error mapping. Supports custom proxy routers (e.g. OpenCode / OpenRouter) via `MODEL_BASE_URL`.
 - **`@harness/cli`**: Headless CLI composition root providing commands for executing runs (`run`) and inspecting historical trajectories (`view`), wiring real PostgreSQL/OpenAI adapters or falling back to `--mock`. Features automatic upward `.env` resolution.
 - **`@harness/server`**: Local runtime server package exporting `SERVER_VERSION = 1` for downstream client/desktop integration.
 

@@ -18,13 +18,13 @@ const key = "test-key-0123456789"
 let dir: string
 let store: string
 let server: ReturnType<typeof Bun.serve> | undefined
-const requests: { headers: Headers; body: Record<string, unknown> }[] = []
+const requests: { body: Record<string, unknown> }[] = []
 
 const serve = (messages: Record<string, unknown>[]) => {
   server = Bun.serve({
     port: 0, hostname: "127.0.0.1",
     async fetch(request) {
-      requests.push({ headers: request.headers, body: (await request.json()) as Record<string, unknown> })
+      requests.push({ body: (await request.json()) as Record<string, unknown> })
       const message = messages[requests.length - 1]
       if (message === undefined) return Response.json({ error: { message: `bad key ${key}` } }, { status: 401 })
       return Response.json({
@@ -33,7 +33,7 @@ const serve = (messages: Record<string, unknown>[]) => {
       })
     },
   })
-  return { AUDIT_MODEL_BASE_URL: `http://127.0.0.1:${server.port}/v1`, AUDIT_MODEL_NAME: "fake", AUDIT_MODEL_API_KEY: key, AUDIT_MODEL_REASONING_EFFORT: "medium" }
+  return { MODEL_BASE_URL: `http://127.0.0.1:${server.port}/v1`, MODEL_NAME: "fake", MODEL_API_KEY: key, MODEL_REASONING_EFFORT: "medium" }
 }
 
 beforeEach(async () => {
@@ -63,19 +63,18 @@ describe("audit:findings", () => {
     const env = serve([
       { tool_calls: [{ id: "c1", type: "function", function: { name: "read_file", arguments: '{"path":"src/Wallet.sol"}' } }] },
       { content: JSON.stringify({ findings: [claim] }) },
-      { content: JSON.stringify({ result: "holds", reason: "nothing stops it", guard: null }) },
+      { content: JSON.stringify({ result: "holds", reason: `nothing stops it ${key}`, guard: null }) },
     ])
     await runAuditFindings({ dir, store }, env)
     const written = JSON.parse(await fs.readFile(join(dir, "findings.json"), "utf8"))
     expect(written.findings).toMatchObject([{ findingId: "F-01", title: claim.title }])
-    const sessions = requests.map(({ headers }) => headers.get("x-opencode-session"))
-    expect(sessions[0]).toBeTruthy()
-    expect(sessions[1]).toBe(sessions[0]!)
-    expect(sessions[2]).not.toBe(sessions[0]!)
-    expect(requests[0]!.headers.get("user-agent")).toBe("audit-agent/1.0")
     expect(requests[0]!.body).toMatchObject({ model: "fake", reasoning_effort: "medium" })
     expect(JSON.stringify(requests[1]!.body.messages)).toContain("contract Wallet")
-    expect(JSON.parse(await fs.readFile(join(dir, "findings.trace.json"), "utf8"))).toHaveLength(2)
+    const trace = JSON.parse(await fs.readFile(join(dir, "findings.trace.json"), "utf8"))
+    expect(trace).toHaveLength(2)
+    expect(JSON.parse(trace[0].output)).toEqual({ findings: [claim] })
+    expect(JSON.parse(trace[1].output)).toMatchObject({ result: "holds", reason: expect.stringContaining("nothing stops it") })
+    expect(JSON.stringify(trace)).not.toContain(key)
     await runAuditFindings({ dir, store }, env).then(() => { throw new Error("accepted") }, (error: Error) => expect(error.message).toContain("already exists"))
     expect(requests).toHaveLength(3)
   })
@@ -88,8 +87,8 @@ describe("audit:findings", () => {
   })
 
   test("names the missing setting before doing anything", async () => {
-    const env = { ...serve([]), AUDIT_MODEL_API_KEY: " " }
-    await runAuditFindings({ dir, store }, env).then(() => { throw new Error("accepted") }, (error: Error) => expect(error.message).toBe("Missing in .env: AUDIT_MODEL_API_KEY"))
+    const env = { ...serve([]), MODEL_API_KEY: " " }
+    await runAuditFindings({ dir, store }, env).then(() => { throw new Error("accepted") }, (error: Error) => expect(error.message).toBe("Missing in .env: MODEL_API_KEY"))
     expect(requests).toHaveLength(0)
     expect(existsSync(join(dir, "findings.json"))).toBe(false)
   })

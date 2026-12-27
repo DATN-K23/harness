@@ -48,6 +48,27 @@ test("verification rejects corrupt checkpoints before calling the provider", asy
   expect(calls).toBe(0)
 })
 
+test("verification treats a checkpoint whose answer no longer parses as mismatched", async () => {
+  const { digestOf } = await import("../../src/util/digest")
+  let calls = 0
+  const gateway: ModelGatewayPort = { async executeAttempt() { calls++; throw new Error("Unexpected call") } }
+  const payload = { answer: { wrong: true }, records: [] }
+  const session = {
+    gateway, runId: "run", context: 10000, output: 100, temperature: 0, maxRepairs: 1,
+    system: "Documentation", source: "source", config: {}, model: "fixture", task: "check",
+    checkpoint: {
+      async read() { return { digest: digestOf(payload), payload } },
+      async write() { throw new Error("Unexpected write") },
+    },
+  }
+  const parse = (raw: unknown) => {
+    if (!raw || typeof raw !== "object" || !("value" in raw)) throw new Error("Invalid value")
+    return (raw as { value: number }).value
+  }
+  await expect(runVerificationTask(session, "check", 0, {}, parse)).rejects.toThrow("Checkpoint mismatch")
+  expect(calls).toBe(0)
+})
+
 test("verification rejects context overflow before calling the provider", async () => {
   let calls = 0
   const gateway: ModelGatewayPort = { async executeAttempt() { calls++; throw new Error("Unexpected call") } }
@@ -75,5 +96,66 @@ test("verification retries invalid output but stops on provider failure", async 
   }
   await expect(runVerificationTask(session, "check", 0, {}, x => x)).rejects.toThrow("Provider transport")
   expect(calls).toBe(2)
+})
+
+test("verification does not retry model when checkpoint write fails and classifies as CheckpointFailure", async () => {
+  let calls = 0
+  const gateway: ModelGatewayPort = {
+    async executeAttempt() {
+      calls++
+      return {
+        attemptId: "ok-1",
+        finishReason: "stop",
+        content: '{"value":7}',
+        latencyMs: 5,
+        usage: { promptTokens: 10, completionTokens: 5, totalTokens: 15, costUsd: 0, pricing: "unpriced" },
+      }
+    },
+  }
+  const session = {
+    gateway, runId: "run", context: 10000, output: 100, temperature: 0, maxRepairs: 2,
+    system: "Documentation", source: "source", config: {}, model: "fixture", task: "check",
+    checkpoint: {
+      async read() { return undefined },
+      async write() { throw new Error("ENOSPC: disk full") },
+    },
+  }
+  let caught: unknown
+  try {
+    await runVerificationTask(session, "check", 0, {}, x => x)
+  } catch (err) {
+    caught = err
+  }
+  expect(calls).toBe(1)
+  expect(caught).toBeInstanceOf(Error)
+  expect((caught as Error).name).toBe("CheckpointFailure")
+  expect((caught as { records?: unknown[] }).records).toHaveLength(1)
+})
+
+test("verification classifies checkpoint read I/O failure as CheckpointFailure without calling model", async () => {
+  let calls = 0
+  const gateway: ModelGatewayPort = {
+    async executeAttempt() {
+      calls++
+      throw new Error("Unexpected call")
+    },
+  }
+  const session = {
+    gateway, runId: "run", context: 10000, output: 100, temperature: 0, maxRepairs: 1,
+    system: "Documentation", source: "source", config: {}, model: "fixture", task: "check",
+    checkpoint: {
+      async read() { throw new Error("EIO: input/output error") },
+      async write() {},
+    },
+  }
+  let caught: unknown
+  try {
+    await runVerificationTask(session, "check", 0, {}, x => x)
+  } catch (err) {
+    caught = err
+  }
+  expect(calls).toBe(0)
+  expect(caught).toBeInstanceOf(Error)
+  expect((caught as Error).name).toBe("CheckpointFailure")
 })
 

@@ -52,7 +52,7 @@ export function buildCacheConfig(cards: CardsFile, settings: BuildSnapshotSettin
 
 export type BuildCacheConfig = ReturnType<typeof buildCacheConfig>
 
-export function createBuildManifest(config: BuildCacheConfig, result: unknown, markdown: string, policies?: {
+export function createBuildManifest<T = BuildCacheConfig>(config: T, result: unknown, markdown: string, policies?: {
   cachePolicy?: CachePolicy
   checkpointPolicy?: CachePolicy
 }) {
@@ -61,6 +61,66 @@ export function createBuildManifest(config: BuildCacheConfig, result: unknown, m
     ...(policies ? { policies } : {}),
     digest: digestOf({ result, markdown }),
   }
+}
+
+const SENSITIVE_OR_HASH_FIELD = /(?:digest|key|secret|token|password|auth|credential|url|endpoint)/i
+
+function formatSafeDiffValue(key: string, value: unknown): string {
+  if (SENSITIVE_OR_HASH_FIELD.test(key)) return "<redacted-or-digest>"
+  if (value === null || value === undefined) return String(value)
+  if (typeof value === "number" || typeof value === "boolean") return String(value)
+  if (typeof value === "string") return value.length <= 64 ? JSON.stringify(value) : `<string:${value.length}>`
+  return Array.isArray(value) ? `<array:${value.length}>` : "<object>"
+}
+
+export function describeConfigMismatch(expected: unknown, actual: unknown, prefix = ""): string[] {
+  if (expected === actual) return []
+  if (
+    expected &&
+    actual &&
+    typeof expected === "object" &&
+    typeof actual === "object" &&
+    !Array.isArray(expected) &&
+    !Array.isArray(actual)
+  ) {
+    const expObj = expected as Record<string, unknown>
+    const actObj = actual as Record<string, unknown>
+    const keys = [...new Set([...Object.keys(expObj), ...Object.keys(actObj)])].sort()
+    const diffs: string[] = []
+    for (const key of keys) {
+      const path = prefix ? `${prefix}.${key}` : key
+      if (!(key in actObj)) {
+        diffs.push(`${path} (missing in cached config)`)
+        continue
+      }
+      if (!(key in expObj)) {
+        diffs.push(`${path} (unexpected in cached config)`)
+        continue
+      }
+      diffs.push(...describeConfigMismatch(expObj[key], actObj[key], path))
+    }
+    return diffs
+  }
+  const field = prefix || "config"
+  if (digestOf(expected) === digestOf(actual)) return []
+  if (SENSITIVE_OR_HASH_FIELD.test(field)) return [`${field} (changed)`]
+  return [`${field} (expected ${formatSafeDiffValue(field, expected)}, cached ${formatSafeDiffValue(field, actual)})`]
+}
+
+export function verifyArtifactManifestCards(manifestConfig: unknown, cards: CardsFile): boolean {
+  if (!manifestConfig || typeof manifestConfig !== "object") return false
+  const cfg = manifestConfig as Record<string, unknown>
+  const contentDigest = cardsContentDigest(cards)
+  const fullDigest = digestOf(cards)
+  const cardsMatch = cfg.cardsDigest === fullDigest || cfg.cardsDigest === contentDigest
+  if (!cardsMatch) return false
+  if (cfg.contentDigest !== undefined && cfg.contentDigest !== contentDigest) return false
+  if (cfg.cardCount !== undefined && cfg.cardCount !== cards.cards.length) return false
+  if (cfg.snapshotId !== undefined && cfg.snapshotId !== cards.snapshotId) return false
+  if (cfg.repo !== undefined && cfg.repo !== cards.repo) return false
+  if (cfg.extractionMethod !== undefined && cfg.extractionMethod !== cards.method) return false
+  if (cfg.schemaVersion !== undefined && cfg.schemaVersion !== cards.schemaVersion) return false
+  return true
 }
 
 function isLegacyBuildConfigMatch(cardsDigestWithRunId: string, current: BuildCacheConfig, storedConfig: unknown): boolean {
@@ -80,17 +140,26 @@ export function checkBuildCache(
   cards?: CardsFile,
 ): { status: "hit", legacy?: true } {
   const contentMatches = digestOf({ result: stored.result, markdown: stored.markdown }) === stored.manifest.digest
-  if (!contentMatches) {
-    throw new Error("Output differs from cached configuration or content. Choose a new directory.")
-  }
-  if (digestOf(expectedConfig) === digestOf(stored.manifest.config)) {
+  if (contentMatches && digestOf(expectedConfig) === digestOf(stored.manifest.config)) {
     return { status: "hit" }
   }
   // Allow reading existing Fjord V1 artifacts written with settings.version = 1 and full cardsDigest.
-  if (cards && isLegacyBuildConfigMatch(digestOf(cards), expectedConfig, stored.manifest.config)) {
+  if (contentMatches && cards && isLegacyBuildConfigMatch(digestOf(cards), expectedConfig, stored.manifest.config)) {
     return { status: "hit", legacy: true }
   }
-  throw new Error("Output differs from cached configuration or content. Choose a new directory.")
+  const storedObj = stored.manifest.config as { settings?: { version?: unknown }, contentDigest?: unknown } | undefined
+  const compareTarget =
+    cards && storedObj && storedObj.contentDigest === undefined && storedObj.settings?.version === 1
+      ? {
+          settings: { ...expectedConfig.settings, version: 1 },
+          cardsDigest: digestOf(cards),
+          cardCount: expectedConfig.cardCount,
+        }
+      : expectedConfig
+  const reasons = describeConfigMismatch(compareTarget, stored.manifest.config)
+  if (!contentMatches) reasons.push("content (architecture.json / architecture.md digest)")
+  const detail = reasons.length ? ` (${reasons.slice(0, 8).join("; ")})` : ""
+  throw new Error(`Output differs from cached configuration or content${detail}. Choose a new directory.`)
 }
 
 export interface VerifySettingsInput {
@@ -132,24 +201,65 @@ export function verifyV2CacheConfig(cards: CardsFile, parentDigest: string, inpu
     codeDigest: digestOf(code),
     outputField: input.outputField,
   }
-  const cardsDigest = digestOf(cards)
-  const base = { settings, cardsDigest, cardCount: cards.cards.length, parentDigest }
+  const contentDigest = cardsContentDigest(cards)
+  const base = {
+    settings,
+    cardsDigest: contentDigest,
+    contentDigest,
+    cardCount: cards.cards.length,
+    snapshotId: cards.snapshotId,
+    repo: cards.repo,
+    extractionMethod: cards.method,
+    schemaVersion: cards.schemaVersion,
+    parentDigest,
+  }
   const publicationConfig = { ...base, publication: { promptDigest: digestOf(finalTask), version: 1 } }
   const config = { ...publicationConfig, splitOnFailure: true, declarationRefs: 2 }
   return { lines, code, settings, base, publicationConfig, config }
 }
 
+function toLegacyVerifyConfig<T extends { cardsDigest: string }>(config: T, cards: CardsFile) {
+  const {
+    contentDigest: _cd,
+    snapshotId: _s,
+    repo: _r,
+    extractionMethod: _em,
+    schemaVersion: _sv,
+    ...rest
+  } = config as T & {
+    contentDigest?: unknown
+    snapshotId?: unknown
+    repo?: unknown
+    extractionMethod?: unknown
+    schemaVersion?: unknown
+  }
+  return { ...rest, cardsDigest: digestOf(cards) }
+}
+
+function isLegacyStoredVerifyConfig(storedConfig: unknown): boolean {
+  if (!storedConfig || typeof storedConfig !== "object") return false
+  return !("contentDigest" in storedConfig)
+}
+
 export function checkVerifyV2Cache(
   expectedConfig: ReturnType<typeof verifyV2CacheConfig>["config"],
   stored: { manifest: { config?: unknown, digest?: string }, result: unknown, markdown: string },
-): { status: "hit" } {
-  if (
-    digestOf(expectedConfig) !== digestOf(stored.manifest.config) ||
-    digestOf({ result: stored.result, markdown: stored.markdown }) !== stored.manifest.digest
-  ) {
-    throw new Error("Output mismatch. Choose another directory")
+  cards?: CardsFile,
+): { status: "hit", legacy?: true } {
+  const contentMatches = digestOf({ result: stored.result, markdown: stored.markdown }) === stored.manifest.digest
+  if (contentMatches && digestOf(expectedConfig) === digestOf(stored.manifest.config)) {
+    return { status: "hit" }
   }
-  return { status: "hit" }
+  const legacyCompare = cards && isLegacyStoredVerifyConfig(stored.manifest.config)
+    ? toLegacyVerifyConfig(expectedConfig, cards)
+    : null
+  if (contentMatches && legacyCompare && digestOf(legacyCompare) === digestOf(stored.manifest.config)) {
+    return { status: "hit", legacy: true }
+  }
+  const reasons = describeConfigMismatch(legacyCompare ?? expectedConfig, stored.manifest.config)
+  if (!contentMatches) reasons.push("content (architecture.json / architecture.md digest)")
+  const detail = reasons.length ? ` (${reasons.slice(0, 8).join("; ")})` : ""
+  throw new Error(`Output mismatch${detail}. Choose another directory`)
 }
 
 export function verifyV3CacheConfig(cards: CardsFile, parentDigest: string, input: VerifySettingsInput) {
@@ -175,8 +285,18 @@ export function verifyV3CacheConfig(cards: CardsFile, parentDigest: string, inpu
     codeDigest: digestOf(code),
     outputField: input.outputField,
   }
-  const cardsDigest = digestOf(cards)
-  const modelConfig = { settings, cardsDigest, cardCount: cards.cards.length, parentDigest }
+  const contentDigest = cardsContentDigest(cards)
+  const modelConfig = {
+    settings,
+    cardsDigest: contentDigest,
+    contentDigest,
+    cardCount: cards.cards.length,
+    snapshotId: cards.snapshotId,
+    repo: cards.repo,
+    extractionMethod: cards.method,
+    schemaVersion: cards.schemaVersion,
+    parentDigest,
+  }
   const scope = scopeCode(cards.cards, lines)
   const scopeConfig = {
     ...modelConfig,
@@ -200,12 +320,25 @@ export function checkVerifyV3Cache(
     markdown: string
     result: unknown | null
   },
-): { status: "hit" } {
+  cards?: CardsFile,
+): { status: "hit", legacy?: true } {
+  const legacyCompare = cards && isLegacyStoredVerifyConfig(stored.manifest.config)
+    ? toLegacyVerifyConfig(expectedConfig, cards)
+    : null
+  const configForLegacyDigest = legacyCompare ?? expectedConfig
   const digest = stored.result
     ? digestOf({ result: stored.result, markdown: stored.markdown })
-    : digestOf({ config: expectedConfig, markdown: stored.markdown, attempts: stored.manifest.attempts })
-  if (digestOf(expectedConfig) !== digestOf(stored.manifest.config) || digest !== stored.manifest.digest) {
-    throw new Error("Output mismatch. Choose another directory")
+    : digestOf({ config: configForLegacyDigest, markdown: stored.markdown, attempts: stored.manifest.attempts })
+  const contentMatches = digest === stored.manifest.digest
+
+  if (contentMatches && digestOf(expectedConfig) === digestOf(stored.manifest.config)) {
+    return { status: "hit" }
   }
-  return { status: "hit" }
+  if (contentMatches && legacyCompare && digestOf(legacyCompare) === digestOf(stored.manifest.config)) {
+    return { status: "hit", legacy: true }
+  }
+  const reasons = describeConfigMismatch(legacyCompare ?? expectedConfig, stored.manifest.config)
+  if (!contentMatches) reasons.push("content (architecture.json / architecture.md digest)")
+  const detail = reasons.length ? ` (${reasons.slice(0, 8).join("; ")})` : ""
+  throw new Error(`Output mismatch${detail}. Choose another directory`)
 }

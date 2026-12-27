@@ -23,6 +23,13 @@ function order<T extends { id: string, lines: number[] }>(data: T[], batch: Entr
   })
 }
 
+export function captionEdits(raw: unknown, batch: Entry[], lines: Lines) {
+  // An empty issue can only mean retain. Ignore echoed or unsolicited text, never publish it.
+  const parsed = z.array(edit).safeParse(raw)
+  if (!parsed.success) throw new Error("Invalid caption at " + parsed.error.issues[0].path.join("."))
+  return order(parsed.data, batch, lines).map(d => d.issue ? d : { ...d, text: "" })
+}
+
 export function edits(raw: unknown, batch: Entry[], lines: Lines) {
   const parsed = z.array(edit).safeParse(raw)
   if (!parsed.success) throw new Error("Invalid edit at " + parsed.error.issues[0].path.join("."))
@@ -162,3 +169,19 @@ export function conflicts(rows: ReturnType<typeof preserve>, alternatives: Retur
     && rows.some(t => t.pick === "edit" && t.subject === r.subject && t.id[0] !== r.id[0]))
 }
 
+
+export const captionTask = `Return exactly the ids in requiredIds once each, in that order, no other items. Do not invent ids. For a correct target return its id, empty strings for issue and text, and one or more L numbers.
+Review each target caption against the code and compare with related node and edge
+captions, including those in the same diagram. Related captions are not evidence. Read Vietnamese including
+unaccented text. Correct only material errors. Check every action tied to an event against early returns and
+alternative outcomes. Check which quantity actually increases or decreases vs which quantity is accrued or
+preserved in a modifier. A change in future rate does not change an already accrued amount. Distinguish
+asset source from caller. Keep supported scope. Return only a JSON array, one object per target, e.g.
+{"id":"...","issue":"","text":"","lines":[1,2]}. Leave text and issue empty for correct captions, otherwise
+give a specific defect and a minimal replacement with Vietnamese accents. Cite exact L line numbers.`
+
+export const captionVote = `Read both exact captions independently against code. Select edit only if it
+fixes a factual error without introducing another or dropping original responsibilities. Verify event
+conditions, early exits, modifiers and which quantity changes. Keep original when correct. Never reword.
+Return a JSON array of {"id":"...","pick":"edit","lines":[1,2]} for every target. Pick original, edit,
+or pending if neither is supported. Cite L numbers, including the conditions and every action.`

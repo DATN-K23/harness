@@ -1,5 +1,5 @@
 import type { Entry } from "./verification-v2"
-import { edits, finish, arbitrate, preserve, conflicts } from "./verification-v3"
+import { captionEdits, edits, finish, arbitrate, preserve, conflicts } from "./verification-v3"
 
 export type VerificationAsk = <T>(phase: string, step: number, data: unknown, parse: (raw: unknown) => T) => Promise<T>
 
@@ -63,4 +63,38 @@ export async function verifyViewsV3(rows: Entry[], lines: Parameters<typeof fini
     }
   }
   return checked
+}
+
+// All comparisons use the same immutable set of captions, independent of batch order.
+export async function crossCheckCaptions(rows: ReturnType<typeof preserve>, lines: Parameters<typeof finish>[3],
+  batchSize: number, ask: VerificationAsk, startStep = 0, baseline: Entry[] = rows) {
+  const validated = [...rows]
+  const context = rows.map(({ id, subject, text }) => ({ id, subject, text }))
+  for (let i = 0; i < rows.length; i += batchSize) {
+    const batch = rows.slice(i, i + batchSize)
+    const targets = batch.map(({ id, subject, text, sources }) => {
+      const names = subject.split(" → ")
+      const peers = context.filter(t => t.id !== id && (t.subject === subject ||
+        (t.id[1] !== id[1] && t.subject.split(" → ").some(name => names.includes(name)))))
+      const related = peers.map(({ subject, text }) => ({ subject, text }))
+      return { id, subject, text, sources, related }
+    })
+    const step = startStep + 2 * (i / batchSize)
+    const drafts = await ask("captions", step, { targets, requiredIds: batch.map(t => t.id) }, raw => captionEdits(raw, batch, lines))
+    const proposals = drafts.filter((d, j) => d.text && d.text !== batch[j].text && batch[j].pick !== "pending")
+    if (!proposals.length) continue
+    const originals = proposals.map(p => batch.find(r => r.id === p.id)!)
+    const choices = originals.map(({ id, subject, text }, j) => ({ id, subject, original: text, edit: proposals[j].text }))
+    const decisions = await ask("caption-vote", step + 1, { targets: choices },
+      raw => finish(raw, originals, proposals, lines))
+    for (const decision of decisions) {
+      if (decision.pick === "original") continue
+      const index = rows.findIndex(r => r.id === decision.id)
+      const prior = rows[index]
+      if (decision.pick === "pending") decision.text = baseline[index].text
+      validated[index] = { ...decision, defect: "other",
+        anchors: [...new Set([...prior.anchors, ...decision.anchors])] }
+    }
+  }
+  return validated
 }

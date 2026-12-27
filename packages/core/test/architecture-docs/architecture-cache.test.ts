@@ -3,7 +3,9 @@ import { digestOf } from "../../src/util/digest"
 import { readCards } from "../../src/architecture-docs/views"
 import {
   buildCacheConfig,
+  cardsContentDigest,
   checkBuildCache,
+  checkVerifyV2Cache,
   createBuildManifest,
   verifyV2CacheConfig,
   verifyV3CacheConfig,
@@ -101,14 +103,94 @@ test("checkVerifyV3Cache reads official legacy V3 artifact and new architecture-
   const v3Markdown = await Bun.file(new URL("../../../../docs/architecture/fjord-v3/architecture.md", import.meta.url)).text()
 
   const { config } = verifyV3CacheConfig(cards, v1Manifest.digest, v3Manifest.config.settings)
-  expect(digestOf(config)).toBe(digestOf(v3Manifest.config))
-  expect(checkVerifyV3Cache(config, { manifest: v3Manifest, markdown: v3Markdown, result: null })).toEqual({ status: "hit" })
-  expect(() => checkVerifyV3Cache(config, { manifest: v3Manifest, markdown: v3Markdown + "\n", result: null })).toThrow("Output mismatch")
+  expect(config.contentDigest).toBe(cardsContentDigest(cards))
+  expect(config.snapshotId).toBe(cards.snapshotId)
+  expect(config.repo).toBe(cards.repo)
+  expect(config.extractionMethod).toBe(cards.method)
+  expect(config.schemaVersion).toBe(cards.schemaVersion)
+  expect(checkVerifyV3Cache(config, { manifest: v3Manifest, markdown: v3Markdown, result: null }, cards)).toEqual({
+    status: "hit",
+    legacy: true,
+  })
+  expect(() => checkVerifyV3Cache(config, { manifest: v3Manifest, markdown: v3Markdown + "\n", result: null }, cards)).toThrow("Output mismatch")
 })
 
-test("verifyV2CacheConfig matches stored Fjord V2 config digest", async () => {
+test("verifyV2CacheConfig and verifyV3CacheConfig ignore runId while binding snapshotId, repo, method, schemaVersion and generation settings", async () => {
   const v1Manifest = await Bun.file(new URL("../../../../docs/architecture/fjord-verified/config.json", import.meta.url)).json()
   const v2Manifest = await Bun.file(new URL("../../../../docs/architecture/fjord-v2/config.json", import.meta.url)).json()
-  const { config } = verifyV2CacheConfig(cards, v1Manifest.digest, v2Manifest.config.settings)
-  expect(digestOf(config)).toBe(digestOf(v2Manifest.config))
+  const renamed = { ...cards, runId: "another-run-id" }
+
+  const v2A = verifyV2CacheConfig(cards, v1Manifest.digest, v2Manifest.config.settings)
+  const v2B = verifyV2CacheConfig(renamed, v1Manifest.digest, v2Manifest.config.settings)
+  expect(digestOf(v2A.config)).toBe(digestOf(v2B.config))
+  expect(checkVerifyV2Cache(v2A.config, { manifest: v2Manifest, result: await Bun.file(new URL("../../../../docs/architecture/fjord-v2/architecture.json", import.meta.url)).json(), markdown: await Bun.file(new URL("../../../../docs/architecture/fjord-v2/architecture.md", import.meta.url)).text() }, cards)).toEqual({
+    status: "hit",
+    legacy: true,
+  })
+
+  const v3A = verifyV3CacheConfig(cards, v1Manifest.digest, v2Manifest.config.settings)
+  const v3B = verifyV3CacheConfig(renamed, v1Manifest.digest, v2Manifest.config.settings)
+  expect(digestOf(v3A.config)).toBe(digestOf(v3B.config))
+
+  for (const mutated of [
+    { ...cards, snapshotId: "snaps_other" },
+    { ...cards, repo: "other-repo" },
+    { ...cards, method: "text" as const, warnings: ["w"], producer: { ...cards.producer, flags: { textFallback: true } } },
+  ]) {
+    expect(digestOf(verifyV2CacheConfig(mutated, v1Manifest.digest, v2Manifest.config.settings).config)).not.toBe(digestOf(v2A.config))
+    expect(digestOf(verifyV3CacheConfig(mutated, v1Manifest.digest, v2Manifest.config.settings).config)).not.toBe(digestOf(v3A.config))
+  }
+})
+
+test("cache mismatch reports specific differing configuration fields without leaking secrets", async () => {
+  const v1Manifest = await Bun.file(new URL("../../../../docs/architecture/fjord-verified/config.json", import.meta.url)).json()
+  const v3Manifest = await Bun.file(new URL("../../../../docs/architecture/fjord-v3/config.json", import.meta.url)).json()
+  const v3Markdown = await Bun.file(new URL("../../../../docs/architecture/fjord-v3/architecture.md", import.meta.url)).text()
+
+  const { config } = verifyV3CacheConfig(cards, v1Manifest.digest, {
+    ...v3Manifest.config.settings,
+    output: 4096,
+    timeoutMs: 60000,
+    endpointDigest: "sha256:" + "f".repeat(64),
+  })
+  let msg = ""
+  try {
+    checkVerifyV3Cache(config, { manifest: v3Manifest, markdown: v3Markdown, result: null }, cards)
+  } catch (err) {
+    msg = (err as Error).message
+  }
+  expect(msg).toContain("Output mismatch")
+  expect(msg).toContain("settings.output")
+  expect(msg).toContain("4096")
+  expect(msg).toContain("8192")
+  expect(msg).toContain("settings.timeoutMs")
+  expect(msg).toContain("settings.endpointDigest")
+
+  const buildCfg1 = buildCacheConfig(cards, baseBuildSettings)
+  const buildCfg2 = buildCacheConfig(cards, { ...baseBuildSettings, output: 8192, effort: "high" })
+  const manifest = createBuildManifest(buildCfg1, { views: [] }, "# Doc\n")
+  let buildMsg = ""
+  try {
+    checkBuildCache(buildCfg2, { manifest, result: { views: [] }, markdown: "# Doc\n" })
+  } catch (err) {
+    buildMsg = (err as Error).message
+  }
+  expect(buildMsg).toContain("Output differs")
+  expect(buildMsg).toContain("settings.output")
+  expect(buildMsg).toContain("settings.effort")
+})
+
+test("createBuildManifest records cache and checkpoint policies and keeps the verification digest valid", async () => {
+  const v1Manifest = await Bun.file(new URL("../../../../docs/architecture/fjord-verified/config.json", import.meta.url)).json()
+  const v3Manifest = await Bun.file(new URL("../../../../docs/architecture/fjord-v3/config.json", import.meta.url)).json()
+  const { config } = verifyV3CacheConfig(cards, v1Manifest.digest, v3Manifest.config.settings)
+  const result = { views: [] }
+  const markdown = "# Doc\n"
+  const manifest = createBuildManifest(config, result, markdown, {
+    cachePolicy: "disabled",
+    checkpointPolicy: "enabled",
+  })
+  expect(manifest.policies).toEqual({ cachePolicy: "disabled", checkpointPolicy: "enabled" })
+  expect(checkVerifyV3Cache(config, { manifest, markdown, result })).toEqual({ status: "hit" })
+  expect(() => checkVerifyV3Cache(config, { manifest, markdown: markdown + "x", result })).toThrow("Output mismatch")
 })

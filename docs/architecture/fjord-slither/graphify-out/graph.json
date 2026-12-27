@@ -1,0 +1,1522 @@
+{
+  "directed": true,
+  "multigraph": true,
+  "graph": {},
+  "nodes": [
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:FjordAuction",
+      "label": "FjordAuction",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:SafeMath",
+      "label": "SafeMath",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        16,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:ERC20",
+      "label": "ERC20",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        3,
+        4,
+        5,
+        13,
+        24,
+        45,
+        48,
+        56
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:ERC20Burnable",
+      "label": "ERC20Burnable",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        5
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:IERC20",
+      "label": "IERC20",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        5,
+        6,
+        11
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:FjordPoints",
+      "label": "FjordPoints",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        57
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:FjordStaking",
+      "label": "FjordStaking",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:EnumerableSet",
+      "label": "EnumerableSet",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        33,
+        40,
+        41,
+        42,
+        44,
+        45
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:IFjordPoints",
+      "label": "IFjordPoints",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        40,
+        41,
+        42,
+        44,
+        45,
+        57
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:SafeTransferLib",
+      "label": "SafeTransferLib",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        40,
+        42,
+        46,
+        47,
+        50
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:IERC721",
+      "label": "IERC721",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        41,
+        44
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:ISablierV2Lockup",
+      "label": "ISablierV2Lockup",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        41
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:FjordToken",
+      "label": "FjordToken",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "Hop dong tao va cap von cho cac hop dong dau gia, chi chu so huu",
+      "sources": [
+        7,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:ERC20Burnable",
+      "label": "ERC20Burnable",
+      "description": "Mo rong ERC20 co ham burn dung cho FjordPoints va dau gia",
+      "sources": [
+        5,
+        12
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:FjordAuction",
+      "label": "FjordAuction",
+      "description": "Hop dong dau gia nhan FjordPoints va phan phoi token dau gia",
+      "sources": [
+        1,
+        3,
+        5
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:FjordPoints",
+      "label": "FjordPoints",
+      "description": "Token diem thuong, tich luy diem theo staking va cho phep claim",
+      "sources": [
+        12,
+        21,
+        24
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:FjordStaking",
+      "label": "FjordStaking",
+      "description": "Hop dong staking FJORD va stream Sablier, quan ly phan thuong theo epoch",
+      "sources": [
+        25,
+        40,
+        50
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:FjordToken",
+      "label": "FjordToken",
+      "description": "Token FJO ERC20 duoc mint khi khoi tao",
+      "sources": [
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:IERC20",
+      "label": "IERC20",
+      "description": "Giao dien ERC20 cho token dau gia va chuyen token",
+      "sources": [
+        5,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:IFjordPoints",
+      "label": "IFjordPoints",
+      "description": "Giao dien callback diem khi stake va unstake",
+      "sources": [
+        57
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:ISablierV2Lockup",
+      "label": "ISablierV2Lockup",
+      "description": "Giao dien hop dong vesting Sablier duoc staking su dung",
+      "sources": [
+        41
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:ISablierV2LockupRecipient",
+      "label": "ISablierV2LockupRecipient",
+      "description": "Giao dien callback nhan su kien stream Sablier cho staking",
+      "sources": [
+        25,
+        52
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionFlow:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "Owner-restricted factory that deploys auction contracts and funds them",
+      "sources": [
+        7,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionFlow:AuctionToken",
+      "label": "AuctionToken",
+      "description": "External ERC20 token transferred to auctions and claimed by bidders",
+      "sources": [
+        6,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionFlow:FjordAuction",
+      "label": "FjordAuction",
+      "description": "Bidding contract that accepts points, ends the auction and distributes tokens",
+      "sources": [
+        1,
+        2
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionFlow:FjordPointsToken",
+      "label": "FjordPointsToken",
+      "description": "External ERC20Burnable token used for bids, withdrawals and burning",
+      "sources": [
+        1,
+        5
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingPointsFlow:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "Hop dong tao FjordAuction moi va chuyen token dau gia vao do",
+      "sources": [
+        7,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingPointsFlow:FjordAuction",
+      "label": "FjordAuction",
+      "description": "Hop dong dau gia nhan FjordPoints va phan phoi token dau gia",
+      "sources": [
+        1,
+        3
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingPointsFlow:FjordPoints",
+      "label": "FjordPoints",
+      "description": "Token diem thuong ERC20 phan phoi diem theo ty le stake",
+      "sources": [
+        12,
+        13
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingPointsFlow:FjordStaking",
+      "label": "FjordStaking",
+      "description": "Hop dong quan ly stake FJO, phan thuong va NFT stream vesting",
+      "sources": [
+        25,
+        26
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingPointsFlow:IFjordPoints",
+      "label": "IFjordPoints",
+      "description": "Giao dien cho FjordStaking goi cap nhat stake cua nguoi dung",
+      "sources": [
+        57
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "Tạo hợp đồng đấu giá mới và chuyển token đấu giá vào đó",
+      "sources": [
+        7,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:ERC20Lib",
+      "label": "ERC20Lib",
+      "description": "Chuẩn ERC20 và các giao diện chuyển token bên ngoài",
+      "sources": [
+        12,
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:FjordAuction",
+      "label": "FjordAuction",
+      "description": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+      "sources": [
+        1,
+        3,
+        5
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:FjordPoints",
+      "label": "FjordPoints",
+      "description": "Token điểm thưởng, theo dõi stake và phân bổ điểm theo epoch",
+      "sources": [
+        12,
+        23
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:FjordStaking",
+      "label": "FjordStaking",
+      "description": "Quản lý stake FJO, stake NFT stream và phần thưởng",
+      "sources": [
+        25,
+        40
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:FjordToken",
+      "label": "FjordToken",
+      "description": "Token FJO kiểu ERC20 được mint khi khởi tạo",
+      "sources": [
+        55,
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:IFjordPoints",
+      "label": "IFjordPoints",
+      "description": "Giao diện callback stake cho hợp đồng FjordPoints",
+      "sources": [
+        57
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:RewardAdmin",
+      "label": "RewardAdmin",
+      "description": "Địa chỉ quản trị được phép thêm phần thưởng vào staking",
+      "sources": [
+        28,
+        50
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:SablierLockup",
+      "label": "SablierLockup",
+      "description": "Hợp đồng Sablier lockup cung cấp stream NFT",
+      "sources": [
+        41
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:SablierRecipientHooks",
+      "label": "SablierRecipientHooks",
+      "description": "Nhóm hàm callback nhận sự kiện stream từ Sablier",
+      "sources": [
+        31,
+        52,
+        54
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "TokenDependencies:SafeMathLib",
+      "label": "SafeMathLib",
+      "description": "Thư viện phép toán số học có kiểm tra tràn",
+      "sources": [
+        2
+      ]
+    }
+  ],
+  "links": [
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:FjordAuction",
+      "key": 0,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        1
+      ],
+      "relation": "declaresState [#1]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:SafeMath",
+      "key": 1,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "relation": "externalCalls [#2, #3, #4, #5, #6]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:FjordAuction",
+      "key": 2,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "relation": "writesState [#2, #3, #4, #5, #6]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:ERC20",
+      "key": 3,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        3,
+        4,
+        5
+      ],
+      "relation": "externalCalls [#3, #4, #5]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:FjordAuction",
+      "key": 4,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "relation": "readsState [#3, #4, #5, #6]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:ERC20Burnable",
+      "key": 5,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        5
+      ],
+      "relation": "externalCalls [#5]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:IERC20",
+      "key": 6,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        5,
+        6
+      ],
+      "relation": "externalCalls [#5, #6]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:AuctionFactory",
+      "key": 7,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        7
+      ],
+      "relation": "declaresState [#7]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:AuctionFactory",
+      "key": 8,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        8,
+        10
+      ],
+      "relation": "writesState [#8, #10]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:AuctionFactory",
+      "key": 9,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        9,
+        11
+      ],
+      "relation": "readsState [#9, #11]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:AuctionFactory",
+      "key": 10,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        10,
+        11
+      ],
+      "relation": "modifiers [#10, #11]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:IERC20",
+      "key": 11,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        11
+      ],
+      "relation": "externalCalls [#11]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 12,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        12
+      ],
+      "relation": "declaresState [#12]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:ERC20",
+      "key": 13,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        13,
+        24
+      ],
+      "relation": "externalCalls [#13, #24]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 14,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        13,
+        16,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "relation": "writesState [#13, #16, #18, #19, #20, #21, #22, #23, #24]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 15,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        14,
+        15,
+        16,
+        21,
+        22,
+        23,
+        24
+      ],
+      "relation": "readsState [#14, #15, #16, #21, #22, #23, #24]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:SafeMath",
+      "key": 16,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        16,
+        21,
+        22,
+        23
+      ],
+      "relation": "externalCalls [#16, #21, #22, #23]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 17,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        17
+      ],
+      "relation": "calls [#17]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 18,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        24
+      ],
+      "relation": "modifiers [#18, #19, #20, #21, #22, #24]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 19,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        25
+      ],
+      "relation": "declaresState [#25]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 20,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        26,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "relation": "writesState [#26, #36, #37, #38, #39, #40, #41, #42, #44, #45, #46, #47, #48, #49]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 21,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        27,
+        28,
+        31,
+        32,
+        33,
+        34,
+        35,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        54
+      ],
+      "relation": "readsState [#27, #28, #31, #32, #33, #34, #35, #39, #40, #41, #42, #43, #44, #45, #46, #47, #48, #49, #50, #51, #54]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 22,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        29,
+        30,
+        43,
+        45,
+        48,
+        49,
+        50,
+        54
+      ],
+      "relation": "calls [#29, #30, #43, #45, #48, #49, #50, #54]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:EnumerableSet",
+      "key": 23,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        33,
+        40,
+        41,
+        42,
+        44,
+        45
+      ],
+      "relation": "externalCalls [#33, #40, #41, #42, #44, #45]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 24,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        45,
+        46,
+        47,
+        50,
+        52,
+        53,
+        54
+      ],
+      "relation": "modifiers [#36, #37, #38, #39, #40, #41, #42, #43, #45, #46, #47, #50, #52, #53, #54]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:IFjordPoints",
+      "key": 25,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        40,
+        41,
+        42,
+        44,
+        45
+      ],
+      "relation": "externalCalls [#40, #41, #42, #44, #45]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:SafeTransferLib",
+      "key": 26,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        40,
+        42,
+        46,
+        47,
+        50
+      ],
+      "relation": "externalCalls [#40, #42, #46, #47, #50]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:IERC721",
+      "key": 27,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        41,
+        44
+      ],
+      "relation": "externalCalls [#41, #44]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:ISablierV2Lockup",
+      "key": 28,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        41
+      ],
+      "relation": "externalCalls [#41]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:ERC20",
+      "key": 29,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        45,
+        48
+      ],
+      "relation": "externalCalls [#45, #48]"
+    },
+    {
+      "source": "slither:FjordToken",
+      "target": "slither:ERC20",
+      "key": 30,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        56
+      ],
+      "relation": "externalCalls [#56]"
+    },
+    {
+      "source": "slither:IFjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 31,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        57
+      ],
+      "relation": "inheritedBy [#57]"
+    },
+    {
+      "source": "SystemArchitecture:AuctionFactory",
+      "target": "SystemArchitecture:FjordAuction",
+      "key": 32,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "tao instance moi bang deploy [#11]"
+    },
+    {
+      "source": "SystemArchitecture:AuctionFactory",
+      "target": "SystemArchitecture:FjordPoints",
+      "key": 33,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        8,
+        11
+      ],
+      "relation": "truyen dia chi FjordPoints cho dau gia [#8, #11]"
+    },
+    {
+      "source": "SystemArchitecture:AuctionFactory",
+      "target": "SystemArchitecture:IERC20",
+      "key": 34,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "goi transferFrom token dau gia [#11]"
+    },
+    {
+      "source": "SystemArchitecture:FjordAuction",
+      "target": "SystemArchitecture:ERC20Burnable",
+      "key": 35,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        5
+      ],
+      "relation": "goi balanceOf va burn diem dau gia [#5]"
+    },
+    {
+      "source": "SystemArchitecture:FjordAuction",
+      "target": "SystemArchitecture:FjordPoints",
+      "key": 36,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3,
+        5
+      ],
+      "relation": "nhan bid va dot diem khi ket thuc [#3, #5]"
+    },
+    {
+      "source": "SystemArchitecture:FjordAuction",
+      "target": "SystemArchitecture:IERC20",
+      "key": 37,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        5,
+        6
+      ],
+      "relation": "goi transfer token dau gia cho chu so huu [#5, #6]"
+    },
+    {
+      "source": "SystemArchitecture:FjordPoints",
+      "target": "SystemArchitecture:ERC20Burnable",
+      "key": 38,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        12
+      ],
+      "relation": "ke thua mo rong burnable [#12]"
+    },
+    {
+      "source": "SystemArchitecture:FjordPoints",
+      "target": "SystemArchitecture:FjordStaking",
+      "key": 39,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        15,
+        21
+      ],
+      "relation": "chi staking duoc goi callback diem [#15, #21]"
+    },
+    {
+      "source": "SystemArchitecture:FjordPoints",
+      "target": "SystemArchitecture:IFjordPoints",
+      "key": 40,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        12,
+        57
+      ],
+      "relation": "trien khai giao dien [#12, #57]"
+    },
+    {
+      "source": "SystemArchitecture:FjordStaking",
+      "target": "SystemArchitecture:FjordToken",
+      "key": 41,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        26,
+        40
+      ],
+      "relation": "chuyen nhan token FJO [#26, #40]"
+    },
+    {
+      "source": "SystemArchitecture:FjordStaking",
+      "target": "SystemArchitecture:IFjordPoints",
+      "key": 42,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        40,
+        42
+      ],
+      "relation": "goi callback onStaked va onUnstaked [#40, #42]"
+    },
+    {
+      "source": "SystemArchitecture:FjordStaking",
+      "target": "SystemArchitecture:ISablierV2Lockup",
+      "key": 43,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        41,
+        44
+      ],
+      "relation": "doc va chuyen NFT stream vesting [#41, #44]"
+    },
+    {
+      "source": "SystemArchitecture:FjordStaking",
+      "target": "SystemArchitecture:ISablierV2LockupRecipient",
+      "key": 44,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        25,
+        54
+      ],
+      "relation": "thuc thi callback nhan su kien stream [#25, #54]"
+    },
+    {
+      "source": "AuctionFlow:AuctionFactory",
+      "target": "AuctionFlow:AuctionToken",
+      "key": 45,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "transfers auction tokens to new auction [#11]"
+    },
+    {
+      "source": "AuctionFlow:AuctionFactory",
+      "target": "AuctionFlow:FjordAuction",
+      "key": 46,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "deploys with salt and constructor arguments [#11]"
+    },
+    {
+      "source": "AuctionFlow:AuctionFactory",
+      "target": "AuctionFlow:FjordPointsToken",
+      "key": 47,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        7,
+        8
+      ],
+      "relation": "stores points token address for deployment [#7, #8]"
+    },
+    {
+      "source": "AuctionFlow:FjordAuction",
+      "target": "AuctionFlow:AuctionToken",
+      "key": 48,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        5,
+        6
+      ],
+      "relation": "transfers claimable tokens to bidders [#5, #6]"
+    },
+    {
+      "source": "AuctionFlow:FjordAuction",
+      "target": "AuctionFlow:FjordPointsToken",
+      "key": 49,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3,
+        5
+      ],
+      "relation": "transfers bids and burns contract balance [#3, #5]"
+    },
+    {
+      "source": "StakingPointsFlow:AuctionFactory",
+      "target": "StakingPointsFlow:FjordAuction",
+      "key": 50,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "tao FjordAuction bang new [#11]"
+    },
+    {
+      "source": "StakingPointsFlow:FjordAuction",
+      "target": "StakingPointsFlow:FjordPoints",
+      "key": 51,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3,
+        5
+      ],
+      "relation": "chuyen, burn va kiem tra so du FjordPoints [#3, #5]"
+    },
+    {
+      "source": "StakingPointsFlow:FjordPoints",
+      "target": "StakingPointsFlow:FjordStaking",
+      "key": 52,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        15,
+        19
+      ],
+      "relation": "gioi han ham onStaked theo dia chi staking [#15, #19]"
+    },
+    {
+      "source": "StakingPointsFlow:FjordStaking",
+      "target": "StakingPointsFlow:IFjordPoints",
+      "key": 53,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        40,
+        41,
+        42
+      ],
+      "relation": "goi onStaked va onUnstaked [#40, #41, #42]"
+    },
+    {
+      "source": "StakingPointsFlow:IFjordPoints",
+      "target": "StakingPointsFlow:FjordPoints",
+      "key": 54,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        12,
+        57
+      ],
+      "relation": "duoc FjordPoints ke thua [#12, #57]"
+    },
+    {
+      "source": "TokenDependencies:AuctionFactory",
+      "target": "TokenDependencies:ERC20Lib",
+      "key": 55,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "chuyển token đấu giá vào hợp đồng mới [#11]"
+    },
+    {
+      "source": "TokenDependencies:AuctionFactory",
+      "target": "TokenDependencies:FjordAuction",
+      "key": 56,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "khởi tạo hợp đồng đấu giá mới [#11]"
+    },
+    {
+      "source": "TokenDependencies:AuctionFactory",
+      "target": "TokenDependencies:FjordPoints",
+      "key": 57,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        7,
+        8
+      ],
+      "relation": "truyền địa chỉ token điểm [#7, #8]"
+    },
+    {
+      "source": "TokenDependencies:FjordAuction",
+      "target": "TokenDependencies:ERC20Lib",
+      "key": 58,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3,
+        5
+      ],
+      "relation": "chuyển token đấu giá qua giao diện ERC20 [#3, #5]"
+    },
+    {
+      "source": "TokenDependencies:FjordAuction",
+      "target": "TokenDependencies:FjordPoints",
+      "key": 59,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3,
+        5
+      ],
+      "relation": "nhận và đốt FjordPoints trong đấu giá [#3, #5]"
+    },
+    {
+      "source": "TokenDependencies:FjordAuction",
+      "target": "TokenDependencies:SafeMathLib",
+      "key": 60,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        1,
+        2
+      ],
+      "relation": "dùng phép tính an toàn [#1, #2]"
+    },
+    {
+      "source": "TokenDependencies:FjordPoints",
+      "target": "TokenDependencies:ERC20Lib",
+      "key": 61,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        12,
+        24
+      ],
+      "relation": "kế thừa mint và burn ERC20 [#12, #24]"
+    },
+    {
+      "source": "TokenDependencies:FjordStaking",
+      "target": "TokenDependencies:ERC20Lib",
+      "key": 62,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        40,
+        46
+      ],
+      "relation": "chuyển FJO khi stake và nhận thưởng [#40, #46]"
+    },
+    {
+      "source": "TokenDependencies:FjordStaking",
+      "target": "TokenDependencies:FjordToken",
+      "key": 63,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        26,
+        40
+      ],
+      "relation": "sử dụng FJO làm tài sản stake [#26, #40]"
+    },
+    {
+      "source": "TokenDependencies:FjordStaking",
+      "target": "TokenDependencies:IFjordPoints",
+      "key": 64,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        40,
+        42
+      ],
+      "relation": "gọi callback khi stake và rút [#40, #42]"
+    },
+    {
+      "source": "TokenDependencies:FjordStaking",
+      "target": "TokenDependencies:SablierLockup",
+      "key": 65,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        41
+      ],
+      "relation": "kiểm tra và nhận stream NFT [#41]"
+    },
+    {
+      "source": "TokenDependencies:FjordStaking",
+      "target": "TokenDependencies:SablierRecipientHooks",
+      "key": 66,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        25,
+        52
+      ],
+      "relation": "triển khai callback Sablier [#25, #52]"
+    },
+    {
+      "source": "TokenDependencies:FjordToken",
+      "target": "TokenDependencies:ERC20Lib",
+      "key": 67,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        55
+      ],
+      "relation": "kế thừa chuẩn ERC20 [#55]"
+    },
+    {
+      "source": "TokenDependencies:IFjordPoints",
+      "target": "TokenDependencies:FjordPoints",
+      "key": 68,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        57
+      ],
+      "relation": "được hiện thực bởi [#57]"
+    },
+    {
+      "source": "TokenDependencies:RewardAdmin",
+      "target": "TokenDependencies:FjordStaking",
+      "key": 69,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        28,
+        50
+      ],
+      "relation": "thêm phần thưởng vào staking [#28, #50]"
+    },
+    {
+      "source": "TokenDependencies:SablierLockup",
+      "target": "TokenDependencies:SablierRecipientHooks",
+      "key": 70,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        31,
+        54
+      ],
+      "relation": "gọi hook khi stream thay đổi [#31, #54]"
+    }
+  ]
+}

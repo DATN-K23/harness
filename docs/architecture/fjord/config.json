@@ -1,0 +1,25 @@
+{
+  "config": {
+    "settings": {
+      "maxGraphs": 4,
+      "rounds": 2,
+      "maxRepairs": 1,
+      "temperature": 0,
+      "version": 1,
+      "promptDigest": "sha256:0826b37e6f87c39d884c6ab1a520955067bef05ba296b056087331412b3ece0f",
+      "model": "claude-haiku-5-5",
+      "context": 872000,
+      "output": 4096,
+      "timeoutMs": 60000,
+      "outputField": "max_tokens",
+      "effort": null,
+      "endpointDigest": "sha256:d2cab9a32f2d09c9c80c73621324dc5353b05d887a7e6dc9aaa69a451e5a544e",
+      "provider": "opencode-go",
+      "inputPrice": null,
+      "outputPrice": null
+    },
+    "cardsDigest": "sha256:a5b0b1eaa577f2dd2d4f6baeb6f2031d64f002387ef15ff6bf23befecb330b28",
+    "cardCount": 57
+  },
+  "digest": "sha256:19be1d6bba2870a775c37d733b08948901fb37c1c2dca5d0a41691de7860e22e"
+}

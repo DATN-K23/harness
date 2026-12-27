@@ -1,0 +1,1058 @@
+{
+  "config": {
+    "settings": {
+      "reviewVersion": 3,
+      "provider": "opencode-go",
+      "endpointDigest": "sha256:d2cab9a32f2d09c9c80c73621324dc5353b05d887a7e6dc9aaa69a451e5a544e",
+      "model": "claude-haiku-5-5",
+      "reviewer": "gpt-5.6-luna",
+      "temperature": 0,
+      "effort": "low",
+      "output": 8192,
+      "context": 872000,
+      "timeoutMs": 120000,
+      "batchSize": 8,
+      "concurrency": 3,
+      "maxRepairs": 2,
+      "promptDigest": "sha256:c19899b8ea91ecd8a8411e015fdbc516e827063d22fc30819351d9308000b1d6",
+      "codeDigest": "sha256:0000d8d8fefe75be13b6c42df1e81064f857b5d220f7ee2396ff744fd45db014",
+      "outputField": "max_tokens"
+    },
+    "cardsDigest": "sha256:a5b0b1eaa577f2dd2d4f6baeb6f2031d64f002387ef15ff6bf23befecb330b28",
+    "cardCount": 57,
+    "parentDigest": "sha256:708a0b7383545c4f561275e167617c6a3974af761ed7f11c34e5c37856c6e7a0",
+    "glossaryVersion": 1,
+    "declarationRefs": 2,
+    "arbitration": {
+      "promptDigest": "sha256:98aa29224cb96f7a3ab01b2572300f21d0a22b362ed25a5d63d42a653dbfcce2",
+      "scopeDigest": "sha256:118b02b922e4d8a5ae2e38c44052d4611e9ed5c78f61e3a63639483f064003a2",
+      "version": 1
+    },
+    "preserve": "sha256:8553d3049a76daf3a7cba9ba8105e6fc30aed6d6d369b264e367dbd30977e6aa",
+    "modifierDefinitions": 1,
+    "crossView": "sha256:9a2c811c88ee743accf682387b262a8b7aef25cbb560b370b3d6f23de7d8ee37"
+  },
+  "attempts": [
+    {
+      "phase": "edit",
+      "step": 0,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 16680,
+      "usage": {
+        "promptTokens": 20237,
+        "completionTokens": 3571,
+        "totalTokens": 23808,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 1,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8023,
+      "usage": {
+        "promptTokens": 11167,
+        "completionTokens": 668,
+        "totalTokens": 11835,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 2,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8096,
+      "usage": {
+        "promptTokens": 8240,
+        "completionTokens": 632,
+        "totalTokens": 8872,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 3,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 15322,
+      "usage": {
+        "promptTokens": 20236,
+        "completionTokens": 3362,
+        "totalTokens": 23598,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 4,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8334,
+      "usage": {
+        "promptTokens": 11204,
+        "completionTokens": 714,
+        "totalTokens": 11918,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 5,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 6008,
+      "usage": {
+        "promptTokens": 8262,
+        "completionTokens": 480,
+        "totalTokens": 8742,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 5,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 6219,
+      "usage": {
+        "promptTokens": 8266,
+        "completionTokens": 473,
+        "totalTokens": 8739,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 6,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 18116,
+      "usage": {
+        "promptTokens": 20258,
+        "completionTokens": 3893,
+        "totalTokens": 24151,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 7,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9502,
+      "usage": {
+        "promptTokens": 11231,
+        "completionTokens": 770,
+        "totalTokens": 12001,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 7,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 13396,
+      "usage": {
+        "promptTokens": 11232,
+        "completionTokens": 1148,
+        "totalTokens": 12380,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 8,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9942,
+      "usage": {
+        "promptTokens": 8291,
+        "completionTokens": 788,
+        "totalTokens": 9079,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 9,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 17006,
+      "usage": {
+        "promptTokens": 20281,
+        "completionTokens": 4042,
+        "totalTokens": 24323,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 10,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9216,
+      "usage": {
+        "promptTokens": 11240,
+        "completionTokens": 533,
+        "totalTokens": 11773,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 11,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8155,
+      "usage": {
+        "promptTokens": 8191,
+        "completionTokens": 674,
+        "totalTokens": 8865,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 12,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 23609,
+      "usage": {
+        "promptTokens": 20204,
+        "completionTokens": 5158,
+        "totalTokens": 25362,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 12,
+      "retry": 1,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 34790,
+      "usage": {
+        "promptTokens": 20217,
+        "completionTokens": 7674,
+        "totalTokens": 27891,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 13,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 12603,
+      "usage": {
+        "promptTokens": 11266,
+        "completionTokens": 1111,
+        "totalTokens": 12377,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 14,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10939,
+      "usage": {
+        "promptTokens": 8436,
+        "completionTokens": 853,
+        "totalTokens": 9289,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 15,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 13468,
+      "usage": {
+        "promptTokens": 20293,
+        "completionTokens": 3046,
+        "totalTokens": 23339,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 16,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9263,
+      "usage": {
+        "promptTokens": 11199,
+        "completionTokens": 768,
+        "totalTokens": 11967,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 17,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8790,
+      "usage": {
+        "promptTokens": 8272,
+        "completionTokens": 764,
+        "totalTokens": 9036,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 18,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 15449,
+      "usage": {
+        "promptTokens": 20245,
+        "completionTokens": 3403,
+        "totalTokens": 23648,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 19,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8609,
+      "usage": {
+        "promptTokens": 11192,
+        "completionTokens": 695,
+        "totalTokens": 11887,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 19,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 11859,
+      "usage": {
+        "promptTokens": 11195,
+        "completionTokens": 1168,
+        "totalTokens": 12363,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 20,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9691,
+      "usage": {
+        "promptTokens": 8221,
+        "completionTokens": 721,
+        "totalTokens": 8942,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 21,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 17307,
+      "usage": {
+        "promptTokens": 20257,
+        "completionTokens": 3553,
+        "totalTokens": 23810,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 22,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10331,
+      "usage": {
+        "promptTokens": 11256,
+        "completionTokens": 858,
+        "totalTokens": 12114,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 23,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9628,
+      "usage": {
+        "promptTokens": 8309,
+        "completionTokens": 866,
+        "totalTokens": 9175,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 24,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 13923,
+      "usage": {
+        "promptTokens": 20236,
+        "completionTokens": 3354,
+        "totalTokens": 23590,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 25,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 12035,
+      "usage": {
+        "promptTokens": 11284,
+        "completionTokens": 1089,
+        "totalTokens": 12373,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 26,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7365,
+      "usage": {
+        "promptTokens": 8298,
+        "completionTokens": 576,
+        "totalTokens": 8874,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 27,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 25978,
+      "usage": {
+        "promptTokens": 20214,
+        "completionTokens": 5942,
+        "totalTokens": 26156,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 28,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 14963,
+      "usage": {
+        "promptTokens": 11304,
+        "completionTokens": 1308,
+        "totalTokens": 12612,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 29,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9717,
+      "usage": {
+        "promptTokens": 8316,
+        "completionTokens": 913,
+        "totalTokens": 9229,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 30,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 18024,
+      "usage": {
+        "promptTokens": 20226,
+        "completionTokens": 4150,
+        "totalTokens": 24376,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 31,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10224,
+      "usage": {
+        "promptTokens": 11282,
+        "completionTokens": 874,
+        "totalTokens": 12156,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 31,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 11306,
+      "usage": {
+        "promptTokens": 11283,
+        "completionTokens": 933,
+        "totalTokens": 12216,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 31,
+      "retry": 2,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 11326,
+      "usage": {
+        "promptTokens": 11283,
+        "completionTokens": 924,
+        "totalTokens": 12207,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 32,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9420,
+      "usage": {
+        "promptTokens": 8365,
+        "completionTokens": 684,
+        "totalTokens": 9049,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 33,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 23548,
+      "usage": {
+        "promptTokens": 20282,
+        "completionTokens": 5491,
+        "totalTokens": 25773,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 34,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10854,
+      "usage": {
+        "promptTokens": 11319,
+        "completionTokens": 902,
+        "totalTokens": 12221,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 34,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 11128,
+      "usage": {
+        "promptTokens": 11322,
+        "completionTokens": 955,
+        "totalTokens": 12277,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 35,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 15143,
+      "usage": {
+        "promptTokens": 8430,
+        "completionTokens": 1312,
+        "totalTokens": 9742,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 36,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7876,
+      "usage": {
+        "promptTokens": 9094,
+        "completionTokens": 631,
+        "totalTokens": 9725,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 37,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 6042,
+      "usage": {
+        "promptTokens": 9170,
+        "completionTokens": 467,
+        "totalTokens": 9637,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 38,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7771,
+      "usage": {
+        "promptTokens": 9191,
+        "completionTokens": 620,
+        "totalTokens": 9811,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 39,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7380,
+      "usage": {
+        "promptTokens": 9130,
+        "completionTokens": 570,
+        "totalTokens": 9700,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 40,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 6598,
+      "usage": {
+        "promptTokens": 9408,
+        "completionTokens": 504,
+        "totalTokens": 9912,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 41,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9231,
+      "usage": {
+        "promptTokens": 9128,
+        "completionTokens": 715,
+        "totalTokens": 9843,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 42,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10133,
+      "usage": {
+        "promptTokens": 9083,
+        "completionTokens": 742,
+        "totalTokens": 9825,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 43,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 6405,
+      "usage": {
+        "promptTokens": 9243,
+        "completionTokens": 455,
+        "totalTokens": 9698,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 44,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7999,
+      "usage": {
+        "promptTokens": 9266,
+        "completionTokens": 595,
+        "totalTokens": 9861,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 45,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9027,
+      "usage": {
+        "promptTokens": 9317,
+        "completionTokens": 740,
+        "totalTokens": 10057,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 46,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8483,
+      "usage": {
+        "promptTokens": 9361,
+        "completionTokens": 681,
+        "totalTokens": 10042,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 47,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 12388,
+      "usage": {
+        "promptTokens": 9384,
+        "completionTokens": 939,
+        "totalTokens": 10323,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 48,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 4915,
+      "usage": {
+        "promptTokens": 15287,
+        "completionTokens": 880,
+        "totalTokens": 16167,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 49,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 7230,
+      "usage": {
+        "promptTokens": 15296,
+        "completionTokens": 1453,
+        "totalTokens": 16749,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 50,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 6222,
+      "usage": {
+        "promptTokens": 15308,
+        "completionTokens": 1134,
+        "totalTokens": 16442,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 51,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 6196,
+      "usage": {
+        "promptTokens": 15347,
+        "completionTokens": 1292,
+        "totalTokens": 16639,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 52,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 5601,
+      "usage": {
+        "promptTokens": 15270,
+        "completionTokens": 1064,
+        "totalTokens": 16334,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 53,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 6323,
+      "usage": {
+        "promptTokens": 15343,
+        "completionTokens": 1286,
+        "totalTokens": 16629,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 54,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 4903,
+      "usage": {
+        "promptTokens": 15293,
+        "completionTokens": 1023,
+        "totalTokens": 16316,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 55,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 6662,
+      "usage": {
+        "promptTokens": 15315,
+        "completionTokens": 1342,
+        "totalTokens": 16657,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 56,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 6780,
+      "usage": {
+        "promptTokens": 15290,
+        "completionTokens": 1470,
+        "totalTokens": 16760,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 57,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 5903,
+      "usage": {
+        "promptTokens": 15266,
+        "completionTokens": 1000,
+        "totalTokens": 16266,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 58,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 9249,
+      "usage": {
+        "promptTokens": 15292,
+        "completionTokens": 1816,
+        "totalTokens": 17108,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 59,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 8962,
+      "usage": {
+        "promptTokens": 15328,
+        "completionTokens": 1820,
+        "totalTokens": 17148,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "conflict",
+      "step": 60,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 4691,
+      "usage": {
+        "promptTokens": 9290,
+        "completionTokens": 304,
+        "totalTokens": 9594,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      },
+      "finish": "stop"
+    }
+  ],
+  "digest": "sha256:bc4073666a8bc1fc7b88bbbf99eeb7b916da59cb0baa31761e05c595fa6357fb"
+}

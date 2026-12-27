@@ -1,0 +1,2006 @@
+{
+  "directed": true,
+  "multigraph": true,
+  "graph": {},
+  "nodes": [
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:FjordAuction",
+      "label": "FjordAuction",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:SafeMath",
+      "label": "SafeMath",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        16,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:ERC20",
+      "label": "ERC20",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        3,
+        4,
+        5,
+        13,
+        24,
+        45,
+        48,
+        56
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:ERC20Burnable",
+      "label": "ERC20Burnable",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        5
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:IERC20",
+      "label": "IERC20",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        5,
+        6,
+        11
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:FjordPoints",
+      "label": "FjordPoints",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        57
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:FjordStaking",
+      "label": "FjordStaking",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:EnumerableSet",
+      "label": "EnumerableSet",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        33,
+        40,
+        41,
+        42,
+        44,
+        45
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:IFjordPoints",
+      "label": "IFjordPoints",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        40,
+        41,
+        42,
+        44,
+        45,
+        57
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:SafeTransferLib",
+      "label": "SafeTransferLib",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        40,
+        42,
+        46,
+        47,
+        50
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:IERC721",
+      "label": "IERC721",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        41,
+        44
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:ISablierV2Lockup",
+      "label": "ISablierV2Lockup",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        41
+      ]
+    },
+    {
+      "source_file": "cards.json",
+      "file_type": "document",
+      "community": 4,
+      "id": "slither:FjordToken",
+      "label": "FjordToken",
+      "description": "Tên xuất hiện trong dữ kiện Slither của các card sau",
+      "sources": [
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "Hàm createAuction tạo hợp đồng đấu giá mới và chỉ owner của AuctionFactory được gọi",
+      "sources": [
+        9,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:FjordAuction",
+      "label": "FjordAuction",
+      "description": "FjordAuction nhận FjordPoints qua bid và trả lại qua unbid, đốt số dư FjordPoints trong auctionEnd, và chuyển token đấu giá cho owner khi không có bid hoặc cho bidder qua claimTokens.",
+      "sources": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:FjordPoints",
+      "label": "FjordPoints",
+      "description": "FjordPoints là token ERC20 có tên BJB. Hợp đồng phân phối điểm theo các khoảng một tuần, cập nhật điểm chờ của người stake và mint điểm khi người dùng claim.",
+      "sources": [
+        12,
+        13,
+        16,
+        23,
+        24
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:FjordStaking",
+      "label": "FjordStaking",
+      "description": "FjordStaking quản lý stake FJO, phần thưởng và stake hoặc unstake stream Sablier vesting qua stakeVested và unstakeVested",
+      "sources": [
+        25,
+        26,
+        40,
+        41,
+        43,
+        46,
+        47,
+        50,
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:FjordToken",
+      "label": "FjordToken",
+      "description": "FjordToken là token FJO được mint 100000000 ether cho msg.sender khi triển khai",
+      "sources": [
+        55,
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:IERC20",
+      "label": "IERC20",
+      "description": "FjordAuction gọi auctionToken.transfer trong auctionEnd khi totalBids bằng 0 và trong claimTokens để chuyển token cho người gọi. AuctionFactory gọi transferFrom trong createAuction.",
+      "sources": [
+        5,
+        6,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:IFjordPoints",
+      "label": "IFjordPoints",
+      "description": "IFjordPoints khai báo onStaked và onUnstaked. FjordPoints triển khai hai hàm với onlyStaking. FjordStaking gọi chúng trong các luồng stake và unstake tương ứng.",
+      "sources": [
+        15,
+        21,
+        22,
+        40,
+        42,
+        43,
+        44,
+        45,
+        57
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:ISablierV2Lockup",
+      "label": "ISablierV2Lockup",
+      "description": "FjordStaking lưu tham chiếu ISablierV2Lockup và gọi tham chiếu này để kiểm tra trạng thái stream và chuyển NFT vesting.",
+      "sources": [
+        25,
+        26,
+        41,
+        44
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 0,
+      "id": "SystemArchitecture:ISablierV2LockupRecipient",
+      "label": "ISablierV2LockupRecipient",
+      "description": "FjordStaking khai báo kế thừa ISablierV2LockupRecipient và triển khai các hook onStreamCanceled onStreamWithdrawn và onStreamRenounced. Các hook yêu cầu msg.sender là địa chỉ sablier qua onlySablier. Mã không cho biết Sablier có thực sự gọi các hook hay không.",
+      "sources": [
+        25,
+        31,
+        52,
+        53,
+        54
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionSubsystem:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "Factory tạo hợp đồng đấu giá mới và giới hạn lời gọi bằng onlyOwner",
+      "sources": [
+        9,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionSubsystem:FjordAuction",
+      "label": "FjordAuction",
+      "description": "FjordAuction nhận bid khi block.timestamp không lớn hơn auctionEndTime, cho phép unbid trong cùng điều kiện thời gian, auctionEnd chỉ chạy khi block.timestamp không nhỏ hơn auctionEndTime và đánh dấu ended, còn claimTokens chỉ cho bidder sau khi ended.",
+      "sources": [
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionSubsystem:FjordPoints",
+      "label": "FjordPoints",
+      "description": "FjordAuction nhận FjordPoints qua transferFrom trong bid và gọi burn trên số dư FjordPoints của chính nó trong auctionEnd khi totalBids khác không.",
+      "sources": [
+        3,
+        5
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionSubsystem:FjordStaking",
+      "label": "FjordStaking",
+      "description": "Hợp đồng FjordStaking quản lý deposit theo epoch. Hợp đồng nhận FJO khi stake qua safeTransferFrom. Hợp đồng nhận stream vesting Sablier qua stakeVested. Hợp đồng tính phần thưởng và nhận thưởng qua addReward",
+      "sources": [
+        25,
+        40,
+        41,
+        49,
+        50,
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionSubsystem:FjordToken",
+      "label": "FjordToken",
+      "description": "FjordToken kế thừa ERC20 có tên Fjord Foundry ký hiệu FJO và 18 chữ số thập phân Constructor mint nguồn cung ban đầu cho msg.sender",
+      "sources": [
+        55,
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionSubsystem:IERC20",
+      "label": "IERC20",
+      "description": "AuctionFactory dùng transferFrom để chuyển token đấu giá từ msg.sender sang FjordAuction mới. FjordAuction dùng transfer để chuyển token cho owner khi totalBids bằng 0 hoặc cho người gọi claimTokens theo số lượng claimable.",
+      "sources": [
+        5,
+        6,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionSubsystem:IFjordPoints",
+      "label": "IFjordPoints",
+      "description": "IFjordPoints khai báo onStaked và onUnstaked với user và amount. FjordStaking gọi các hàm này trên biến points. FjordPoints giới hạn lời gọi bằng onlyStaking.",
+      "sources": [
+        15,
+        21,
+        22,
+        40,
+        42,
+        57
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 1,
+      "id": "AuctionSubsystem:ISablierV2Lockup",
+      "label": "ISablierV2Lockup",
+      "description": "FjordStaking dùng ISablierV2Lockup để đọc trạng thái stream trong stakeVested và gọi transferFrom trong stakeVested và _unstakeVested khi rút toàn bộ stream.",
+      "sources": [
+        41,
+        44
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "AuctionFactory tạo đấu giá mới và chỉ owner được gọi, owner của factory được đặt khi triển khai",
+      "sources": [
+        8,
+        9,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:FjordAuction",
+      "label": "FjordAuction",
+      "description": "Hợp đồng FjordAuction nhận FjordPoints từ người gọi bid, đốt số dư FjordPoints khi auctionEnd có bid, phân phối token đấu giá qua claimTokens và chuyển token cho owner khi không có bid.",
+      "sources": [
+        3,
+        5,
+        6
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:FjordPoints",
+      "label": "FjordPoints",
+      "description": "FjordPoints cộng dồn điểm theo các khoảng một tuần cho người stake. onStaked và onUnstaked chỉ cho địa chỉ staking gọi, cập nhật điểm chờ trước khi thay đổi số stake, còn distributePoints cập nhật pointsPerToken theo số tuần đã qua.",
+      "sources": [
+        15,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:FjordStaking",
+      "label": "FjordStaking",
+      "description": "Hợp đồng FjordStaking nhận FJO để stake. Hợp đồng tính phần thưởng theo epoch khi chuyển epoch. Hợp đồng nhận stream Sablier qua stakeVested",
+      "sources": [
+        40,
+        41,
+        48,
+        51,
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:FjordToken",
+      "label": "FjordToken",
+      "description": "FjordToken kế thừa ERC20 và constructor gọi _mint cho msg.sender với 100_000_000 ether, tương ứng 100000000 token theo đơn vị 18 chữ số thập phân.",
+      "sources": [
+        55,
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:IFjordPoints",
+      "label": "IFjordPoints",
+      "description": "IFjordPoints khai báo onStaked và onUnstaked với tham số user và amount. FjordPoints kế thừa giao diện này và định nghĩa hai hàm tương ứng.",
+      "sources": [
+        12,
+        21,
+        22,
+        57
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:ISablierRecipient",
+      "label": "ISablierRecipient",
+      "description": "FjordStaking kế thừa ISablierV2LockupRecipient và hiện thực các hook onStreamWithdrawn onStreamRenounced và onStreamCanceled. Mã được cung cấp chỉ chứng minh phần khai báo và hiện thực, chưa chứng minh Sablier gọi các hook.",
+      "sources": [
+        25,
+        52,
+        53,
+        54
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:OwnerAccount",
+      "label": "OwnerAccount",
+      "description": "FjordPoints và FjordStaking gán owner bằng msg.sender trong constructor và cho phép đổi owner bằng setOwner với địa chỉ khác zero. Các hàm cấu hình tương ứng dùng onlyOwner. Danh tính thực tế của owner không quan sát được từ mã.",
+      "sources": [
+        13,
+        14,
+        18,
+        26,
+        27,
+        36
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:RewardAdmin",
+      "label": "RewardAdmin",
+      "description": "FjordStaking gán rewardAdmin trong constructor và owner có thể đổi bằng setRewardAdmin. Chỉ msg.sender bằng rewardAdmin mới gọi được addReward qua onlyRewardAdmin. Danh tính thực tế của rewardAdmin không quan sát được từ mã.",
+      "sources": [
+        26,
+        28,
+        37,
+        50
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:SablierLockup",
+      "label": "SablierLockup",
+      "description": "FjordStaking lưu địa chỉ Sablier dưới kiểu ISablierV2Lockup và dùng giao diện này để đọc trạng thái stream và chuyển stream NFT trong xử lý stakeVested và unstakeVested",
+      "sources": [
+        26,
+        41,
+        43,
+        44
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 2,
+      "id": "StakingSubsystem:User",
+      "label": "User",
+      "description": "Người dùng gọi stake unstake unstakeVested unstakeAll claimReward và completeClaimRequest trên FjordStaking, bid và unbid trên FjordAuction, và claimPoints trên FjordPoints",
+      "sources": [
+        3,
+        4,
+        6,
+        24,
+        40,
+        42,
+        43,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "PointsSubsystem:AuctionFactory",
+      "label": "AuctionFactory",
+      "description": "Owner gọi factory để tạo đấu giá mới, sau đó factory chuyển token đấu giá từ người gọi sang hợp đồng mới",
+      "sources": [
+        9,
+        11
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "PointsSubsystem:FjordAuction",
+      "label": "FjordAuction",
+      "description": "Đấu giá dùng FjordPoints để đặt giá và đốt điểm khi kết thúc, chỉ đốt khi totalBids khác 0.",
+      "sources": [
+        3,
+        5
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "PointsSubsystem:FjordPoints",
+      "label": "FjordPoints",
+      "description": "FjordPoints là token ERC20 nhận cập nhật stake qua onStaked và onUnstaked, các hàm này chạy checkDistribution để phân phối điểm theo các kỳ một tuần",
+      "sources": [
+        12,
+        17,
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "PointsSubsystem:FjordStaking",
+      "label": "FjordStaking",
+      "description": "Hợp đồng FjordStaking gọi points onStaked khi stake và stakeVested. Hợp đồng gọi points onUnstaked khi unstake, unstakeVested và unstakeAll",
+      "sources": [
+        21,
+        22,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "PointsSubsystem:FjordToken",
+      "label": "FjordToken",
+      "description": "Khi triển khai, constructor FjordToken gọi _mint cho msg.sender với 100_000_000 ether, tương ứng 100000000 token theo đơn vị 18 chữ số thập phân.",
+      "sources": [
+        56
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "PointsSubsystem:IFjordPoints",
+      "label": "IFjordPoints",
+      "description": "IFjordPoints cung cấp giao diện để FjordStaking cập nhật điểm qua onStaked và onUnstaked. FjordStaking gọi onStaked khi stake và gọi onUnstaked trong các luồng unstake tương ứng. FjordPoints chỉ chấp nhận lời gọi khi msg.sender là staking.",
+      "sources": [
+        15,
+        21,
+        22,
+        40,
+        42,
+        43,
+        44,
+        45,
+        57
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "PointsSubsystem:ISablierV2Lockup",
+      "label": "ISablierV2Lockup",
+      "description": "FjordStaking gọi tham chiếu sablier kiểu ISablierV2Lockup để đọc trạng thái stream và chuyển NFT. Địa chỉ sablier được lưu từ tham số constructor và được onlySablier dùng để kiểm tra các hook.",
+      "sources": [
+        26,
+        31,
+        41,
+        44
+      ]
+    },
+    {
+      "source_file": "architecture.json",
+      "file_type": "document",
+      "community": 3,
+      "id": "PointsSubsystem:ISablierV2LockupRecipient",
+      "label": "ISablierV2LockupRecipient",
+      "description": "Mã được cung cấp không chứa định nghĩa ISablierV2LockupRecipient. FjordStaking triển khai các hook onStreamWithdrawn onStreamRenounced và onStreamCanceled. Việc Sablier thực sự gọi các hook không quan sát được từ mã.",
+      "sources": [
+        25,
+        52,
+        53,
+        54
+      ]
+    }
+  ],
+  "links": [
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:FjordAuction",
+      "key": 0,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        1
+      ],
+      "relation": "declaresState [#1]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:SafeMath",
+      "key": 1,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "relation": "externalCalls [#2, #3, #4, #5, #6]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:FjordAuction",
+      "key": 2,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "relation": "writesState [#2, #3, #4, #5, #6]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:ERC20",
+      "key": 3,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        3,
+        4,
+        5
+      ],
+      "relation": "externalCalls [#3, #4, #5]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:FjordAuction",
+      "key": 4,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "relation": "readsState [#3, #4, #5, #6]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:ERC20Burnable",
+      "key": 5,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        5
+      ],
+      "relation": "externalCalls [#5]"
+    },
+    {
+      "source": "slither:FjordAuction",
+      "target": "slither:IERC20",
+      "key": 6,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        5,
+        6
+      ],
+      "relation": "externalCalls [#5, #6]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:AuctionFactory",
+      "key": 7,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        7
+      ],
+      "relation": "declaresState [#7]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:AuctionFactory",
+      "key": 8,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        8,
+        10
+      ],
+      "relation": "writesState [#8, #10]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:AuctionFactory",
+      "key": 9,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        9,
+        11
+      ],
+      "relation": "readsState [#9, #11]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:AuctionFactory",
+      "key": 10,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        10,
+        11
+      ],
+      "relation": "modifiers [#10, #11]"
+    },
+    {
+      "source": "slither:AuctionFactory",
+      "target": "slither:IERC20",
+      "key": 11,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        11
+      ],
+      "relation": "externalCalls [#11]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 12,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        12
+      ],
+      "relation": "declaresState [#12]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:ERC20",
+      "key": 13,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        13,
+        24
+      ],
+      "relation": "externalCalls [#13, #24]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 14,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        13,
+        16,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "relation": "writesState [#13, #16, #18, #19, #20, #21, #22, #23, #24]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 15,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        14,
+        15,
+        16,
+        21,
+        22,
+        23,
+        24
+      ],
+      "relation": "readsState [#14, #15, #16, #21, #22, #23, #24]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:SafeMath",
+      "key": 16,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        16,
+        21,
+        22,
+        23
+      ],
+      "relation": "externalCalls [#16, #21, #22, #23]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 17,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        17
+      ],
+      "relation": "calls [#17]"
+    },
+    {
+      "source": "slither:FjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 18,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        18,
+        19,
+        20,
+        21,
+        22,
+        24
+      ],
+      "relation": "modifiers [#18, #19, #20, #21, #22, #24]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 19,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        25
+      ],
+      "relation": "declaresState [#25]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 20,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        26,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "relation": "writesState [#26, #36, #37, #38, #39, #40, #41, #42, #44, #45, #46, #47, #48, #49]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 21,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        27,
+        28,
+        31,
+        32,
+        33,
+        34,
+        35,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        54
+      ],
+      "relation": "readsState [#27, #28, #31, #32, #33, #34, #35, #39, #40, #41, #42, #43, #44, #45, #46, #47, #48, #49, #50, #51, #54]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 22,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        29,
+        30,
+        43,
+        45,
+        48,
+        49,
+        50,
+        54
+      ],
+      "relation": "calls [#29, #30, #43, #45, #48, #49, #50, #54]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:EnumerableSet",
+      "key": 23,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        33,
+        40,
+        41,
+        42,
+        44,
+        45
+      ],
+      "relation": "externalCalls [#33, #40, #41, #42, #44, #45]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:FjordStaking",
+      "key": 24,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        45,
+        46,
+        47,
+        50,
+        52,
+        53,
+        54
+      ],
+      "relation": "modifiers [#36, #37, #38, #39, #40, #41, #42, #43, #45, #46, #47, #50, #52, #53, #54]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:IFjordPoints",
+      "key": 25,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        40,
+        41,
+        42,
+        44,
+        45
+      ],
+      "relation": "externalCalls [#40, #41, #42, #44, #45]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:SafeTransferLib",
+      "key": 26,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        40,
+        42,
+        46,
+        47,
+        50
+      ],
+      "relation": "externalCalls [#40, #42, #46, #47, #50]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:IERC721",
+      "key": 27,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        41,
+        44
+      ],
+      "relation": "externalCalls [#41, #44]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:ISablierV2Lockup",
+      "key": 28,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        41
+      ],
+      "relation": "externalCalls [#41]"
+    },
+    {
+      "source": "slither:FjordStaking",
+      "target": "slither:ERC20",
+      "key": 29,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        45,
+        48
+      ],
+      "relation": "externalCalls [#45, #48]"
+    },
+    {
+      "source": "slither:FjordToken",
+      "target": "slither:ERC20",
+      "key": 30,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        56
+      ],
+      "relation": "externalCalls [#56]"
+    },
+    {
+      "source": "slither:IFjordPoints",
+      "target": "slither:FjordPoints",
+      "key": 31,
+      "source_file": "cards.json",
+      "confidence": "EXTRACTED",
+      "sources": [
+        57
+      ],
+      "relation": "inheritedBy [#57]"
+    },
+    {
+      "source": "SystemArchitecture:AuctionFactory",
+      "target": "SystemArchitecture:FjordAuction",
+      "key": 32,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        2,
+        11
+      ],
+      "relation": "Factory truyền địa chỉ FjordPoints đã lưu cùng auctionToken biddingTime và totalTokens vào constructor FjordAuction [#2, #11]"
+    },
+    {
+      "source": "SystemArchitecture:AuctionFactory",
+      "target": "SystemArchitecture:FjordAuction",
+      "key": 33,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "Factory tạo FjordAuction bằng lệnh new với salt [#11]"
+    },
+    {
+      "source": "SystemArchitecture:AuctionFactory",
+      "target": "SystemArchitecture:IERC20",
+      "key": 34,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "AuctionFactory gọi transferFrom trên token đấu giá để chuyển totalTokens từ msg.sender sang FjordAuction mới ngay sau khi triển khai. [#11]"
+    },
+    {
+      "source": "SystemArchitecture:FjordAuction",
+      "target": "SystemArchitecture:FjordPoints",
+      "key": 35,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3,
+        5
+      ],
+      "relation": "FjordAuction nhận FjordPoints khi bid qua transferFrom và đốt số dư FjordPoints khi auctionEnd nếu totalBids khác 0. [#3, #5]"
+    },
+    {
+      "source": "SystemArchitecture:FjordAuction",
+      "target": "SystemArchitecture:IERC20",
+      "key": 36,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        5,
+        6
+      ],
+      "relation": "FjordAuction gọi auctionToken.transfer trong auctionEnd để chuyển token cho owner khi không có bid và trong claimTokens để chuyển claimable cho người gọi có bid. [#5, #6]"
+    },
+    {
+      "source": "SystemArchitecture:FjordPoints",
+      "target": "SystemArchitecture:FjordStaking",
+      "key": 37,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        15,
+        19,
+        21,
+        22
+      ],
+      "relation": "onlyStaking chỉ cho địa chỉ staking được owner đặt qua setStakingContract gọi onStaked và onUnstaked [#15, #19, #21, #22]"
+    },
+    {
+      "source": "SystemArchitecture:FjordPoints",
+      "target": "SystemArchitecture:IFjordPoints",
+      "key": 38,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        12,
+        21,
+        22,
+        57
+      ],
+      "relation": "FjordPoints kế thừa IFjordPoints cùng ERC20 và ERC20Burnable, đồng thời định nghĩa onStaked và onUnstaked. IFjordPoints chỉ khai báo chữ ký các hàm này [#12, #21, #22, #57]"
+    },
+    {
+      "source": "SystemArchitecture:FjordStaking",
+      "target": "SystemArchitecture:FjordToken",
+      "key": 39,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        26,
+        40,
+        56
+      ],
+      "relation": "FjordStaking nhận địa chỉ token FJO trong constructor và lưu làm fjordToken. Hàm stake dùng token này để nhận FJO qua safeTransferFrom [#26, #40, #56]"
+    },
+    {
+      "source": "SystemArchitecture:FjordStaking",
+      "target": "SystemArchitecture:IFjordPoints",
+      "key": 40,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        21,
+        22,
+        40,
+        42
+      ],
+      "relation": "FjordStaking gọi onStaked khi stake và gọi onUnstaked khi rút. [#21, #22, #40, #42]"
+    },
+    {
+      "source": "SystemArchitecture:FjordStaking",
+      "target": "SystemArchitecture:ISablierV2Lockup",
+      "key": 41,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        41,
+        44
+      ],
+      "relation": "FjordStaking gọi isStream getAsset và transferFrom trên ISablierV2Lockup trong stakeVested và _unstakeVested khi rút toàn bộ stream [#41, #44]"
+    },
+    {
+      "source": "SystemArchitecture:FjordStaking",
+      "target": "SystemArchitecture:ISablierV2LockupRecipient",
+      "key": 42,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        25,
+        29,
+        31,
+        44,
+        54
+      ],
+      "relation": "FjordStaking khai báo và triển khai onStreamCanceled với onlySablier và checkEpochRollover tìm chủ stream redeem phần thưởng rồi gọi _unstakeVested với số nhỏ hơn giữa senderAmount và số stake của stream Việc Sablier gọi hook không quan sát được trong mã này [#25, #29, #31, #44, #54]"
+    },
+    {
+      "source": "AuctionSubsystem:AuctionFactory",
+      "target": "AuctionSubsystem:FjordAuction",
+      "key": 43,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "Factory tạo FjordAuction mới với biddingTime và totalTokens từ đầu vào createAuction [#11]"
+    },
+    {
+      "source": "AuctionSubsystem:AuctionFactory",
+      "target": "AuctionSubsystem:FjordPoints",
+      "key": 44,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        8,
+        11
+      ],
+      "relation": "AuctionFactory truyền địa chỉ FjordPoints đã lưu vào constructor của FjordAuction khi khởi tạo hợp đồng đấu giá. [#8, #11]"
+    },
+    {
+      "source": "AuctionSubsystem:AuctionFactory",
+      "target": "AuctionSubsystem:IERC20",
+      "key": 45,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "AuctionFactory gọi IERC20 transferFrom để chuyển token đấu giá với số lượng totalTokens từ người gọi createAuction sang hợp đồng FjordAuction mới. [#11]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordAuction",
+      "target": "AuctionSubsystem:FjordPoints",
+      "key": 46,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3
+      ],
+      "relation": "FjordAuction nhận FjordPoints từ người gọi qua transferFrom trong bid khi block.timestamp không vượt auctionEndTime. [#3]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordAuction",
+      "target": "AuctionSubsystem:FjordPoints",
+      "key": 47,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        4
+      ],
+      "relation": "FjordAuction trả FjordPoints cho người gọi khi unbid sau các kiểm tra điều kiện tương ứng. [#4]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordAuction",
+      "target": "AuctionSubsystem:FjordPoints",
+      "key": 48,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        5
+      ],
+      "relation": "FjordAuction đốt toàn bộ số dư FjordPoints của hợp đồng khi auctionEnd, chỉ khi totalBids khác 0. [#5]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordAuction",
+      "target": "AuctionSubsystem:IERC20",
+      "key": 49,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        5
+      ],
+      "relation": "Khi auctionEnd được gọi từ thời điểm auctionEndTime trở đi và totalBids bằng không, FjordAuction chuyển totalTokens cho owner qua auctionToken.transfer rồi thoát hàm. Nhánh này không tính multiplier và không đốt điểm. [#5]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordAuction",
+      "target": "AuctionSubsystem:IERC20",
+      "key": 50,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        6
+      ],
+      "relation": "claimTokens yêu cầu ended là true và bids của người gọi khác không. Hàm tính claimable bằng bids nhân multiplier chia PRECISION_18, đặt bids về không rồi gọi auctionToken.transfer cho msg.sender. [#6]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordPoints",
+      "target": "AuctionSubsystem:FjordStaking",
+      "key": 51,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        15,
+        21,
+        22
+      ],
+      "relation": "onlyStaking giới hạn onStaked và onUnstaked của FjordPoints, nếu msg.sender không phải staking thì revert NotAuthorized [#15, #21, #22]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordStaking",
+      "target": "AuctionSubsystem:FjordPoints",
+      "key": 52,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        15,
+        21,
+        22,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ],
+      "relation": "FjordStaking gọi onStaked trong stake và stakeVested. FjordStaking gọi onUnstaked trong unstake, unstakeVested và unstakeAll. FjordPoints chỉ xử lý các lời gọi này khi onlyStaking cho phép [#15, #21, #22, #40, #41, #42, #43, #44, #45]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordStaking",
+      "target": "AuctionSubsystem:FjordToken",
+      "key": 53,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        56
+      ],
+      "relation": "FjordStaking chuyển FJO về người dùng khi unstake, unstakeAll, claimReward ở chế độ rút sớm và completeClaimRequest. unstakeVested chuyển NFT stream qua sablier thay vì chuyển FJO [#42, #43, #44, #45, #46, #47, #56]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordStaking",
+      "target": "AuctionSubsystem:FjordToken",
+      "key": 54,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        28,
+        48,
+        50,
+        56
+      ],
+      "relation": "FjordStaking nhận FJO thưởng qua addReward, chỉ rewardAdmin gọi được, hàm dùng safeTransferFrom từ msg.sender vào hợp đồng rồi gọi _checkEpochRollover. [#28, #48, #50, #56]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordStaking",
+      "target": "AuctionSubsystem:FjordToken",
+      "key": 55,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        40,
+        41,
+        56
+      ],
+      "relation": "FjordStaking nhận FJO từ người gọi qua safeTransferFrom trong stake. stakeVested không nhận FJO trực tiếp mà chuyển NFT stream qua sablier transferFrom [#40, #41, #56]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordStaking",
+      "target": "AuctionSubsystem:IFjordPoints",
+      "key": 56,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        21,
+        22,
+        25,
+        26,
+        57
+      ],
+      "relation": "FjordStaking khai báo points kiểu IFjordPoints và gán địa chỉ từ tham số _fjordPoints trong constructor. IFjordPoints khai báo onStaked và onUnstaked. [#21, #22, #25, #26, #57]"
+    },
+    {
+      "source": "AuctionSubsystem:FjordStaking",
+      "target": "AuctionSubsystem:ISablierV2Lockup",
+      "key": 57,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        41,
+        44
+      ],
+      "relation": "FjordStaking đọc trạng thái stream qua isStream isCold getSender getAsset getDepositedAmount getWithdrawnAmount và getRefundedAmount rồi chuyển NFT vesting qua transferFrom [#41, #44]"
+    },
+    {
+      "source": "AuctionSubsystem:IFjordPoints",
+      "target": "AuctionSubsystem:FjordPoints",
+      "key": 58,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        12,
+        21,
+        22,
+        57
+      ],
+      "relation": "FjordPoints kế thừa giao diện IFjordPoints và hiện thực hai hàm onStaked và onUnstaked. Khai báo kế thừa không chứng minh các hàm đã được gọi. [#12, #21, #22, #57]"
+    },
+    {
+      "source": "AuctionSubsystem:ISablierV2Lockup",
+      "target": "AuctionSubsystem:FjordStaking",
+      "key": 59,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        31,
+        44,
+        49,
+        54
+      ],
+      "relation": "onStreamCanceled chỉ chấp nhận lời gọi từ địa chỉ sablier. Hook kiểm tra streamOwner khác zero gọi _redeem rồi gọi _unstakeVested với giá trị nhỏ hơn giữa senderAmount và số lượng NFT. [#31, #44, #49, #54]"
+    },
+    {
+      "source": "StakingSubsystem:AuctionFactory",
+      "target": "StakingSubsystem:FjordAuction",
+      "key": 60,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        2,
+        11
+      ],
+      "relation": "Lệnh new được thực hiện trong factory và constructor FjordAuction đặt owner bằng msg.sender, vì vậy trong lời gọi này msg.sender của constructor là factory [#2, #11]"
+    },
+    {
+      "source": "StakingSubsystem:AuctionFactory",
+      "target": "StakingSubsystem:FjordPoints",
+      "key": 61,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        11
+      ],
+      "relation": "AuctionFactory truyền địa chỉ FjordPoints đã lưu vào tham số khởi tạo của FjordAuction trong createAuction khi tạo đấu giá mới. [#11]"
+    },
+    {
+      "source": "StakingSubsystem:FjordAuction",
+      "target": "StakingSubsystem:FjordPoints",
+      "key": 62,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3,
+        5
+      ],
+      "relation": "FjordAuction nhận FjordPoints khi bid qua transferFrom và đốt số dư còn lại khi auctionEnd nếu totalBids khác 0. [#3, #5]"
+    },
+    {
+      "source": "StakingSubsystem:FjordPoints",
+      "target": "StakingSubsystem:FjordStaking",
+      "key": 63,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        16,
+        17,
+        21
+      ],
+      "relation": "onStaked chỉ cho địa chỉ staking gọi, sau đó checkDistribution và updatePendingPoints chạy trước thân hàm [#16, #17, #21]"
+    },
+    {
+      "source": "StakingSubsystem:FjordPoints",
+      "target": "StakingSubsystem:IFjordPoints",
+      "key": 64,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        21,
+        22,
+        57
+      ],
+      "relation": "FjordPoints hiện thực onStaked và onUnstaked theo các chữ ký được khai báo trong IFjordPoints [#21, #22, #57]"
+    },
+    {
+      "source": "StakingSubsystem:FjordStaking",
+      "target": "StakingSubsystem:FjordToken",
+      "key": 65,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        25,
+        26,
+        40,
+        42,
+        56
+      ],
+      "relation": "FjordStaking lưu địa chỉ token FJO truyền vào constructor làm fjordToken bất biến và dùng địa chỉ này để chuyển FJO khi stake và unstake. [#25, #26, #40, #42, #56]"
+    },
+    {
+      "source": "StakingSubsystem:FjordStaking",
+      "target": "StakingSubsystem:IFjordPoints",
+      "key": 66,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        21,
+        22,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ],
+      "relation": "FjordStaking gọi onStaked khi stake và stakeVested, và gọi onUnstaked khi unstake, unstakeVested và unstakeAll. [#21, #22, #40, #41, #42, #43, #44, #45]"
+    },
+    {
+      "source": "StakingSubsystem:FjordStaking",
+      "target": "StakingSubsystem:ISablierRecipient",
+      "key": 67,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        25,
+        31,
+        52,
+        53,
+        54
+      ],
+      "relation": "FjordStaking khai báo kế thừa ISablierV2LockupRecipient và định nghĩa các hook onStreamWithdrawn, onStreamRenounced và onStreamCanceled. Các hook dùng onlySablier khi có thân hàm tương ứng. Mã không chứng minh Sablier thực sự gọi các hook. [#25, #31, #52, #53, #54]"
+    },
+    {
+      "source": "StakingSubsystem:FjordStaking",
+      "target": "StakingSubsystem:SablierLockup",
+      "key": 68,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        26,
+        41,
+        44
+      ],
+      "relation": "FjordStaking gọi isStream getAsset và transferFrom trên địa chỉ sablier được lưu với kiểu ISablierV2Lockup Mã được cung cấp không chứa contract SablierLockup riêng [#26, #41, #44]"
+    },
+    {
+      "source": "StakingSubsystem:OwnerAccount",
+      "target": "StakingSubsystem:AuctionFactory",
+      "key": 69,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "relation": "Owner của AuctionFactory có thể gọi setOwner để đổi owner và createAuction để tạo đấu giá. setOwner từ chối địa chỉ zero. Hai hàm dùng onlyOwner nên caller khác owner bị revert NotOwner. [#8, #9, #10, #11]"
+    },
+    {
+      "source": "StakingSubsystem:OwnerAccount",
+      "target": "StakingSubsystem:FjordPoints",
+      "key": 70,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        17,
+        19,
+        20
+      ],
+      "relation": "Owner của FjordPoints có thể gọi setStakingContract để đặt staking khác zero. Owner có thể gọi setPointsPerEpoch, hàm này chạy checkDistribution trước khi cập nhật và hoàn nguyên khi số điểm bằng zero. [#17, #19, #20]"
+    },
+    {
+      "source": "StakingSubsystem:OwnerAccount",
+      "target": "StakingSubsystem:FjordStaking",
+      "key": 71,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        37,
+        38,
+        39
+      ],
+      "relation": "Owner của FjordStaking có thể gọi setRewardAdmin để đổi rewardAdmin và hàm từ chối địa chỉ zero. Owner cũng có thể gọi addAuthorizedSablierSender và removeAuthorizedSablierSender để thêm hoặc xóa địa chỉ gửi Sablier được ủy quyền. [#37, #38, #39]"
+    },
+    {
+      "source": "StakingSubsystem:RewardAdmin",
+      "target": "StakingSubsystem:FjordStaking",
+      "key": 72,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        28,
+        48,
+        50
+      ],
+      "relation": "RewardAdmin có thể gọi addReward với số lượng khác zero. Hàm dùng onlyRewardAdmin, chuyển token từ msg.sender vào FjordStaking bằng safeTransferFrom, gọi _checkEpochRollover và phát RewardAdded. [#28, #48, #50]"
+    },
+    {
+      "source": "StakingSubsystem:RewardAdmin",
+      "target": "StakingSubsystem:FjordToken",
+      "key": 73,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        28,
+        50,
+        56
+      ],
+      "relation": "Địa chỉ được phép gọi addReward qua onlyRewardAdmin chuyển FJO từ msg.sender vào FjordStaking bằng safeTransferFrom sau khi _amount khác zero [#28, #50, #56]"
+    },
+    {
+      "source": "StakingSubsystem:SablierLockup",
+      "target": "StakingSubsystem:FjordStaking",
+      "key": 74,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        31,
+        44,
+        49,
+        54
+      ],
+      "relation": "onStreamCanceled chỉ tiếp nhận lời gọi có msg.sender bằng địa chỉ sablier qua onlySablier sau đó gọi _redeem và _unstakeVested. Mã không chứng minh Sablier thực sự gọi hook [#31, #44, #49, #54]"
+    },
+    {
+      "source": "StakingSubsystem:SablierLockup",
+      "target": "StakingSubsystem:ISablierRecipient",
+      "key": 75,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        25,
+        31,
+        52,
+        53,
+        54
+      ],
+      "relation": "FjordStaking khai báo kế thừa ISablierV2LockupRecipient và triển khai onStreamWithdrawn onStreamRenounced và onStreamCanceled. Các hook này chỉ chấp nhận msg.sender là sablier qua onlySablier. onStreamWithdrawn và onStreamRenounced không có xử lý thân hàm. Mã không chứng minh Sablier thực sự gọi các hook [#25, #31, #52, #53, #54]"
+    },
+    {
+      "source": "StakingSubsystem:User",
+      "target": "StakingSubsystem:FjordAuction",
+      "key": 76,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3,
+        4
+      ],
+      "relation": "Người dùng gọi bid khi block.timestamp không lớn hơn auctionEndTime để chuyển FjordPoints qua transferFrom. Người dùng gọi unbid trong cùng điều kiện thời gian khi userBids khác zero và amount không vượt userBids để nhận FjordPoints qua transfer [#3, #4]"
+    },
+    {
+      "source": "StakingSubsystem:User",
+      "target": "StakingSubsystem:FjordPoints",
+      "key": 77,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        16,
+        17,
+        24
+      ],
+      "relation": "Người dùng gọi claimPoints. Hàm chạy checkDistribution và updatePendingPoints rồi mint pendingPoints cho msg.sender khi pendingPoints lớn hơn zero [#16, #17, #24]"
+    },
+    {
+      "source": "StakingSubsystem:User",
+      "target": "StakingSubsystem:FjordStaking",
+      "key": 78,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        40,
+        42,
+        46
+      ],
+      "relation": "Người dùng gọi stake unstake và claimReward trên FjordStaking [#40, #42, #46]"
+    },
+    {
+      "source": "PointsSubsystem:AuctionFactory",
+      "target": "PointsSubsystem:FjordAuction",
+      "key": 79,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        9,
+        11
+      ],
+      "relation": "AuctionFactory tạo hợp đồng FjordAuction mới bằng lệnh new có salt trong createAuction. [#9, #11]"
+    },
+    {
+      "source": "PointsSubsystem:AuctionFactory",
+      "target": "PointsSubsystem:FjordPoints",
+      "key": 80,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        8,
+        11
+      ],
+      "relation": "AuctionFactory truyền địa chỉ FjordPoints sang FjordAuction khi tạo đấu giá. Biến fjordPoints của factory được gán trong constructor. [#8, #11]"
+    },
+    {
+      "source": "PointsSubsystem:FjordAuction",
+      "target": "PointsSubsystem:FjordPoints",
+      "key": 81,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        5
+      ],
+      "relation": "FjordAuction đốt toàn bộ FjordPoints còn lại của hợp đồng khi auctionEnd, chỉ khi totalBids khác 0. [#5]"
+    },
+    {
+      "source": "PointsSubsystem:FjordAuction",
+      "target": "PointsSubsystem:FjordPoints",
+      "key": 82,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        3
+      ],
+      "relation": "Hàm bid nhận điểm từ người gọi qua fjordPoints.transferFrom khi block.timestamp không quá auctionEndTime. Nếu quá thời hạn hàm revert AuctionAlreadyEnded trước khi cập nhật bids và totalBids. [#3]"
+    },
+    {
+      "source": "PointsSubsystem:FjordAuction",
+      "target": "PointsSubsystem:FjordPoints",
+      "key": 83,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        4
+      ],
+      "relation": "Hàm unbid trả điểm cho người gọi qua fjordPoints.transfer khi chưa quá thời hạn, khi người gọi có bid và amount không vượt số bid. Các điều kiện không hợp lệ đều revert. [#4]"
+    },
+    {
+      "source": "PointsSubsystem:FjordPoints",
+      "target": "PointsSubsystem:FjordStaking",
+      "key": 84,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        15,
+        21,
+        22
+      ],
+      "relation": "onlyStaking yêu cầu msg.sender bằng địa chỉ staking và revert NotAuthorized khi không khớp, mã FjordPoints không chứng minh FjordStaking thực tế gọi các hàm này [#15, #21, #22]"
+    },
+    {
+      "source": "PointsSubsystem:FjordStaking",
+      "target": "PointsSubsystem:FjordPoints",
+      "key": 85,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        26
+      ],
+      "relation": "FjordStaking kiểm tra địa chỉ _fjordPoints khác zero và lưu địa chỉ đó qua tham chiếu kiểu IFjordPoints trong constructor [#26]"
+    },
+    {
+      "source": "PointsSubsystem:FjordStaking",
+      "target": "PointsSubsystem:FjordToken",
+      "key": 86,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        40,
+        42,
+        46,
+        47,
+        56
+      ],
+      "relation": "FjordStaking chuyển FJO khi stake, unstake và nhận thưởng qua claimReward hoặc completeClaimRequest. [#40, #42, #46, #47, #56]"
+    },
+    {
+      "source": "PointsSubsystem:FjordStaking",
+      "target": "PointsSubsystem:IFjordPoints",
+      "key": 87,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        21,
+        22,
+        25,
+        40,
+        41,
+        42,
+        44,
+        45,
+        57
+      ],
+      "relation": "FjordStaking gọi onStaked và onUnstaked trên points kiểu IFjordPoints tại các nhánh stake và unstake. IFjordPoints khai báo hai hàm này. [#21, #22, #25, #40, #41, #42, #44, #45, #57]"
+    },
+    {
+      "source": "PointsSubsystem:FjordStaking",
+      "target": "PointsSubsystem:ISablierV2Lockup",
+      "key": 88,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        41,
+        44
+      ],
+      "relation": "FjordStaking kiểm tra stream và tài sản trong stakeVested bằng isStream isCold getSender và getAsset rồi chuyển NFT bằng transferFrom trong stakeVested và _unstakeVested khi rút toàn bộ [#41, #44]"
+    },
+    {
+      "source": "PointsSubsystem:FjordStaking",
+      "target": "PointsSubsystem:ISablierV2LockupRecipient",
+      "key": 89,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        25,
+        31,
+        52,
+        54
+      ],
+      "relation": "FjordStaking triển khai onStreamCanceled và onStreamWithdrawn từ ISablierV2LockupRecipient onStreamWithdrawn chỉ kiểm tra onlySablier và không đổi trạng thái Việc Sablier gọi các hook không được chứng minh trong mã này [#25, #31, #52, #54]"
+    },
+    {
+      "source": "PointsSubsystem:IFjordPoints",
+      "target": "PointsSubsystem:FjordPoints",
+      "key": 90,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        12,
+        15,
+        21,
+        22,
+        57
+      ],
+      "relation": "FjordPoints kế thừa giao diện IFjordPoints và hiện thực hai hàm onStaked và onUnstaked. Các hàm này chỉ chấp nhận lời gọi khi msg.sender là địa chỉ staking. [#12, #15, #21, #22, #57]"
+    },
+    {
+      "source": "PointsSubsystem:ISablierV2Lockup",
+      "target": "PointsSubsystem:ISablierV2LockupRecipient",
+      "key": 91,
+      "source_file": "architecture.json",
+      "confidence": "INFERRED",
+      "sources": [
+        31,
+        52,
+        53,
+        54
+      ],
+      "relation": "Các hook onStreamWithdrawn onStreamRenounced và onStreamCanceled chỉ chấp nhận lời gọi khi msg.sender là địa chỉ sablier qua onlySablier. Mã được cung cấp không chứng minh Sablier thực sự gọi các hook. [#31, #52, #53, #54]"
+    }
+  ]
+}

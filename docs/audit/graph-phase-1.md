@@ -1,5 +1,9 @@
 # Graph (giai đoạn 1)
 
+**Chưa nghiệm thu toàn bộ phần Graph của Bảo An.** Xem [đối chiếu từng bước và các mục còn mở](graph-bao-an-status.md).
+
+Xem [báo cáo kiểm thử Fjord trên 9router](graph-manual-test-report.md) và [bảng chấm 45 mục](../architecture/fjord-manual-test-20261227/v3/semantic-review.md). Bản chạy này đạt 41/45 (91,11%). Lượt `--cross-check` qua Gemini trực tiếp giữ nguyên 45 câu, điểm vẫn là 41/45.
+
 Bảo An phụ trách. Đọc `cards.json` của một contest, dùng model dựng các bản đồ mô tả hệ thống rồi ghi một file `graphs.json` để Thế Vinh (B1, tuỳ chọn) và Đức Toàn (B2) dùng chung. Giữ `schemaVersion: 1`.
 
 **Mốc đầu tiên** là chạy trọn một lần trên [mẫu Fjord](samples/2024-08-fjord.cards.json), kiểm tra được từng nút trỏ về card nào, sau đó đọc lại kết quả mà không gọi model. Đây là kế hoạch triển khai. Các lệnh, tên module và giá trị mặc định bên dưới là đề xuất.
@@ -112,7 +116,7 @@ Báo theo từng bản đồ và toàn file. Khi gộp nhiều bản đồ, đ�
 
 ## Kết quả đo và nghiệm thu
 
-[Mẫu Fjord](samples/2024-08-fjord.cards.json) có 57 card, tổng `tokenEstimate` là 10.307. Đây là số của đầu vào, chưa tính prompt và phản hồi. Chưa có số đo chạy Graph thực tế.
+[Mẫu Fjord](samples/2024-08-fjord.cards.json) có 57 card, tổng `tokenEstimate` là 10.307. Đây là số của đầu vào, chưa tính prompt và phản hồi. Chưa có số đo trên file bàn giao Graph thực tế. Số đo của module tài liệu độc lập được ghi riêng bên dưới.
 
 | Ca thử | Kết quả cần đạt |
 |---|---|
@@ -249,3 +253,30 @@ bun run --cwd packages/cli architecture:graphify -- \
 Chọn đường dẫn đầu ra mới ở cả hai lệnh để gọi lại model từ đầu. Khi chạy tiếp, CLI dùng kết quả từng nhóm hợp lệ trong thư mục có hậu tố `.partial`. Khi đã xuất xong, CLI kiểm tra cấu hình và digest trước khi dùng lại bản đã lưu.
 
 [Bảng đối chiếu Fjord](../architecture/fjord-v2/semantic-review.md) ghi nhận 88/96 mục đủ căn cứ (91,67%). Đây là đánh giá hồi quy trên cùng 96 mục. Khớp trích dẫn tự động chưa đảm bảo câu diễn đạt đúng.
+
+## Trạng thái triển khai giai đoạn 1 (module độc lập)
+
+Module đã triển khai tại `packages/core/src/architecture-docs/` (logic thuần) và `packages/cli/src/architecture/` (cấu hình, gateway, file I/O). Lệnh dựng thực tế là `architecture:build`; các lệnh `architecture:verify-v2`, `architecture:verify-v3`, `architecture:graphify` giữ nguyên đường dẫn CLI cũ. V3 mặc định không đổi. Tùy chọn --cross-check kiểm tra thêm sự nhất quán của tài liệu.
+
+### Cache, checkpoint, telemetry và cấu hình
+
+- Danh tính cache gồm nội dung Card bỏ `runId`, `snapshotId`, `repo`, `method`, `schemaVersion`, model/provider/endpoint, prompt digest, phương pháp trích xuất, cờ `slither`/`verify-evidence`, cấu hình sinh (`temperature`, `effort`, `output`, `context`, `timeoutMs`, `outputField`, `rounds`, `maxGraphs`, `maxRepairs`), giá token khi dựng tài liệu. Policy cache và checkpoint được ghi riêng trong manifest, không tham gia khóa nội dung. Manifest ghi `policies` và digest cấu hình/kết quả/Markdown; output bị sửa bị từ chối. Cache hit không gọi model; `--no-cache` buộc chọn thư mục mới; manifest V1/V2/V3 cũ vẫn đọc được.
+- Checkpoint lưu sau discovery, từng vòng/góc nhìn, kiểm tra dẫn chứng và từng bước Verification V2/V3. Envelope có digest; chạy tiếp bỏ qua bước hợp lệ, đánh dấu `fromCheckpoint`, không tính trùng token/chi phí; checkpoint hỏng hoặc lệch cấu hình bị từ chối và đổi cấu hình tạo chuỗi mới. Ghi atomic; chỉ công bố `architecture.json`, `architecture.md`, `config.json` khi mọi bước thành công, không để lại kết quả dở dang.
+- Telemetry ghi cấp lần chạy (digest, model/provider, thời gian, wall-clock, số lượt gọi/thành công/thất bại, retry, cache/checkpoint hit, token, latency, `costUsd` hoặc `null` khi chưa định giá, status, stop reason), cấp góc nhìn (vòng, node/cạnh/isolate trước-sau, phần thêm mới, cập nhật trùng, card tham chiếu, lý do dừng) và cấp attempt (phase, step, attempt, model, token, latency, finish reason, nhóm lỗi chuẩn hoá). Lỗi được gắn telemetry an toàn, không lộ prompt/khoá/secret.
+- Kiểm soát nghiên cứu: R1 — mọi cờ ảnh hưởng đầu ra nằm trong cấu hình/manifest; R2 — module chỉ nhận Card/snapshot/cấu hình, không đọc đáp án hay dữ liệu chấm điểm; R3 — không thay đổi phân chia contest hay tập dữ liệu đánh giá.
+
+### Lỗi và giới hạn
+
+- Lỗi JSON/schema, Card rỗng/trùng mã, thiếu tham chiếu, trùng tên/focus, mã bịa, xung đột merge, output model thiếu/sai, vượt context, lỗi provider (`authentication`, `rate_limit`, `transport`, `invalid_request`), timeout, cache/checkpoint hỏng, lỗi file và gián đoạn đều dừng an toàn; không mock fallback, không âm thầm bỏ Card.
+- Verification V3 giữ nguyên logic cũ; hai mục `3N8` và `3E14` vẫn là hạn chế đã biết theo bảng chấm (94/96). Không dùng mã mục làm quy tắc trong prompt.
+- `docs/architecture/fjord-v3` là artifact V3 mặc định; các thư mục `fjord-v3-*` khác và `.partial` chỉ là lịch sử thử nghiệm. Không dùng chúng làm kết quả chuẩn.
+- Kiểm tra lại cache không phải chạy model thật mới. Muốn đo độ biến thiên hay chi phí mới phải chọn thư mục đầu ra mới; kết quả có thể khác 94/96.
+- Graphify chỉ kiểm tra/đối chiếu dữ liệu đã dựng, chưa đối chiếu AST Solidity độc lập.
+
+### Kiểm thử
+
+- `bun run --cwd packages/core test test/architecture-docs/`: 38 pass, 0 fail.
+- `bun run --cwd packages/cli test test/architecture-cli-runtime.test.ts test/architecture.test.ts test/architecture-graphify.test.ts test/verification-v2.test.ts test/verification-v3.test.ts test/config.test.ts`: 69 pass, 0 fail.
+- `bun turbo typecheck --force`: 6/6 package đạt. `bun turbo test --force`: các package module qua; còn một lỗi ngoài phạm vi ở test CLI `--poc` do thiếu `forge/solc 0.8.19` ghim cho `darwin-arm64`.
+
+Chi tiết bàn giao và ma trận kiểm tra xem [bàn giao module](graph-module-review.md).

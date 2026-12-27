@@ -25,10 +25,10 @@
 | **Không compile được**: chuyển sang cắt theo chữ, ghi `method: "text"`, bắt buộc `warnings` không rỗng và `producer.flags.textFallback: true`. B3 hạ `confidence` xuống LOW cho finding dựa vào modifier hoặc state. Không được im lặng. | Phải biết kết quả nào chạy trên dữ liệu kém; text mode không có dữ liệu modifier/state đáng tin. |
 
 **Lưu ý thêm**
-- Slither là Python. Đề xuất: 1 script Python riêng ghi `cards.json`, harness gọi script đó qua phần chạy tiến trình có sẵn. Ghi lại phiên bản Slither và solc.
-- **Việc đầu tiên:** chạy Slither trên 22 contest, ghi bảng contest nào compile được. Nếu nhiều contest hỏng, cả nhóm phải biết sớm.
+- Slither là Python nên có 1 script Python nhỏ (`slither_facts.py`) chỉ để lấy biến đọc/ghi và lời gọi. Chọn phạm vi, biên dịch, cắt card, tự kiểm và ghi `cards.json` đều là TypeScript. Công cụ và thư viện cài bằng `cards:prepare` (Bun + lockfile trong repo). Chi tiết: [card-phase-1.md](card-phase-1.md).
+- **Đã xong:** chạy Slither trên 23 contest có trong dataset, cả 23 đều compile được.
 
-**Tự kiểm:** 0 card lệch ngoặc; mọi hàm trong phạm vi đều có card (kể cả internal/private, vì `calls` và state-pivot cần); mọi mã trong `calls`, `modifiers` đều có thật trong file; mọi modifier của hàm đều có tên trong `modifierNames`.
+**Tự kiểm:** 0 card lệch ngoặc; mọi hàm trong phạm vi đều có card (kể cả internal/private, vì `calls` và state-pivot cần; riêng hàm khai báo trong interface không có card riêng, cả interface nằm trong 1 card `#header` và được đếm bằng chỉ số riêng); mọi mã trong `calls`, `modifiers` đều có thật trong file; mọi modifier của hàm đều có tên trong `modifierNames`.
 
 ## 2. Graph: Bảo An
 
@@ -73,7 +73,7 @@
 | **Luôn kèm card của modifier trong phạm vi (`modifiers`) và card phần đầu contract** (khai báo biến). Modifier thư viện không có card: B3 đọc tên qua `modifierNames`. | Thiếu modifier thì B3 báo sai "không kiểm quyền". Thiếu khai báo biến thì B3 đoán kiểu dữ liệu. |
 | **Mọi card chọn phải là mã có thật trong `cards.json`.** Không có vòng model "đủ chưa, thiếu hàm gì". | Proposal chỉ ra vòng hỏi này làm model bịa tên hàm không tồn tại và lặp vô tận. |
 | Ghi `why` cho từng card (từ focus / bản đồ nào / kéo theo biến nào). | Giai đoạn 2 cần biết nguồn nào giúp ích, nguồn nào chỉ thêm rác. |
-| Ngân sách token của B2 là cờ, **mặc định 64k** (`tokenBudget`). Phải nhỏ hơn cửa sổ model B3 trừ phần prompt; B3 có trần token riêng, không dùng chung ngân sách này. | Ngân sách cố định sẽ vỡ khi đổi model; tách trần B2 và B3 để không cắt cụt prompt phản biện. |
+| Cờ `tokenBudget` của B2 **mặc định 4.096 token mỗi bundle**. Ngân sách này phải nhỏ hơn cửa sổ model B3 trừ phần prompt. B3 có trần token riêng. | Ngân sách cố định sẽ vỡ khi đổi model; tách trần B2 và B3 để không cắt cụt prompt phản biện. |
 | Kèm **bảng biến state** (`stateTable`): biến nào, ai ghi, ai đọc, ai bảo vệ. | Proposal gọi là "ma trận State-Pivot", giúp B3 thấy ngay điểm chạm giữa các hàm. |
 
 **Việc của scorer, không phải B2:** so `symbol` của các card trong bundle với `required_functions` của dataset (cùng dạng `Contract.hàm`, không cần đổi tên) để chấm `required_recall` (bao nhiêu hàm cần thiết lọt vào bundle) và `noise` (bao nhiêu hàm thừa). B2 và mọi artifact không được đọc dataset hay `required_functions` (R2); nếu hàm trong dataset nằm ngoài phạm vi thì scorer loại khỏi mẫu số và báo riêng.

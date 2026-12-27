@@ -1,0 +1,98 @@
+{
+  "note": "Libraries a contest imports but does not ship. `lock` names a folder in audit-card-deps/: package.json holds the direct versions read from the contest's own lockfile, bun.lock pins everything else with hashes. Used only to compile for cards; never copied into a snapshot. `roots` replaces scope inference where a monorepo ships unrelated packages. Remapping targets are relative to the snapshot root; node_modules/ means the prepared libraries.",
+  "contests": {
+    "2024-04-interest-rate-model": {
+      "projects": {
+        "protocol": {
+          "lock": "2024-04-interest-rate-model"
+        }
+      }
+    },
+    "2024-04-renzo": {
+      "projects": {
+        ".": {
+          "lock": "2024-04-renzo"
+        }
+      }
+    },
+    "2024-05-sophon": {
+      "projects": {
+        "farming-contracts": {
+          "lock": "2024-05-sophon"
+        }
+      }
+    },
+    "2024-06-union-finance-update-2": {
+      "projects": {
+        "union-v2-contracts": {
+          "lock": "2024-06-union-finance-update-2"
+        }
+      }
+    },
+    "2024-07-exactly-stacking-contracts": {
+      "projects": {
+        "protocol": {
+          "lock": "2024-07-exactly-stacking-contracts"
+        }
+      }
+    },
+    "2024-09-stakelink": {
+      "projects": {
+        ".": {
+          "lock": "2024-09-stakelink"
+        }
+      }
+    },
+    "2024-10-swan-dria": {
+      "projects": {
+        ".": {
+          "lock": "2024-10-swan-dria"
+        }
+      }
+    },
+    "2024-12-quantamm": {
+      "roots": [
+        "pkg/pool-quantamm/contracts"
+      ],
+      "projects": {
+        "pkg/pool-quantamm": {
+          "lock": "2024-12-quantamm",
+          "remappings": [
+            "@balancer-labs/v3-interfaces/=pkg/interfaces/",
+            "@balancer-labs/v3-pool-utils/=pkg/pool-utils/",
+            "@balancer-labs/v3-solidity-utils/=pkg/solidity-utils/",
+            "@balancer-labs/v3-vault/=pkg/vault/"
+          ]
+        }
+      }
+    },
+    "2025-11-megapot": {
+      "projects": {
+        ".": {
+          "lock": "2025-11-megapot"
+        }
+      }
+    },
+    "2026-03-chainlink": {
+      "projects": {
+        ".": {
+          "lock": "2026-03-chainlink",
+          "remappings": [
+            "@openzeppelin/contracts@5.0.2/=node_modules/@openzeppelin/contracts/",
+            "@openzeppelin/contracts@4.8.3/=node_modules/openzeppelin-4.8.3/"
+          ]
+        }
+      }
+    },
+    "2026-03-intuition": {
+      "projects": {
+        ".": {
+          "lock": "2026-03-intuition"
+        },
+        "intuition-contracts-v2-periphery": {
+          "lock": "2026-03-intuition-periphery"
+        }
+      }
+    }
+  }
+}

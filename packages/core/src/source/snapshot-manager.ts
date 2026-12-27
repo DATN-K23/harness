@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto"
 import * as fs from "node:fs/promises"
 import * as path from "node:path"
 import { digestOf } from "../util/digest"
+import { findAnswerFiles, isAnswerPath } from "./answer-paths"
+import { answersLeftOut, checkSnapshotId, loadCheckedManifest, systemSnapshotId, treeDigestOf, type SnapshotIdentity } from "./load-manifest"
 import {
-  parseManifest,
   serializeManifest,
   type SnapshotFileEntry,
   type SnapshotManifest,
@@ -11,7 +12,7 @@ import {
   type SnapshotWarningEntry,
 } from "./manifest"
 import { checkSnapshotPath, isDeniedSourceFile, splitLines } from "./source-snapshot"
-import { SnapshotExistsError, SnapshotInUseError } from "./snapshot-errors"
+import { InvalidSnapshotIdError, SnapshotExistsError, SnapshotInUseError } from "./snapshot-errors"
 import { resolveSnapshotDir } from "./snapshot-path"
 
 export interface IngestRepositoryOptions {
@@ -25,11 +26,18 @@ export interface IngestRepositoryOptions {
   maxFileBytes?: number
   maxFiles?: number
   maxTotalBytes?: number
+  /**
+   * What the generated snapshot id stands for, see `systemSnapshotId`. With `files` (default) a repository whose unreadable
+   * files changed gets the old snapshot back, with its old `skipped` list. `files-and-skipped` covers those too.
+   */
+  identity?: SnapshotIdentity
 }
 export interface IngestResult {
   snapshotId: string
   snapshotDir: string
   manifest: SnapshotManifest
+  /** What this very run left out. `manifest` may come from an earlier run over the same files. */
+  seen: Required<Pick<SnapshotManifest, "skipped" | "warnings">>
 }
 export interface DeleteSnapshotOptions {
   isInUse: (snapshotId: string) => Promise<boolean>
@@ -86,12 +94,12 @@ export class SnapshotManager {
         maxTotalBytes,
       })
 
-      const treeLines = Object.keys(state.files)
-        .sort()
-        .map((filePath) => filePath + ":" + state.files[filePath]!.digest)
-        .join("\n")
-      const treeDigest = digestOf(treeLines)
-      const snapshotId = options.snapshotId ?? "snap_" + treeDigest.slice("sha256:".length, "sha256:".length + 12)
+      const treeDigest = treeDigestOf(state.files)
+      const seen = { skipped: state.skipped, warnings: state.warnings }
+      const snapshotId = options.snapshotId ?? systemSnapshotId({ treeDigest, ...seen }, options.identity ?? "files")
+      if (checkSnapshotId({ snapshotId, treeDigest, ...seen }) === "mismatch") {
+        throw new InvalidSnapshotIdError(snapshotId, "This snapshot ID has the form of a generated one but does not match the repository; choose another ID")
+      }
       const targetDir = resolveSnapshotDir(storageRoot, snapshotId)
       const manifest: SnapshotManifest = {
         snapshotId,
@@ -108,8 +116,8 @@ export class SnapshotManager {
       const existing = await SnapshotManager.findExistingSnapshot(targetDir, snapshotId)
       if (existing) {
         await fs.rm(stagingDir, { recursive: true, force: true })
-        if (existing.treeDigest !== treeDigest) throw new SnapshotExistsError(snapshotId)
-        return { snapshotId, snapshotDir: targetDir, manifest: existing }
+        if (!sameContent(existing, { treeDigest, ...seen })) throw new SnapshotExistsError(snapshotId)
+        return { snapshotId, snapshotDir: targetDir, manifest: existing, seen }
       }
 
       try {
@@ -118,10 +126,10 @@ export class SnapshotManager {
         const raced = await SnapshotManager.findExistingSnapshot(targetDir, snapshotId)
         if (!raced) throw error
         await fs.rm(stagingDir, { recursive: true, force: true })
-        if (raced.treeDigest !== treeDigest) throw new SnapshotExistsError(snapshotId)
-        return { snapshotId, snapshotDir: targetDir, manifest: raced }
+        if (!sameContent(raced, { treeDigest, ...seen })) throw new SnapshotExistsError(snapshotId)
+        return { snapshotId, snapshotDir: targetDir, manifest: raced, seen }
       }
-      return { snapshotId, snapshotDir: targetDir, manifest }
+      return { snapshotId, snapshotDir: targetDir, manifest, seen }
     } catch (error) {
       await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => {})
       throw error
@@ -129,15 +137,7 @@ export class SnapshotManager {
   }
 
   static async loadSnapshotManifest(storageDir: string, snapshotId: string): Promise<SnapshotManifest> {
-    const snapshotDir = resolveSnapshotDir(storageDir, snapshotId)
-    const manifestPath = path.join(snapshotDir, "manifest.json")
-    const content = await fs.readFile(manifestPath, "utf8").catch(() => null)
-    if (!content) throw new Error("Snapshot not found: \"" + snapshotId + "\"")
-    try {
-      return parseManifest(content)
-    } catch (error) {
-      throw new Error("Corrupted snapshot manifest for \"" + snapshotId + "\": " + (error as Error).message)
-    }
+    return loadCheckedManifest(storageDir, snapshotId)
   }
 
   static async deleteSnapshot(storageDir: string, snapshotId: string, options: DeleteSnapshotOptions): Promise<void> {
@@ -171,12 +171,8 @@ export class SnapshotManager {
     if (!stat.isDirectory() || stat.isSymbolicLink()) throw new SnapshotExistsError(snapshotId)
 
     try {
-      const content = await fs.readFile(path.join(snapshotDir, "manifest.json"), "utf8")
-      const manifest = parseManifest(content)
-      if (manifest.snapshotId !== snapshotId) throw new SnapshotExistsError(snapshotId)
-      return manifest
-    } catch (error) {
-      if (error instanceof SnapshotExistsError) throw error
+      return await loadCheckedManifest(path.dirname(snapshotDir), snapshotId)
+    } catch {
       throw new SnapshotExistsError(snapshotId)
     }
   }
@@ -206,7 +202,7 @@ export class SnapshotManager {
 
       const stat = await fs.lstat(sourcePath)
       if (stat.isSymbolicLink()) {
-        params.state.skipped.push({ path: checked.path, reason: "symlink" })
+        leaveOutUnreadable(params.state, checked.path, "symlink")
         continue
       }
       const included = isIncludedPath(checked.path, params.includeRoots, stat.isDirectory())
@@ -231,22 +227,29 @@ export class SnapshotManager {
         throw new Error("Snapshot ingestion exceeded the maximum file count of " + params.maxFiles)
       }
       if (stat.size > params.maxFileBytes) {
-        params.state.skipped.push({ path: checked.path, reason: "too_large" })
+        leaveOutUnreadable(params.state, checked.path, "too_large")
         continue
       }
 
       const bytes = await fs.readFile(sourcePath)
       if (bytes.byteLength > params.maxFileBytes) {
-        params.state.skipped.push({ path: checked.path, reason: "too_large" })
+        leaveOutUnreadable(params.state, checked.path, "too_large")
         continue
       }
       const prefix = bytes.subarray(0, Math.min(bytes.byteLength, 8 * 1024))
       if (prefix.includes(0)) {
-        params.state.skipped.push({ path: checked.path, reason: "binary" })
+        leaveOutUnreadable(params.state, checked.path, "binary")
         continue
       }
       if (params.state.totalBytes + bytes.byteLength > params.maxTotalBytes) {
         throw new Error("Snapshot ingestion exceeded the maximum total size of " + params.maxTotalBytes + " bytes")
+      }
+
+      // R2. Only files that would have been copied get the warning, not everything outside the include roots.
+      if ((await findAnswerFiles([checked.path], "answer", () => bytes)).length > 0) {
+        params.state.skipped.push({ path: checked.path, reason: "denied" })
+        params.state.warnings.push({ path: checked.path, reason: "answer_left_out" })
+        continue
       }
 
       const content = bytes.toString("utf8")
@@ -268,6 +271,20 @@ export class SnapshotManager {
       }
     }
   }
+}
+
+/**
+ * Nothing of these files is copied, but the names of Solidity files show up in coverage warnings, so the card stage
+ * refuses the ones that look like answers. That has to be recorded with them, or it would depend on what the store held.
+ */
+function leaveOutUnreadable(state: IngestState, file: string, reason: "symlink" | "too_large" | "binary"): void {
+  state.skipped.push({ path: file, reason })
+  if (file.endsWith(".sol") && isAnswerPath(file)) state.warnings.push({ path: file, reason: "answer_left_out" })
+}
+
+/** A caller's own ID may name one snapshot only, so a repository that gained or lost answers since is a different one. */
+function sameContent(existing: SnapshotManifest, current: Pick<SnapshotManifest, "treeDigest" | "warnings">): boolean {
+  return existing.treeDigest === current.treeDigest && answersLeftOut(existing).join("\n") === answersLeftOut(current).join("\n")
 }
 
 function normalizeIncludeRoots(includeRoots: readonly string[] | undefined): readonly string[] | undefined {

@@ -9,7 +9,8 @@ export interface SnapshotSkippedEntry {
 }
 export interface SnapshotWarningEntry {
   path: string
-  reason: "report_like_name"
+  /** `report_like_name`: kept, but looks like a report. `answer_left_out`: not copied, it may be a dataset answer (R2). */
+  reason: "report_like_name" | "answer_left_out"
 }
 export interface SnapshotManifest {
   snapshotId: string
@@ -65,7 +66,7 @@ export function validateManifest(data: unknown): SnapshotManifest {
   }
 
   const skipped = validatePathEntries(obj.skipped, "skipped", ["denied", "symlink", "too_large", "binary"] as const)
-  const warnings = validatePathEntries(obj.warnings, "warnings", ["report_like_name"] as const)
+  const warnings = validatePathEntries(obj.warnings, "warnings", ["report_like_name", "answer_left_out"] as const)
   if (obj.docs !== undefined && (!Array.isArray(obj.docs) || obj.docs.some((doc) => typeof doc !== "string" || validatedFiles[doc] === undefined)))
     throw new Error("Invalid docs in manifest")
   return {

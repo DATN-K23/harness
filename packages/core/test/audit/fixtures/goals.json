@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "runId": "b2-fixture-run",
+  "snapshotId": "b2-fixture-snapshot",
+  "repo": "sample-vault",
+  "producer": { "stage": "goal", "model": "fixture-goal-model" },
+  "goals": [
+    {
+      "id": "G-01",
+      "entryCardId": "src/Vault.sol:Vault.withdraw(address,uint256)",
+      "steps": [
+        { "n": 1, "startLine": 21, "endLine": 24, "action": "Check withdrawal authorization", "kind": "AccessControl", "guards": ["onlyOwner"] },
+        { "n": 2, "startLine": 25, "endLine": 29, "action": "Update stored balance and transfer assets", "kind": "StateWrite", "stateReads": ["Vault.balance"], "stateWrites": ["Vault.balance"] }
+      ],
+      "question": "Do all operations that change the vault balance preserve consistent accounting?",
+      "targetSteps": [1, 2],
+      "focusCardIds": ["src/Vault.sol:Vault.withdraw(address,uint256)"],
+      "graphNames": []
+    }
+  ]
+}

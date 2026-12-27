@@ -1,0 +1,11 @@
+{
+  "name": "card-deps-2026-03-chainlink",
+  "private": true,
+  "dependencies": {
+    "@chainlink/contracts": "1.5.0",
+    "@chainlink/contracts-ccip": "1.6.4",
+    "@openzeppelin/contracts": "5.0.2",
+    "openzeppelin-4.8.3": "npm:@openzeppelin/contracts@4.8.3",
+    "solady": "0.1.26"
+  }
+}

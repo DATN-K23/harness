@@ -29,6 +29,8 @@ interface VerificationManifest {
   metadata?: Record<string, unknown>
 }
 
+interface FindingTitle { findingId: string; title: string; status: "valid" | "invalid" }
+
 interface VerifyOptions {
   dataRoot?: string
   update: boolean
@@ -47,6 +49,7 @@ async function main(): Promise<void> {
   const manifest = parseManifest(await fs.readFile(manifestPath, "utf8"))
   let hasMismatch = false
   let hasLeaks = false
+  let hasUnchecked = false
 
   for (const entry of manifest.contests) {
     const expectedSnapshotId = entry.ingestion.snapshotId
@@ -69,13 +72,16 @@ async function main(): Promise<void> {
       findings,
     })
     if (!contamination.clean) hasLeaks = true
+    // Zero leaks means nothing when no valid title was compared, so that is a failure of the check itself.
+    const validTitles = findings.filter(({ status }) => status === "valid").length
+    if (validTitles === 0) hasUnchecked = true
 
     const snapshotStatus = options.update ? "updated" : String(snapshotMatch)
     const digestStatus = options.update ? "updated" : String(digestMatch)
     console.log(
       `${entry.contestId} files=${Object.keys(ingested.manifest.files).length} ` +
         `snapshotId=${ingested.snapshotId} snapshotMatch=${snapshotStatus} ` +
-        `digestMatch=${digestStatus} leaks=${contamination.leaks.length}`,
+        `digestMatch=${digestStatus} validTitles=${validTitles} invalidTitles=${findings.length - validTitles} leaks=${contamination.leaks.length}`,
     )
     for (const leak of contamination.leaks) {
       console.log(`  leak findingId=${leak.findingId} paths=${leak.paths.join(",")}`)
@@ -91,7 +97,7 @@ async function main(): Promise<void> {
       await fs.rm(temporaryManifestPath, { force: true }).catch(() => {})
     }
   }
-  if (hasMismatch || hasLeaks) process.exitCode = 1
+  if (hasMismatch || hasLeaks || hasUnchecked) process.exitCode = 1
 }
 
 function parseArgs(args: string[]): VerifyOptions {
@@ -175,11 +181,11 @@ function parseManifest(raw: string): VerificationManifest {
   }
 }
 
-async function readFindingTitles(
+export async function readFindingTitles(
   dataRoot: string,
   contestDir: string,
   findingsDir: string,
-): Promise<Array<{ findingId: string; title: string }>> {
+): Promise<FindingTitle[]> {
   if (!isSafeRelativePath(contestDir) || !isSafeRelativePath(findingsDir)) {
     throw new Error("Corpus finding paths must be relative")
   }
@@ -187,12 +193,14 @@ async function readFindingTitles(
   const findingsRoot = path.resolve(contestRoot, findingsDir)
   if (!isInside(contestRoot, findingsRoot)) throw new Error("Findings directory must remain inside the contest")
 
-  const findings: Array<{ findingId: string; title: string }> = []
-  for (const status of ["valid", "invalid"] as const) {
-    const directory = path.join(findingsRoot, status)
+  const findings: FindingTitle[] = []
+  // Most contests keep one file per valid finding in `valid/report/`; a few keep them directly in `valid/`.
+  for (const folder of ["valid", "valid/report", "invalid"] as const) {
+    const status = folder === "invalid" ? "invalid" : "valid"
+    const directory = path.join(findingsRoot, folder)
     const stat = await fs.lstat(directory).catch(() => null)
-    // `valid/` is required; `invalid/` is absent for contests without published invalid findings.
-    if (!stat && status === "invalid") continue
+    // `valid/` is required; `invalid/` is absent for contests without published invalid findings, `valid/report/` for flat ones.
+    if (!stat && folder !== "valid") continue
     if (!stat || !stat.isDirectory() || stat.isSymbolicLink()) {
       throw new Error("A valid/invalid finding directory is missing")
     }
@@ -206,7 +214,7 @@ async function readFindingTitles(
       if (!fileStat.isFile() || fileStat.isSymbolicLink()) continue
       const markdown = await fs.readFile(findingPath, "utf8")
       const parsed = parseFindingHeading(markdown, path.basename(entry.name, path.extname(entry.name)))
-      findings.push(parsed)
+      findings.push({ ...parsed, status })
     }
   }
   return findings

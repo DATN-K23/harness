@@ -2,3 +2,5 @@ packages/** text eol=lf
 NOTICE text eol=lf
 *.txt text eol=lf
 .editorconfig text eol=lf
+# This fixture tests Windows line ends, so Git must keep them.
+packages/core/test/audit/cards/fixtures/main/src/Windows.sol -text

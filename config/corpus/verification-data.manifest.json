@@ -7,7 +7,7 @@
       "split": "test",
       "findingsDir": "finding",
       "ingestion": {
-        "dataRepoCommit": "154a79e",
+        "dataRepoCommit": "e642f7c",
         "contestDir": "2025-11-megapot",
         "includeRoots": [
           "contracts",
@@ -18,8 +18,8 @@
           "script"
         ],
         "ingestionPolicyVersion": "ingest-policy-v2",
-        "snapshotId": "snap_c23510d25db6",
-        "treeDigest": "sha256:c23510d25db61ec39ea927f9e654c5d2dfe7d2784ce86df9ff8986dbed4d36dc"
+        "snapshotId": "snap_4957599f940c",
+        "treeDigest": "sha256:4957599f940cb5e2c98e1a784b027a445684f88c5d20f08f89954b6771c9824f"
       }
     },
     {
@@ -27,7 +27,7 @@
       "split": "test",
       "findingsDir": "finding",
       "ingestion": {
-        "dataRepoCommit": "154a79e",
+        "dataRepoCommit": "e642f7c",
         "contestDir": "2026-03-chainlink",
         "includeRoots": [
           "contracts",
@@ -38,8 +38,8 @@
           "script"
         ],
         "ingestionPolicyVersion": "ingest-policy-v2",
-        "snapshotId": "snap_b1b7a6f8ee78",
-        "treeDigest": "sha256:b1b7a6f8ee784f3b392e508f861844a84d5e37da161cb2c0d90e2a59a755c50f"
+        "snapshotId": "snap_b8d99420ab2f",
+        "treeDigest": "sha256:b8d99420ab2fbe8c0cf4bc2a99d9cf7a89d8edc71e73378234c295bd853cbfb8"
       }
     },
     {
@@ -47,7 +47,7 @@
       "split": "test",
       "findingsDir": "finding",
       "ingestion": {
-        "dataRepoCommit": "154a79e",
+        "dataRepoCommit": "e642f7c",
         "contestDir": "2026-03-intuition",
         "includeRoots": [
           "contracts",
@@ -58,8 +58,8 @@
           "script"
         ],
         "ingestionPolicyVersion": "ingest-policy-v2",
-        "snapshotId": "snap_7b39800b606a",
-        "treeDigest": "sha256:7b39800b606adde668ed2de2848a9bd4e0a7600c8c0bcd38e22d2aef911c498d"
+        "snapshotId": "snap_f87742a737a8",
+        "treeDigest": "sha256:f87742a737a880fe31ece08f99cc619c76140ef40ce02ebdcc7723a2b4bbb984"
       }
     }
   ],

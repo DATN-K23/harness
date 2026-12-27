@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "runId": "b2-fixture-run",
+  "snapshotId": "b2-fixture-snapshot",
+  "repo": "sample-vault",
+  "producer": { "stage": "graph", "model": "fixture-graph-model" },
+  "graphs": [
+    {
+      "name": "SystemArchitecture",
+      "focus": "Contract entry points and internal calls",
+      "nodes": [
+        { "id": "n-withdraw", "type": "function", "title": "Withdraw", "cardIds": ["src/Vault.sol:Vault.withdraw(address,uint256)"] },
+        { "id": "n-deposit", "type": "function", "title": "Deposit", "cardIds": ["src/Vault.sol:Vault.deposit()"] },
+        { "id": "n-preview", "type": "function", "title": "Read balance", "cardIds": ["src/Vault.sol:Vault.previewBalance()"] },
+        { "id": "n-fee", "type": "function", "title": "Set fee", "cardIds": ["src/Vault.sol:Vault.setFee(uint256)"] }
+      ],
+      "edges": [
+        { "from": "n-withdraw", "to": "n-deposit", "type": "shared_state", "cardIds": ["src/Vault.sol:Vault.withdraw(address,uint256)", "src/Vault.sol:Vault.deposit()"] }
+      ]
+    },
+    {
+      "name": "AssetFlow",
+      "focus": "Value movement and accounting state",
+      "nodes": [
+        { "id": "n-withdraw", "type": "function", "title": "Withdraw assets", "cardIds": ["src/Vault.sol:Vault.withdraw(address,uint256)"] },
+        { "id": "n-deposit", "type": "function", "title": "Deposit assets", "cardIds": ["src/Vault.sol:Vault.deposit()"] },
+        { "id": "n-preview", "type": "function", "title": "Read accounting balance", "cardIds": ["src/Vault.sol:Vault.previewBalance()"] }
+      ],
+      "edges": []
+    },
+    {
+      "name": "Authorization",
+      "focus": "Access protected state changes",
+      "nodes": [
+        { "id": "n-withdraw", "type": "function", "title": "Owner withdrawal", "cardIds": ["src/Vault.sol:Vault.withdraw(address,uint256)", "src/Vault.sol:Vault.onlyOwner()"] },
+        { "id": "n-fee", "type": "function", "title": "Owner fee update", "cardIds": ["src/Vault.sol:Vault.setFee(uint256)"] }
+      ],
+      "edges": []
+    }
+  ]
+}

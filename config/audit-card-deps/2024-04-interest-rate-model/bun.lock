@@ -1,0 +1,21 @@
+{
+  "lockfileVersion": 1,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "card-deps-2024-04-interest-rate-model",
+      "dependencies": {
+        "@openzeppelin/contracts": "4.9.5",
+        "@openzeppelin/contracts-upgradeable": "4.9.5",
+        "solmate": "github:transmissions11/solmate#eaa7041378f9a6c12f943de08a6c41b31a9870fc",
+      },
+    },
+  },
+  "packages": {
+    "@openzeppelin/contracts": ["@openzeppelin/contracts@4.9.5", "", {}, "sha512-ZK+W5mVhRppff9BE6YdR8CC52C8zAvsVAiWhEtQ5+oNxFE6h1WdeWo+FJSF8KKvtxxVYZ7MTP/5KoVpAU3aSWg=="],
+
+    "@openzeppelin/contracts-upgradeable": ["@openzeppelin/contracts-upgradeable@4.9.5", "", {}, "sha512-f7L1//4sLlflAN7fVzJLoRedrf5Na3Oal5PZfIq55NFcVZ90EpV1q5xOvL4lFvg3MNICSDr2hH0JUBxwlxcoPg=="],
+
+    "solmate": ["@rari-capital/solmate@github:transmissions11/solmate#eaa7041", {}, "transmissions11-solmate-eaa7041", "sha512-QnXP0clQzn0wmfIDkQ0O1WWgoHpg2XmEzPX1es+Kiv4WOsN5jWQNesUAYTDZT+4WVE462Q10/DUSr/fIfJhc3Q=="],
+  }
+}

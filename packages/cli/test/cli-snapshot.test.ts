@@ -139,6 +139,45 @@ describe("snapshot CLI commands", () => {
   })
 })
 
+describe("snapshots the Judge must not use", () => {
+  test("repo add leaves dataset answers out and says so", async () => {
+    const root = await makeTempDir()
+    try {
+      const source = path.join(root, "source")
+      await fs.mkdir(path.join(source, "finding"), { recursive: true })
+      await fs.writeFile(path.join(source, "Vault.sol"), "contract Vault {}\n", "utf8")
+      await fs.writeFile(path.join(source, "finding", "H-01-owner-can-drain.md"), "answer", "utf8")
+      const output: string[] = []
+      const exitCode = await runCli(["repo", "add", source], { snapshotDir: path.join(root, "snapshots"), stdout: (message) => output.push(message) })
+      expect(exitCode).toBe(0)
+      expect(output.join("\n")).toContain("Files: 1")
+      expect(output.join("\n")).toContain("Left out as possible dataset answers (R2): 1 file(s) in finding/")
+      expect(output.join("\n")).not.toContain("drain")
+    } finally {
+      await fs.rm(root, { recursive: true, force: true })
+    }
+  })
+
+  test("run and snapshot list explain why a changed snapshot is refused", async () => {
+    const root = await makeTempDir()
+    try {
+      const storage = path.join(root, "snapshots")
+      const { snapshotDir, manifest } = await makeSnapshot(path.join(root, "source"), storage)
+      for (const entry of Object.values(manifest.files)) entry.digest = `sha256:${"0".repeat(64)}`
+      await fs.writeFile(path.join(snapshotDir, "manifest.json"), JSON.stringify(manifest), "utf8")
+      const output: string[] = []
+      const errors: string[] = []
+      const deps = { snapshotDir: storage, stdout: (message: string) => output.push(message), stderr: (message: string) => errors.push(message) }
+      expect(await runCli(["run", "--mock", "--snapshot", "snap_cli_test", "--prompt", "x"], deps)).toBe(1)
+      expect(errors.join("\n")).toContain("was rejected. Snapshot changed since ingestion")
+      expect(await runCli(["snapshot", "list"], deps)).toBe(0)
+      expect(output.join("\n")).toContain("Rejected: Snapshot changed since ingestion")
+    } finally {
+      await fs.rm(root, { recursive: true, force: true })
+    }
+  })
+})
+
 describe("snapshot-backed CLI runs", () => {
   test("SIGINT aborts a provider request and persists user cancellation", async () => {
     const root = await makeTempDir()

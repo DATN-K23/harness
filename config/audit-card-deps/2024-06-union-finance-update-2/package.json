@@ -1,0 +1,9 @@
+{
+  "name": "card-deps-2024-06-union-finance-update-2",
+  "private": true,
+  "dependencies": {
+    "@eth-optimism/contracts": "0.5.40",
+    "@openzeppelin/contracts": "4.9.6",
+    "@openzeppelin/contracts-upgradeable": "4.9.6"
+  }
+}

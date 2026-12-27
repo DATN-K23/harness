@@ -14,6 +14,7 @@
     "architecture:verify-v2": "bun run src/architecture/verify-v2.ts",
     "architecture:verify-v3": "bun run src/architecture/verify-v3.ts",
     "architecture:graphify": "bun run src/architecture/graphify.ts",
+    "architecture:export": "bun run src/architecture/export.ts",
     "dev": "bun run src/index.ts"
   },
   "dependencies": {

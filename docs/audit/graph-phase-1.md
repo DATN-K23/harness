@@ -1,6 +1,6 @@
 # Graph (giai đoạn 1)
 
-**Chưa nghiệm thu toàn bộ phần Graph của Bảo An.** Xem [đối chiếu từng bước và các mục còn mở](graph-bao-an-status.md).
+**Đã xong phần kỹ thuật bàn giao, chưa nghiệm thu toàn bộ phần Graph của Bảo An.** Cặp đầu ra thực tế nằm tại [`runs/sample-fjord/cards.json`](../../runs/sample-fjord/cards.json), [`graphs.json`](../../runs/sample-fjord/graphs.json), [`config.json`](../../runs/sample-fjord/config.json) và [`coverage.json`](../../runs/sample-fjord/coverage.json). Xem [đối chiếu từng bước và các mục còn mở](graph-bao-an-status.md).
 
 Xem [báo cáo kiểm thử Fjord trên 9router](graph-manual-test-report.md) và [bảng chấm 45 mục](../architecture/fjord-manual-test-20261227/v3/semantic-review.md). Bản chạy này đạt 41/45 (91,11%). Lượt `--cross-check` qua Gemini trực tiếp giữ nguyên 45 câu, điểm vẫn là 41/45.
 
@@ -21,6 +21,8 @@ bun run --cwd packages/core graphs:check -- \
 Kết quả dự kiến có 1 nút cô lập, 1/57 card được tham chiếu và 0 cạnh. Lệnh chỉ phát hiện focus trùng chữ sau chuẩn hoá. Việc đối chiếu ý nghĩa vẫn cần người đọc.
 
 ## Cách chạy dự kiến khi có graphs:build
+
+> Ghi chú: phần dưới là đề xuất ban đầu. Bản triển khai thực tế dùng `bun run --cwd packages/cli architecture:export -- --cards ... --input ... --out ...` hoặc `bun run cli:graph -- export ...`, xuất `cards.json` + `graphs.json` + `config.json` + `coverage.json`. Xem [lệnh và kết quả thực tế](graph-bao-an-status.md#lệnh-xuất-và-kiểm-tra-cặp-bàn-giao).
 
 Từ gốc repo, sau khi thêm script `graphs:build` vào `packages/core/package.json` và cấu hình model theo môi trường của Harness.
 
@@ -62,6 +64,8 @@ Tham khảo [tài liệu kỹ thuật Hound](https://github.com/scabench-org/hou
 4. **Dựng từng bản đồ** (`graph-builder.ts`). Vòng đầu gửi `name`, `focus` và các card kèm mã và code. Nhận `nodes[]`, `edges[]`. Vòng sau gửi thêm trạng thái đã gộp và danh sách nút cô lập. Chỉ thêm quan hệ có căn cứ trong card. Nếu không có gì mới sau khi gộp, dừng riêng bản đồ đó. Không tạo cạnh chỉ để giảm số nút cô lập.
 5. **Kiểm tra và ghi file** (`graph-check.ts`, `graph-runner.ts`). Tạo phần đầu file bằng code. Chạy `GraphsFileSchema`, đối chiếu `repo` và gọi `checkAuditArtifactLinks({ cards, graphs })`. Chỉ khi không có lỗi mới ghi file tạm rồi đổi tên trong cùng thư mục. Lệnh kiểm tra độc lập dùng lại các bước này ở chế độ chỉ đọc.
 6. **Bàn giao**. Chạy trên Fjord, ghi số đo bên dưới, gửi nhóm đường dẫn cặp file cùng lần chạy. B1 đọc tên và góc nhìn. B2 tra nút bằng cặp `(graph.name, node.id)` rồi đối chiếu `cardIds` với file Card.
+
+Các module trên đã được triển khai trong `packages/core/src/audit/graph/` và có test trong `packages/core/test/audit/graph/graph-modules.test.ts`; `architecture-docs/build.ts` dùng lại `graph-discovery` và `graph-builder`, còn `graph-runner` nối `build` với exporter handoff. CLI `graph export` vẫn là nơi ghi file atomic.
 
 ## Quy ước
 
@@ -116,7 +120,7 @@ Báo theo từng bản đồ và toàn file. Khi gộp nhiều bản đồ, đ�
 
 ## Kết quả đo và nghiệm thu
 
-[Mẫu Fjord](samples/2024-08-fjord.cards.json) có 57 card, tổng `tokenEstimate` là 10.307. Đây là số của đầu vào, chưa tính prompt và phản hồi. Chưa có số đo trên file bàn giao Graph thực tế. Số đo của module tài liệu độc lập được ghi riêng bên dưới.
+[Mẫu Fjord](samples/2024-08-fjord.cards.json) có 57 card, tổng `tokenEstimate` là 10.307. Đây là số của đầu vào, chưa tính prompt và phản hồi. Trên file bàn giao thật [`runs/sample-fjord/graphs.json`](../../runs/sample-fjord/graphs.json) có 4 bản đồ, 36 nút, 60 cạnh, 45/57 card được tham chiếu, 0 nút cô lập và 0 cạnh thiếu nguồn; số đo từng bản đồ nằm trong [`coverage.json`](../../runs/sample-fjord/coverage.json) và [báo cáo nghiệm thu](graph-bao-an-status.md#báo-cáo-coverage-trên-graphsjson-bàn-giao). Số đo của module tài liệu độc lập được ghi riêng bên dưới.
 
 | Ca thử | Kết quả cần đạt |
 |---|---|
@@ -265,6 +269,13 @@ Module đã triển khai tại `packages/core/src/architecture-docs/` (logic thu
 - Telemetry ghi cấp lần chạy (digest, model/provider, thời gian, wall-clock, số lượt gọi/thành công/thất bại, retry, cache/checkpoint hit, token, latency, `costUsd` hoặc `null` khi chưa định giá, status, stop reason), cấp góc nhìn (vòng, node/cạnh/isolate trước-sau, phần thêm mới, cập nhật trùng, card tham chiếu, lý do dừng) và cấp attempt (phase, step, attempt, model, token, latency, finish reason, nhóm lỗi chuẩn hoá). Lỗi được gắn telemetry an toàn, không lộ prompt/khoá/secret.
 - Kiểm soát nghiên cứu: R1 — mọi cờ ảnh hưởng đầu ra nằm trong cấu hình/manifest; R2 — module chỉ nhận Card/snapshot/cấu hình, không đọc đáp án hay dữ liệu chấm điểm; R3 — không thay đổi phân chia contest hay tập dữ liệu đánh giá.
 
+### Bàn giao protocol v1
+
+- Exporter pure `architecture-docs/graphs.ts` ánh xạ view thành graph: `name`/`focus` giữ nguyên, component thành node `type: "component"` với `sources` (1-based) đổi sang `cards[].id`, link thành edge với `type: relation`; sắp nút theo id, cạnh theo `(from, to, type)`, mã card theo thứ tự từ điển và loại trùng. `createGraphHandoff` ghi manifest có mục `graph` (producer, settings, limits, generation, prompt, mergeVersion, extractionMethod, inputDigest, cardsDigest, cardCount, telemetry) và digest toàn bộ cặp file.
+- CLI `graph export --cards FILE --input DIR --out DIR` (script `architecture:export`) đọc manifest nguồn, kiểm tra digest Card và `architecture.json`/`architecture.md`, xuất `cards.json`, `graphs.json`, `config.json`, `coverage.json` bằng thư mục tạm rồi đổi tên. Cache hit 0 lượt gọi khi mọi thứ khớp; file bị sửa, digest tính lại theo nội dung giả, cấu hình/model/Card đổi hoặc thư mục đích khác nội dung đều bị từ chối. `--no-cache` buộc thư mục mới.
+- Artifact thật [`runs/sample-fjord`](../../runs/sample-fjord) xuất từ `docs/architecture/fjord-verified`: 4 bản đồ `SystemArchitecture`, `AuctionSubsystem`, `StakingSubsystem`, `PointsSubsystem`; 36/36 nút có căn cứ, 60/60 cạnh có nguồn, 45/57 card được nhắc, 0 nút cô lập. Trong lần kiểm tra này lệnh export trên thư mục đã có trả `Cache hit, 0 model calls`.
+- Giới hạn dữ liệu cũ: `fjord-verified/architecture.json` không lưu telemetry từng vòng nên `config.json` của bàn giao suy ra `roundsExecuted` từ `attempts`; muốn có số nút/cạnh/cô lập trước-sau từng vòng phải dựng artifact mới có `telemetry.views[].rounds`. Chưa gửi/được B1/B2 xác nhận tiếp nhận.
+
 ### Lỗi và giới hạn
 
 - Lỗi JSON/schema, Card rỗng/trùng mã, thiếu tham chiếu, trùng tên/focus, mã bịa, xung đột merge, output model thiếu/sai, vượt context, lỗi provider (`authentication`, `rate_limit`, `transport`, `invalid_request`), timeout, cache/checkpoint hỏng, lỗi file và gián đoạn đều dừng an toàn; không mock fallback, không âm thầm bỏ Card.
@@ -275,8 +286,8 @@ Module đã triển khai tại `packages/core/src/architecture-docs/` (logic thu
 
 ### Kiểm thử
 
-- `bun run --cwd packages/core test test/architecture-docs/`: 38 pass, 0 fail.
-- `bun run --cwd packages/cli test test/architecture-cli-runtime.test.ts test/architecture.test.ts test/architecture-graphify.test.ts test/verification-v2.test.ts test/verification-v3.test.ts test/config.test.ts`: 69 pass, 0 fail.
-- `bun turbo typecheck --force`: 6/6 package đạt. `bun turbo test --force`: các package module qua; còn một lỗi ngoài phạm vi ở test CLI `--poc` do thiếu `forge/solc 0.8.19` ghim cho `darwin-arm64`.
+- `bun run --cwd packages/core test test/architecture-docs/ test/audit/graph/`: 49 pass, 0 fail.
+- `bun run --cwd packages/cli test test/cli-graph.test.ts test/architecture-handoff.test.ts test/architecture-cli-runtime.test.ts test/architecture.test.ts test/architecture-graphify.test.ts test/verification-v2.test.ts test/verification-v3.test.ts test/config.test.ts`: 76 pass, 0 fail.
+- `bun turbo typecheck --force`: 6/6 package đạt. `bun turbo test --force --concurrency=1`: 5/6 package qua (protocol 187, core 1364 pass/29 skip, server 73 pass/1 skip, llm 51, schema 2 pass/16 skip); CLI 150 pass/4 skip/1 fail ở test `--poc` Foundry ngoài Graph do thiếu `forge/solc 0.8.19` ghim cho `darwin-arm64`. Cần máy đủ toolchain trước khi ký toàn repo.
 
 Chi tiết bàn giao và ma trận kiểm tra xem [bàn giao module](graph-module-review.md).

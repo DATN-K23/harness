@@ -102,18 +102,27 @@ export function project(views: View[], cards: CardsFile, layer?: Layer) {
 export function withInspector(html: string, nodes: Node[], cards: CardsFile) {
   const details = nodes.map(n => [n.id, [n.description, ...n.sources.map(i => {
     const card = cards.cards[i - 1]
-    return `#${i} · ${card.id} · L${card.startLine}–${card.endLine}`
+    return card ? `#${i} · ${card.id} · L${card.startLine}–${card.endLine}` : `#${i}`
   })]])
   if (!html.includes("function showInfo(") || !html.includes("</body>")) {
     throw new Error("Graphify failed to provide a compatible inspector")
   }
-  const script = `<script>
+  const serialized = JSON.stringify(details)
+    .replaceAll("<", "\\u003c")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029")
+  const script = `<style>
+  #sidebar { width: clamp(280px, 26vw, 400px) }
+  #info-panel { max-height: 55vh; overflow-y: auto; overscroll-behavior: contain }
+  #legend-wrap { min-height: 90px }
+  </style><script>
   (() => {
-    const details = new Map(${JSON.stringify(details).replaceAll("<", "\\u003c")})
+    const details = new Map(${serialized})
     const original = showInfo
     showInfo = id => {
       original(id)
       const panel = document.getElementById("info-content")
+      panel.parentElement.scrollTop = 0
       const section = document.createElement("section")
       section.style.cssText = "overflow-wrap:anywhere;line-height:1.5;margin:8px 0"
       for (const line of details.get(id) || []) {

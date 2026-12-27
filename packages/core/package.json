@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./execution": "./src/execution/index.ts",
     "./verification": "./src/verification/index.ts",
+    "./architecture-docs/*": "./src/architecture-docs/*.ts",
     "./testing": "./src/testing/index.ts"
   },
   "scripts": {
@@ -24,7 +25,8 @@
   },
   "dependencies": {
     "@harness/protocol": "workspace:*",
-    "js-tiktoken": "1.0.21"
+    "js-tiktoken": "1.0.21",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@tsconfig/bun": "catalog:",

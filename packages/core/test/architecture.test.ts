@@ -140,7 +140,8 @@ describe("package manifests", () => {
     expect(core.name).toBe("@harness/core")
     expect(protocol.exports).toEqual({ ".": "./src/index.ts" })
     expect(core.exports).toEqual({ ".": "./src/index.ts", "./testing": "./src/testing/index.ts",
-      "./execution": "./src/execution/index.ts", "./verification": "./src/verification/index.ts" })
+      "./execution": "./src/execution/index.ts", "./verification": "./src/verification/index.ts",
+      "./architecture-docs/*": "./src/architecture-docs/*.ts" })
   })
 
   test("public import paths resolve inside the owning package", () => {
@@ -150,6 +151,8 @@ describe("package manifests", () => {
     expect(resolved("@harness/core/testing")).toBe(slash(join(coreDir, "src/testing/index.ts")))
     expect(resolved("@harness/core/execution")).toBe(slash(join(coreDir, "src/execution/index.ts")))
     expect(resolved("@harness/core/verification")).toBe(slash(join(coreDir, "src/verification/index.ts")))
+    expect(resolved("@harness/core/architecture-docs/verify-v3-engine"))
+      .toBe(slash(join(coreDir, "src/architecture-docs/verify-v3-engine.ts")))
   })
 
   test("the public entry points expose the loop and the fakes another track builds on", async () => {

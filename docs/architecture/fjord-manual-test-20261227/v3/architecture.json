@@ -1,0 +1,4502 @@
+{
+  "views": [
+    {
+      "name": "SystemArchitecture",
+      "focus": "Tong quan kien truc he thong Fjord va quan he tuong tac giua cac hop dong.",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Hop dong nha may khoi tao va cap von cho FjordAuction",
+          "sources": [
+            7,
+            9,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Hop dong dau gia phan phoi token bang diem FjordPoints",
+          "sources": [
+            1,
+            2,
+            3,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token diem thuong tich luy tu staking va ho tro dot",
+          "sources": [
+            12,
+            16,
+            21,
+            22,
+            23,
+            24
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Quan ly dat cuoc token FJO nhan thuong va tich luy diem",
+          "sources": [
+            25,
+            26,
+            40,
+            42,
+            46,
+            47,
+            49
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO tieu chuan ERC20 cua he sinh thai",
+          "sources": [
+            55,
+            56
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "Tao moi hop dong dau gia va chuyen token",
+          "sources": [
+            2,
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "Nhan hoac hoan tra diem va thuc hien dot",
+          "sources": [
+            1,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "Goi onUnstaked khi rut tat ca tien cuoc",
+          "sources": [
+            12,
+            22,
+            25,
+            45,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "Thong bao su kien dat cuoc va rut cuoc",
+          "sources": [
+            21,
+            22,
+            25,
+            26,
+            40,
+            41,
+            42,
+            44,
+            45,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "Chuyen token FJO khi rut toan bo cuoc",
+          "sources": [
+            25,
+            26,
+            45,
+            56
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "Nhan token dat cuoc va tra thuong hoac von",
+          "sources": [
+            25,
+            26,
+            40,
+            42,
+            45,
+            46,
+            47,
+            50
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "Nhan token phan thuong tu quan tri vien",
+          "sources": [
+            25,
+            26,
+            28,
+            50
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    },
+    {
+      "name": "StakingAndRewards",
+      "focus": "Co che staking phan phoi diem thuong va quan ly phan thuong theo epoch.",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Nha may tao va khoi tao hop dong FjordAuction",
+          "sources": [
+            7,
+            8,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Quan ly dau gia va phan phoi token bang FjordPoints",
+          "sources": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Quan ly diem thuong BjordBoint va phan phoi theo epoch",
+          "sources": [
+            12,
+            13,
+            20,
+            23,
+            24
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Quan ly staking token FJO va luong Sablier phan phoi phan thuong",
+          "sources": [
+            25,
+            26,
+            40,
+            41,
+            46,
+            47,
+            48,
+            50
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token ERC20 Fjord Foundry dung trong staking va tra thuong",
+          "sources": [
+            25,
+            26,
+            40,
+            42,
+            45,
+            46,
+            47,
+            50,
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao dien thong bao thay doi stake cho he thong tinh diem",
+          "sources": [
+            57
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "khoi tao hop dong dau gia moi",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "chuyen va dot FjordPoints khi dau gia",
+          "sources": [
+            1,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "trien khai giao dien",
+          "sources": [
+            12,
+            21,
+            22,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "chuyen FJO khi stake va unstake",
+          "sources": [
+            25,
+            26,
+            40,
+            42,
+            45
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "chuyen phan thuong FJO cho nguoi dung",
+          "sources": [
+            25,
+            26,
+            46,
+            47
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "goi cap nhat stake qua onStaked",
+          "sources": [
+            25,
+            26,
+            40,
+            41,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "goi cap nhat unstake qua onUnstaked",
+          "sources": [
+            25,
+            26,
+            42,
+            44,
+            45,
+            57
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    },
+    {
+      "name": "AuctionMechanism",
+      "focus": "Quan ly phat hanh va van hanh dau gia qua factory va hop dong dau gia.",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Khoi tao hop dong dau gia va chuyen token phan phoi",
+          "sources": [
+            7,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Quan ly dat cuoc, rut diem va phan phoi token dau gia",
+          "sources": [
+            1,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token ERC20 tich luy diem va dot khi ket thuc dau gia",
+          "sources": [
+            5,
+            12,
+            13,
+            21,
+            22,
+            23,
+            24
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Quan ly staking token FJO va luong Sablier de phan phoi phan thuong",
+          "sources": [
+            25,
+            40,
+            41,
+            46,
+            47,
+            48,
+            49
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token ERC20 Fjord Foundry dung trong staking va phan thuong",
+          "sources": [
+            25,
+            26,
+            40,
+            41,
+            42,
+            45,
+            46,
+            47,
+            50,
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IERC20AuctionToken",
+          "title": "Token duoc ban va phan phoi qua phien dau gia",
+          "sources": [
+            1,
+            2,
+            5,
+            6,
+            11
+          ]
+        },
+        {
+          "id": "ISablierV2Lockup",
+          "title": "Giao dien hop dong khoa stream vesting Sablier V2",
+          "sources": [
+            25,
+            26
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "Tao instance FjordAuction moi voi salt",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "IERC20AuctionToken",
+          "relation": "Chuyen auctionToken vao hop dong dau gia",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "Goi burn toan bo diem cua hop dong khi ket thuc neu totalBids khac 0",
+          "sources": [
+            5
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "Hoan tra diem cuoc khi unbid",
+          "sources": [
+            1,
+            4
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "Nhan diem cuoc tu nguoi dung",
+          "sources": [
+            1,
+            3
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "IERC20AuctionToken",
+          "relation": "Chuyen token dau gia cho nguoi claim",
+          "sources": [
+            1,
+            6
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "IERC20AuctionToken",
+          "relation": "Chuyen token tra lai chu neu khong co bid",
+          "sources": [
+            1,
+            5
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "Thong bao stake de tinh diem tich luy",
+          "sources": [
+            21,
+            25,
+            40,
+            41,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "Thong bao unstake de giam diem tich luy",
+          "sources": [
+            22,
+            25,
+            42,
+            44,
+            45,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "Chuyen tra token FJO khi unstake va claim",
+          "sources": [
+            25,
+            26,
+            42,
+            45,
+            46,
+            47,
+            55
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "Nhan token FJO khi stake hoac them reward",
+          "sources": [
+            25,
+            26,
+            40,
+            50,
+            55
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2Lockup",
+          "relation": "Hoan tra NFT stream khi hoan tat unstake",
+          "sources": [
+            25,
+            26,
+            44
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2Lockup",
+          "relation": "Khoa va nhan NFT stream khi stakeVested",
+          "sources": [
+            25,
+            26,
+            41
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    }
+  ],
+  "pending": [],
+  "extracted": {
+    "provenance": "EXTRACTED",
+    "links": [
+      {
+        "from": "FjordAuction",
+        "field": "declaresState",
+        "to": "FjordAuction",
+        "sources": [
+          1
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "SafeMath",
+        "sources": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "writesState",
+        "to": "FjordAuction",
+        "sources": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          3,
+          4,
+          5
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "readsState",
+        "to": "FjordAuction",
+        "sources": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "ERC20Burnable",
+        "sources": [
+          5
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "IERC20",
+        "sources": [
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "declaresState",
+        "to": "AuctionFactory",
+        "sources": [
+          7
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "writesState",
+        "to": "AuctionFactory",
+        "sources": [
+          8,
+          10
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "readsState",
+        "to": "AuctionFactory",
+        "sources": [
+          9,
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "modifiers",
+        "to": "AuctionFactory",
+        "sources": [
+          10,
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "externalCalls",
+        "to": "IERC20",
+        "sources": [
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "declaresState",
+        "to": "FjordPoints",
+        "sources": [
+          12
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          13,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "writesState",
+        "to": "FjordPoints",
+        "sources": [
+          13,
+          16,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "readsState",
+        "to": "FjordPoints",
+        "sources": [
+          14,
+          15,
+          16,
+          21,
+          22,
+          23,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "externalCalls",
+        "to": "SafeMath",
+        "sources": [
+          16,
+          21,
+          22,
+          23
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "calls",
+        "to": "FjordPoints",
+        "sources": [
+          17
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "modifiers",
+        "to": "FjordPoints",
+        "sources": [
+          18,
+          19,
+          20,
+          21,
+          22,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "declaresState",
+        "to": "FjordStaking",
+        "sources": [
+          25
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "writesState",
+        "to": "FjordStaking",
+        "sources": [
+          26,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "readsState",
+        "to": "FjordStaking",
+        "sources": [
+          27,
+          28,
+          31,
+          32,
+          33,
+          34,
+          35,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "calls",
+        "to": "FjordStaking",
+        "sources": [
+          29,
+          30,
+          43,
+          45,
+          48,
+          49,
+          50,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "EnumerableSet",
+        "sources": [
+          33,
+          40,
+          41,
+          42,
+          44,
+          45
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "modifiers",
+        "to": "FjordStaking",
+        "sources": [
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          45,
+          46,
+          47,
+          50,
+          52,
+          53,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "IFjordPoints",
+        "sources": [
+          40,
+          41,
+          42,
+          44,
+          45
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "SafeTransferLib",
+        "sources": [
+          40,
+          42,
+          46,
+          47,
+          50
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "IERC721",
+        "sources": [
+          41,
+          44
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "ISablierV2Lockup",
+        "sources": [
+          41
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          45,
+          48
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordToken",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          56
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "IFjordPoints",
+        "field": "inheritedBy",
+        "to": "FjordPoints",
+        "sources": [
+          57
+        ],
+        "provenance": "EXTRACTED"
+      }
+    ]
+  },
+  "coverage": {
+    "extracted": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      56,
+      57
+    ],
+    "inferred": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      11,
+      12,
+      13,
+      16,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      28,
+      40,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      55,
+      56,
+      57
+    ],
+    "combined": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ]
+  },
+  "decisions": [
+    {
+      "id": "1N1",
+      "subject": "AuctionFactory",
+      "text": "Hop dong nha may khoi tao va cap von cho FjordAuction",
+      "sources": [
+        7,
+        9,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 7,
+          "line": 11
+        },
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        },
+        {
+          "card": 11,
+          "line": 63
+        },
+        {
+          "card": 7,
+          "line": 13
+        },
+        {
+          "card": 9,
+          "line": 34
+        },
+        {
+          "card": 9,
+          "line": 35
+        },
+        {
+          "card": 9,
+          "line": 36
+        },
+        {
+          "card": 9,
+          "line": 38
+        },
+        {
+          "card": 11,
+          "line": 53
+        },
+        {
+          "card": 11,
+          "line": 54
+        },
+        {
+          "card": 11,
+          "line": 55
+        },
+        {
+          "card": 11,
+          "line": 56
+        },
+        {
+          "card": 11,
+          "line": 65
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N2",
+      "subject": "FjordAuction",
+      "text": "Hop dong dau gia phan phoi token bang diem FjordPoints",
+      "sources": [
+        1,
+        2,
+        3,
+        5,
+        6
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 1,
+          "line": 13
+        },
+        {
+          "card": 1,
+          "line": 57
+        },
+        {
+          "card": 1,
+          "line": 60
+        },
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 6,
+          "line": 207
+        },
+        {
+          "card": 6,
+          "line": 217
+        },
+        {
+          "card": 6,
+          "line": 220
+        },
+        {
+          "card": 2,
+          "line": 120
+        },
+        {
+          "card": 2,
+          "line": 121
+        },
+        {
+          "card": 2,
+          "line": 122
+        },
+        {
+          "card": 2,
+          "line": 123
+        },
+        {
+          "card": 2,
+          "line": 124
+        },
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 5,
+          "line": 197
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        },
+        {
+          "card": 2,
+          "line": 132
+        },
+        {
+          "card": 2,
+          "line": 133
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N3",
+      "subject": "FjordPoints",
+      "text": "Token diem thuong tich luy tu staking va ho tro dot",
+      "sources": [
+        12,
+        16,
+        21,
+        22,
+        23,
+        24
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 12,
+          "line": 51
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 21,
+          "line": 204
+        },
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 22,
+          "line": 224
+        },
+        {
+          "card": 23,
+          "line": 232
+        },
+        {
+          "card": 24,
+          "line": 253
+        },
+        {
+          "card": 24,
+          "line": 258
+        },
+        {
+          "card": 23,
+          "line": 242
+        },
+        {
+          "card": 12,
+          "line": 72
+        },
+        {
+          "card": 12,
+          "line": 82
+        },
+        {
+          "card": 16,
+          "line": 146
+        },
+        {
+          "card": 16,
+          "line": 147
+        },
+        {
+          "card": 16,
+          "line": 148
+        },
+        {
+          "card": 16,
+          "line": 149
+        },
+        {
+          "card": 16,
+          "line": 150
+        },
+        {
+          "card": 16,
+          "line": 151
+        },
+        {
+          "card": 21,
+          "line": 201
+        },
+        {
+          "card": 22,
+          "line": 218
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N4",
+      "subject": "FjordStaking",
+      "text": "Quan ly dat cuoc token FJO nhan thuong va tich luy diem",
+      "sources": [
+        25,
+        26,
+        40,
+        42,
+        46,
+        47,
+        49
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 25,
+          "line": 197
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 46,
+          "line": 616
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 662
+        },
+        {
+          "card": 47,
+          "line": 684
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 42,
+          "line": 449
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 49,
+          "line": 734
+        },
+        {
+          "card": 49,
+          "line": 743
+        },
+        {
+          "card": 26,
+          "line": 299
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N5",
+      "subject": "FjordToken",
+      "text": "Token FJO tieu chuan ERC20 cua he sinh thai",
+      "sources": [
+        55,
+        56
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 55,
+          "line": 6
+        },
+        {
+          "card": 56,
+          "line": 7
+        },
+        {
+          "card": 56,
+          "line": 8
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E1",
+      "subject": "AuctionFactory → FjordAuction",
+      "text": "Tao moi hop dong dau gia va chuyen token",
+      "sources": [
+        2,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        },
+        {
+          "card": 11,
+          "line": 63
+        },
+        {
+          "card": 2,
+          "line": 120
+        },
+        {
+          "card": 2,
+          "line": 121
+        },
+        {
+          "card": 2,
+          "line": 122
+        },
+        {
+          "card": 2,
+          "line": 123
+        },
+        {
+          "card": 2,
+          "line": 124
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E2",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "Nhan hoac hoan tra diem va thuc hien dot",
+      "sources": [
+        1,
+        3,
+        4,
+        5
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 1,
+          "line": 57
+        },
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 4,
+          "line": 159
+        },
+        {
+          "card": 4,
+          "line": 174
+        },
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E3",
+      "subject": "FjordStaking → FjordPoints",
+      "text": "Goi onUnstaked khi rut tat ca tien cuoc",
+      "sources": [
+        12,
+        22,
+        25,
+        45,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 197
+        },
+        {
+          "card": 45,
+          "line": 570
+        },
+        {
+          "card": 45,
+          "line": 601
+        },
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 6
+        },
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 22,
+          "line": 214
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E4",
+      "subject": "FjordStaking → FjordPoints",
+      "text": "Thong bao su kien dat cuoc va rut cuoc",
+      "sources": [
+        21,
+        22,
+        25,
+        26,
+        40,
+        41,
+        42,
+        44,
+        45,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 197
+        },
+        {
+          "card": 26,
+          "line": 299
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 44,
+          "line": 561
+        },
+        {
+          "card": 45,
+          "line": 601
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 57,
+          "line": 6
+        },
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 21,
+          "line": 206
+        },
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 22,
+          "line": 226
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E5",
+      "subject": "FjordStaking → FjordToken",
+      "text": "Chuyen token FJO khi rut toan bo cuoc",
+      "sources": [
+        25,
+        26,
+        45,
+        56
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 45,
+          "line": 600
+        },
+        {
+          "card": 45,
+          "line": 574
+        },
+        {
+          "card": 45,
+          "line": 570
+        },
+        {
+          "card": 56,
+          "line": 7
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E6",
+      "subject": "FjordStaking → FjordToken",
+      "text": "Nhan token dat cuoc va tra thuong hoac von",
+      "sources": [
+        25,
+        26,
+        40,
+        42,
+        45,
+        46,
+        47,
+        50
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 45,
+          "line": 600
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 684
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 42,
+          "line": 453
+        },
+        {
+          "card": 46,
+          "line": 616
+        },
+        {
+          "card": 50,
+          "line": 755
+        },
+        {
+          "card": 50,
+          "line": 763
+        },
+        {
+          "card": 25,
+          "line": 41
+        },
+        {
+          "card": 42,
+          "line": 449
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E7",
+      "subject": "FjordStaking → FjordToken",
+      "text": "Nhan token phan thuong tu quan tri vien",
+      "sources": [
+        25,
+        26,
+        28,
+        50
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 28,
+          "line": 310
+        },
+        {
+          "card": 28,
+          "line": 311
+        },
+        {
+          "card": 50,
+          "line": 755
+        },
+        {
+          "card": 50,
+          "line": 763
+        },
+        {
+          "card": 26,
+          "line": 297
+        },
+        {
+          "card": 25,
+          "line": 41
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N1",
+      "subject": "AuctionFactory",
+      "text": "Nha may tao va khoi tao hop dong FjordAuction",
+      "sources": [
+        7,
+        8,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 7,
+          "line": 11
+        },
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        },
+        {
+          "card": 7,
+          "line": 12
+        },
+        {
+          "card": 7,
+          "line": 13
+        },
+        {
+          "card": 8,
+          "line": 24
+        },
+        {
+          "card": 8,
+          "line": 25
+        },
+        {
+          "card": 8,
+          "line": 27
+        },
+        {
+          "card": 8,
+          "line": 28
+        },
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 63
+        },
+        {
+          "card": 11,
+          "line": 65
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N2",
+      "subject": "FjordAuction",
+      "text": "Quan ly dau gia va phan phoi token bang FjordPoints",
+      "sources": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 1,
+          "line": 13
+        },
+        {
+          "card": 1,
+          "line": 57
+        },
+        {
+          "card": 1,
+          "line": 60
+        },
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 4,
+          "line": 159
+        },
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 6,
+          "line": 207
+        },
+        {
+          "card": 2,
+          "line": 120
+        },
+        {
+          "card": 2,
+          "line": 121
+        },
+        {
+          "card": 2,
+          "line": 122
+        },
+        {
+          "card": 2,
+          "line": 123
+        },
+        {
+          "card": 2,
+          "line": 124
+        },
+        {
+          "card": 2,
+          "line": 132
+        },
+        {
+          "card": 2,
+          "line": 133
+        },
+        {
+          "card": 2,
+          "line": 135
+        },
+        {
+          "card": 2,
+          "line": 136
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 5,
+          "line": 197
+        },
+        {
+          "card": 5,
+          "line": 201
+        },
+        {
+          "card": 6,
+          "line": 220
+        },
+        {
+          "card": 4,
+          "line": 174
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N3",
+      "subject": "FjordPoints",
+      "text": "Quan ly diem thuong BjordBoint va phan phoi theo epoch",
+      "sources": [
+        12,
+        13,
+        20,
+        23,
+        24
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 12,
+          "line": 54
+        },
+        {
+          "card": 13,
+          "line": 118
+        },
+        {
+          "card": 23,
+          "line": 232
+        },
+        {
+          "card": 24,
+          "line": 253
+        },
+        {
+          "card": 12,
+          "line": 69
+        },
+        {
+          "card": 13,
+          "line": 120
+        },
+        {
+          "card": 13,
+          "line": 121
+        },
+        {
+          "card": 23,
+          "line": 241
+        },
+        {
+          "card": 23,
+          "line": 242
+        },
+        {
+          "card": 23,
+          "line": 243
+        },
+        {
+          "card": 23,
+          "line": 244
+        },
+        {
+          "card": 23,
+          "line": 245
+        },
+        {
+          "card": 20,
+          "line": 184
+        },
+        {
+          "card": 24,
+          "line": 258
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N4",
+      "subject": "FjordStaking",
+      "text": "Quan ly staking token FJO va luong Sablier phan phoi phan thuong",
+      "sources": [
+        25,
+        26,
+        40,
+        41,
+        46,
+        47,
+        48,
+        50
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 25,
+          "line": 194
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 41,
+          "line": 397
+        },
+        {
+          "card": 46,
+          "line": 616
+        },
+        {
+          "card": 47,
+          "line": 662
+        },
+        {
+          "card": 48,
+          "line": 691
+        },
+        {
+          "card": 50,
+          "line": 755
+        },
+        {
+          "card": 26,
+          "line": 281
+        },
+        {
+          "card": 26,
+          "line": 282
+        },
+        {
+          "card": 26,
+          "line": 283
+        },
+        {
+          "card": 26,
+          "line": 284
+        },
+        {
+          "card": 26,
+          "line": 285
+        },
+        {
+          "card": 26,
+          "line": 286
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 26,
+          "line": 298
+        },
+        {
+          "card": 48,
+          "line": 704
+        },
+        {
+          "card": 48,
+          "line": 707
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 684
+        },
+        {
+          "card": 50,
+          "line": 763
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N5",
+      "subject": "FjordToken",
+      "text": "Token ERC20 Fjord Foundry dung trong staking va tra thuong",
+      "sources": [
+        25,
+        26,
+        40,
+        42,
+        45,
+        46,
+        47,
+        50,
+        55,
+        56
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 55,
+          "line": 6
+        },
+        {
+          "card": 56,
+          "line": 7
+        },
+        {
+          "card": 56,
+          "line": 8
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 45,
+          "line": 600
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 684
+        },
+        {
+          "card": 50,
+          "line": 763
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N6",
+      "subject": "IFjordPoints",
+      "text": "Giao dien thong bao thay doi stake cho he thong tinh diem",
+      "sources": [
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 57,
+          "line": 6
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E1",
+      "subject": "AuctionFactory → FjordAuction",
+      "text": "khoi tao hop dong dau gia moi",
+      "sources": [
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        },
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 57
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E2",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "chuyen va dot FjordPoints khi dau gia",
+      "sources": [
+        1,
+        3,
+        4,
+        5
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 4,
+          "line": 174
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        },
+        {
+          "card": 1,
+          "line": 57
+        },
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 4,
+          "line": 159
+        },
+        {
+          "card": 5,
+          "line": 181
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E3",
+      "subject": "FjordPoints → IFjordPoints",
+      "text": "trien khai giao dien",
+      "sources": [
+        12,
+        21,
+        22,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 21,
+          "line": 206
+        },
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 22,
+          "line": 226
+        },
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 57,
+          "line": 6
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E4",
+      "subject": "FjordStaking → FjordToken",
+      "text": "chuyen FJO khi stake va unstake",
+      "sources": [
+        25,
+        26,
+        40,
+        42,
+        45
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 45,
+          "line": 600
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 42,
+          "line": 449
+        },
+        {
+          "card": 45,
+          "line": 570
+        },
+        {
+          "card": 26,
+          "line": 282
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E5",
+      "subject": "FjordStaking → FjordToken",
+      "text": "chuyen phan thuong FJO cho nguoi dung",
+      "sources": [
+        25,
+        26,
+        46,
+        47
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 684
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 46,
+          "line": 616
+        },
+        {
+          "card": 47,
+          "line": 662
+        },
+        {
+          "card": 26,
+          "line": 282
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E6",
+      "subject": "FjordStaking → IFjordPoints",
+      "text": "goi cap nhat stake qua onStaked",
+      "sources": [
+        25,
+        26,
+        40,
+        41,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 197
+        },
+        {
+          "card": 26,
+          "line": 299
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 41,
+          "line": 397
+        },
+        {
+          "card": 26,
+          "line": 286
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E7",
+      "subject": "FjordStaking → IFjordPoints",
+      "text": "goi cap nhat unstake qua onUnstaked",
+      "sources": [
+        25,
+        26,
+        42,
+        44,
+        45,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 197
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 44,
+          "line": 561
+        },
+        {
+          "card": 45,
+          "line": 601
+        },
+        {
+          "card": 57,
+          "line": 6
+        },
+        {
+          "card": 26,
+          "line": 299
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N1",
+      "subject": "AuctionFactory",
+      "text": "Khoi tao hop dong dau gia va chuyen token phan phoi",
+      "sources": [
+        7,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 7,
+          "line": 11
+        },
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        },
+        {
+          "card": 11,
+          "line": 63
+        },
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 53
+        },
+        {
+          "card": 11,
+          "line": 54
+        },
+        {
+          "card": 11,
+          "line": 55
+        },
+        {
+          "card": 11,
+          "line": 56
+        },
+        {
+          "card": 11,
+          "line": 65
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N2",
+      "subject": "FjordAuction",
+      "text": "Quan ly dat cuoc, rut diem va phan phoi token dau gia",
+      "sources": [
+        1,
+        3,
+        4,
+        5,
+        6
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 1,
+          "line": 13
+        },
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 4,
+          "line": 159
+        },
+        {
+          "card": 4,
+          "line": 174
+        },
+        {
+          "card": 6,
+          "line": 207
+        },
+        {
+          "card": 6,
+          "line": 220
+        },
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 5,
+          "line": 193
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N3",
+      "subject": "FjordPoints",
+      "text": "Token ERC20 tich luy diem va dot khi ket thuc dau gia",
+      "sources": [
+        5,
+        12,
+        13,
+        21,
+        22,
+        23,
+        24
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 13,
+          "line": 118
+        },
+        {
+          "card": 23,
+          "line": 232
+        },
+        {
+          "card": 24,
+          "line": 253
+        },
+        {
+          "card": 24,
+          "line": 258
+        },
+        {
+          "card": 5,
+          "line": 201
+        },
+        {
+          "card": 12,
+          "line": 63
+        },
+        {
+          "card": 12,
+          "line": 66
+        },
+        {
+          "card": 12,
+          "line": 69
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 22,
+          "line": 214
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N4",
+      "subject": "FjordStaking",
+      "text": "Quan ly staking token FJO va luong Sablier de phan phoi phan thuong",
+      "sources": [
+        25,
+        40,
+        41,
+        46,
+        47,
+        48,
+        49
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 41,
+          "line": 397
+        },
+        {
+          "card": 46,
+          "line": 616
+        },
+        {
+          "card": 47,
+          "line": 662
+        },
+        {
+          "card": 25,
+          "line": 194
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 48,
+          "line": 691
+        },
+        {
+          "card": 49,
+          "line": 729
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 41,
+          "line": 435
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N5",
+      "subject": "FjordToken",
+      "text": "Token ERC20 Fjord Foundry dung trong staking va phan thuong",
+      "sources": [
+        25,
+        26,
+        40,
+        41,
+        42,
+        45,
+        46,
+        47,
+        50,
+        55,
+        56
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 55,
+          "line": 6
+        },
+        {
+          "card": 56,
+          "line": 7
+        },
+        {
+          "card": 56,
+          "line": 8
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 41,
+          "line": 406
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 45,
+          "line": 600
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 684
+        },
+        {
+          "card": 50,
+          "line": 763
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N6",
+      "subject": "IERC20AuctionToken",
+      "text": "Token duoc ban va phan phoi qua phien dau gia",
+      "sources": [
+        1,
+        2,
+        5,
+        6,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 1,
+          "line": 60
+        },
+        {
+          "card": 2,
+          "line": 122
+        },
+        {
+          "card": 2,
+          "line": 133
+        },
+        {
+          "card": 11,
+          "line": 63
+        },
+        {
+          "card": 5,
+          "line": 193
+        },
+        {
+          "card": 6,
+          "line": 220
+        },
+        {
+          "card": 11,
+          "line": 53
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N7",
+      "subject": "ISablierV2Lockup",
+      "text": "Giao dien hop dong khoa stream vesting Sablier V2",
+      "sources": [
+        25,
+        26
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 194
+        },
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 26,
+          "line": 284
+        },
+        {
+          "card": 26,
+          "line": 298
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E1",
+      "subject": "AuctionFactory → FjordAuction",
+      "text": "Tao instance FjordAuction moi voi salt",
+      "sources": [
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        },
+        {
+          "card": 11,
+          "line": 57
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E2",
+      "subject": "AuctionFactory → IERC20AuctionToken",
+      "text": "Chuyen auctionToken vao hop dong dau gia",
+      "sources": [
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 63
+        },
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 57
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E3",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "Goi burn toan bo diem cua hop dong khi ket thuc neu totalBids khac 0",
+      "sources": [
+        5
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 5,
+          "line": 192
+        },
+        {
+          "card": 5,
+          "line": 193
+        },
+        {
+          "card": 5,
+          "line": 194
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        },
+        {
+          "card": 5,
+          "line": 197
+        }
+      ],
+      "defect": "condition"
+    },
+    {
+      "id": "3E4",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "Hoan tra diem cuoc khi unbid",
+      "sources": [
+        1,
+        4
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 4,
+          "line": 159
+        },
+        {
+          "card": 4,
+          "line": 174
+        },
+        {
+          "card": 1,
+          "line": 57
+        },
+        {
+          "card": 4,
+          "line": 160
+        },
+        {
+          "card": 4,
+          "line": 161
+        },
+        {
+          "card": 4,
+          "line": 164
+        },
+        {
+          "card": 4,
+          "line": 165
+        },
+        {
+          "card": 4,
+          "line": 166
+        },
+        {
+          "card": 4,
+          "line": 168
+        },
+        {
+          "card": 4,
+          "line": 169
+        },
+        {
+          "card": 4,
+          "line": 172
+        },
+        {
+          "card": 4,
+          "line": 173
+        },
+        {
+          "card": 4,
+          "line": 175
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E5",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "Nhan diem cuoc tu nguoi dung",
+      "sources": [
+        1,
+        3
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 1,
+          "line": 57
+        },
+        {
+          "card": 3,
+          "line": 144
+        },
+        {
+          "card": 3,
+          "line": 145
+        },
+        {
+          "card": 3,
+          "line": 148
+        },
+        {
+          "card": 3,
+          "line": 149
+        },
+        {
+          "card": 3,
+          "line": 152
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E6",
+      "subject": "FjordAuction → IERC20AuctionToken",
+      "text": "Chuyen token dau gia cho nguoi claim",
+      "sources": [
+        1,
+        6
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 6,
+          "line": 207
+        },
+        {
+          "card": 6,
+          "line": 220
+        },
+        {
+          "card": 1,
+          "line": 60
+        },
+        {
+          "card": 6,
+          "line": 208
+        },
+        {
+          "card": 6,
+          "line": 217
+        },
+        {
+          "card": 6,
+          "line": 209
+        },
+        {
+          "card": 6,
+          "line": 212
+        },
+        {
+          "card": 6,
+          "line": 213
+        },
+        {
+          "card": 6,
+          "line": 214
+        },
+        {
+          "card": 6,
+          "line": 218
+        },
+        {
+          "card": 6,
+          "line": 221
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E7",
+      "subject": "FjordAuction → IERC20AuctionToken",
+      "text": "Chuyen token tra lai chu neu khong co bid",
+      "sources": [
+        1,
+        5
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 5,
+          "line": 192
+        },
+        {
+          "card": 5,
+          "line": 193
+        },
+        {
+          "card": 5,
+          "line": 194
+        },
+        {
+          "card": 1,
+          "line": 60
+        },
+        {
+          "card": 1,
+          "line": 63
+        },
+        {
+          "card": 1,
+          "line": 72
+        },
+        {
+          "card": 5,
+          "line": 185
+        },
+        {
+          "card": 5,
+          "line": 189
+        },
+        {
+          "card": 5,
+          "line": 182
+        },
+        {
+          "card": 5,
+          "line": 183
+        },
+        {
+          "card": 5,
+          "line": 186
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E8",
+      "subject": "FjordStaking → FjordPoints",
+      "text": "Thong bao stake de tinh diem tich luy",
+      "sources": [
+        21,
+        25,
+        40,
+        41,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 197
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 397
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 21,
+          "line": 198
+        },
+        {
+          "card": 21,
+          "line": 199
+        },
+        {
+          "card": 21,
+          "line": 200
+        },
+        {
+          "card": 21,
+          "line": 201
+        },
+        {
+          "card": 21,
+          "line": 203
+        },
+        {
+          "card": 21,
+          "line": 204
+        },
+        {
+          "card": 21,
+          "line": 205
+        },
+        {
+          "card": 21,
+          "line": 206
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E9",
+      "subject": "FjordStaking → FjordPoints",
+      "text": "Thong bao unstake de giam diem tich luy",
+      "sources": [
+        22,
+        25,
+        42,
+        44,
+        45,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 22,
+          "line": 215
+        },
+        {
+          "card": 22,
+          "line": 216
+        },
+        {
+          "card": 22,
+          "line": 217
+        },
+        {
+          "card": 22,
+          "line": 218
+        },
+        {
+          "card": 22,
+          "line": 220
+        },
+        {
+          "card": 22,
+          "line": 221
+        },
+        {
+          "card": 22,
+          "line": 222
+        },
+        {
+          "card": 22,
+          "line": 224
+        },
+        {
+          "card": 22,
+          "line": 225
+        },
+        {
+          "card": 22,
+          "line": 226
+        },
+        {
+          "card": 25,
+          "line": 197
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 44,
+          "line": 561
+        },
+        {
+          "card": 45,
+          "line": 601
+        },
+        {
+          "card": 57,
+          "line": 6
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E10",
+      "subject": "FjordStaking → FjordToken",
+      "text": "Chuyen tra token FJO khi unstake va claim",
+      "sources": [
+        25,
+        26,
+        42,
+        45,
+        46,
+        47,
+        55
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 41
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 45,
+          "line": 600
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 684
+        },
+        {
+          "card": 55,
+          "line": 6
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E11",
+      "subject": "FjordStaking → FjordToken",
+      "text": "Nhan token FJO khi stake hoac them reward",
+      "sources": [
+        25,
+        26,
+        40,
+        50,
+        55
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 41
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 50,
+          "line": 763
+        },
+        {
+          "card": 55,
+          "line": 6
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E12",
+      "subject": "FjordStaking → ISablierV2Lockup",
+      "text": "Hoan tra NFT stream khi hoan tat unstake",
+      "sources": [
+        25,
+        26,
+        44
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 194
+        },
+        {
+          "card": 26,
+          "line": 298
+        },
+        {
+          "card": 44,
+          "line": 526
+        },
+        {
+          "card": 44,
+          "line": 557
+        },
+        {
+          "card": 44,
+          "line": 558
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E13",
+      "subject": "FjordStaking → ISablierV2Lockup",
+      "text": "Khoa va nhan NFT stream khi stakeVested",
+      "sources": [
+        25,
+        26,
+        41
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 194
+        },
+        {
+          "card": 26,
+          "line": 298
+        },
+        {
+          "card": 41,
+          "line": 435
+        }
+      ],
+      "defect": "none"
+    }
+  ],
+  "attempts": [
+    {
+      "phase": "edit",
+      "step": 0,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 9356,
+      "usage": {
+        "promptTokens": 14111,
+        "completionTokens": 886,
+        "totalTokens": 14997,
+        "costUsd": 0.00264825,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 1,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 5831,
+      "usage": {
+        "promptTokens": 14184,
+        "completionTokens": 679,
+        "totalTokens": 14863,
+        "costUsd": 0.002535,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 2,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 3472,
+      "usage": {
+        "promptTokens": 12787,
+        "completionTokens": 373,
+        "totalTokens": 13160,
+        "costUsd": 0.00214185,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 3,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 6252,
+      "usage": {
+        "promptTokens": 14115,
+        "completionTokens": 749,
+        "totalTokens": 14864,
+        "costUsd": 0.00256665,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 4,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 5661,
+      "usage": {
+        "promptTokens": 14140,
+        "completionTokens": 442,
+        "totalTokens": 14582,
+        "costUsd": 0.0023862,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 5,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 5146,
+      "usage": {
+        "promptTokens": 12741,
+        "completionTokens": 460,
+        "totalTokens": 13201,
+        "costUsd": 0.00218715,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 6,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 4596,
+      "usage": {
+        "promptTokens": 14099,
+        "completionTokens": 518,
+        "totalTokens": 14617,
+        "costUsd": 0.00242565,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 7,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 3461,
+      "usage": {
+        "promptTokens": 14137,
+        "completionTokens": 530,
+        "totalTokens": 14667,
+        "costUsd": 0.00243855,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 8,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 3462,
+      "usage": {
+        "promptTokens": 12738,
+        "completionTokens": 258,
+        "totalTokens": 12996,
+        "costUsd": 0.0020655,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 9,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 5866,
+      "usage": {
+        "promptTokens": 14125,
+        "completionTokens": 617,
+        "totalTokens": 14742,
+        "costUsd": 0.00248895,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 10,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 4616,
+      "usage": {
+        "promptTokens": 14150,
+        "completionTokens": 582,
+        "totalTokens": 14732,
+        "costUsd": 0.0024717,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 11,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 4252,
+      "usage": {
+        "promptTokens": 12770,
+        "completionTokens": 361,
+        "totalTokens": 13131,
+        "costUsd": 0.0021321,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 12,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 4034,
+      "usage": {
+        "promptTokens": 14074,
+        "completionTokens": 329,
+        "totalTokens": 14403,
+        "costUsd": 0.0023085,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 13,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 4183,
+      "usage": {
+        "promptTokens": 14133,
+        "completionTokens": 321,
+        "totalTokens": 14454,
+        "costUsd": 0.00231255,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 14,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 3796,
+      "usage": {
+        "promptTokens": 12738,
+        "completionTokens": 345,
+        "totalTokens": 13083,
+        "costUsd": 0.0021177,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "edit",
+      "step": 15,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 3300,
+      "usage": {
+        "promptTokens": 14010,
+        "completionTokens": 312,
+        "totalTokens": 14322,
+        "costUsd": 0.0022887,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "review",
+      "step": 16,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 3814,
+      "usage": {
+        "promptTokens": 14026,
+        "completionTokens": 267,
+        "totalTokens": 14293,
+        "costUsd": 0.0022641,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "choose",
+      "step": 17,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 2986,
+      "usage": {
+        "promptTokens": 12627,
+        "completionTokens": 202,
+        "totalTokens": 12829,
+        "costUsd": 0.00201525,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 18,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 3910,
+      "usage": {
+        "promptTokens": 13740,
+        "completionTokens": 435,
+        "totalTokens": 14175,
+        "costUsd": 0.002322,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 19,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 2867,
+      "usage": {
+        "promptTokens": 13647,
+        "completionTokens": 310,
+        "totalTokens": 13957,
+        "costUsd": 0.00223305,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 20,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 3383,
+      "usage": {
+        "promptTokens": 13653,
+        "completionTokens": 275,
+        "totalTokens": 13928,
+        "costUsd": 0.00221295,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 21,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 3510,
+      "usage": {
+        "promptTokens": 13667,
+        "completionTokens": 247,
+        "totalTokens": 13914,
+        "costUsd": 0.00219825,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 22,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 2865,
+      "usage": {
+        "promptTokens": 13707,
+        "completionTokens": 211,
+        "totalTokens": 13918,
+        "costUsd": 0.00218265,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "arbitrate",
+      "step": 23,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 2421,
+      "usage": {
+        "promptTokens": 13547,
+        "completionTokens": 234,
+        "totalTokens": 13781,
+        "costUsd": 0.00217245,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 24,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 2698,
+      "usage": {
+        "promptTokens": 13564,
+        "completionTokens": 131,
+        "totalTokens": 13695,
+        "costUsd": 0.0021132,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 25,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 2017,
+      "usage": {
+        "promptTokens": 13573,
+        "completionTokens": 83,
+        "totalTokens": 13656,
+        "costUsd": 0.00208575,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 26,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 2431,
+      "usage": {
+        "promptTokens": 13551,
+        "completionTokens": 83,
+        "totalTokens": 13634,
+        "costUsd": 0.00208245,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 27,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 4794,
+      "usage": {
+        "promptTokens": 13574,
+        "completionTokens": 107,
+        "totalTokens": 13681,
+        "costUsd": 0.0021003,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 28,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 2691,
+      "usage": {
+        "promptTokens": 13557,
+        "completionTokens": 131,
+        "totalTokens": 13688,
+        "costUsd": 0.00211215,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    },
+    {
+      "phase": "original",
+      "step": 29,
+      "retry": 0,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "latencyMs": 2198,
+      "usage": {
+        "promptTokens": 13491,
+        "completionTokens": 87,
+        "totalTokens": 13578,
+        "costUsd": 0.00207585,
+        "pricing": "priced"
+      },
+      "finish": "stop"
+    }
+  ],
+  "usage": {
+    "promptTokens": 408976,
+    "completionTokens": 10565,
+    "totalTokens": 419541,
+    "costUsd": 0.06768539999999999
+  },
+  "telemetry": {
+    "runId": "40a9fa32-b719-4964-bacb-e5a3c5bfb4e6",
+    "inputDigest": "sha256:1936200276ab4c84f7020ac0d1640704d54b251b84c4c50d5386d371347d0248",
+    "configDigest": "sha256:e308c25085094e7ad47c266da145a11f3ebc33d50506c4102e5b772ad286d292",
+    "model": "ag/gemini-3.8-flash-tiered",
+    "reviewerModel": "ag/gemini-3.8-flash-tiered",
+    "provider": "9router",
+    "startedAt": "2026-12-27T11:59:04.105Z",
+    "endedAt": "2026-12-27T11:59:52.489Z",
+    "wallClockDurationMs": 48383,
+    "cumulativeModelLatencyMs": 119869,
+    "totalModelCalls": 30,
+    "successfulCalls": 30,
+    "failedCalls": 0,
+    "retryCount": 0,
+    "cacheHits": 0,
+    "checkpointHits": 0,
+    "currentUsage": {
+      "promptTokens": 408976,
+      "completionTokens": 10565,
+      "totalTokens": 419541,
+      "costUsd": 0.06768539999999999
+    },
+    "historicalCheckpointUsage": {
+      "promptTokens": 0,
+      "completionTokens": 0,
+      "totalTokens": 0,
+      "costUsd": 0
+    },
+    "totalUsage": {
+      "promptTokens": 408976,
+      "completionTokens": 10565,
+      "totalTokens": 419541,
+      "costUsd": 0.06768539999999999
+    },
+    "status": "completed",
+    "stopReason": "completed",
+    "views": [],
+    "attempts": [
+      {
+        "phase": "edit",
+        "stepIndex": 6,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14099,
+        "completionTokens": 518,
+        "totalTokens": 14617,
+        "costUsd": 0.00242565,
+        "latencyMs": 4596,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "edit",
+        "stepIndex": 3,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14115,
+        "completionTokens": 749,
+        "totalTokens": 14864,
+        "costUsd": 0.00256665,
+        "latencyMs": 6252,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "review",
+        "stepIndex": 7,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14137,
+        "completionTokens": 530,
+        "totalTokens": 14667,
+        "costUsd": 0.00243855,
+        "latencyMs": 3461,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "edit",
+        "stepIndex": 0,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14111,
+        "completionTokens": 886,
+        "totalTokens": 14997,
+        "costUsd": 0.00264825,
+        "latencyMs": 9356,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "choose",
+        "stepIndex": 8,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 12738,
+        "completionTokens": 258,
+        "totalTokens": 12996,
+        "costUsd": 0.0020655,
+        "latencyMs": 3462,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "review",
+        "stepIndex": 4,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14140,
+        "completionTokens": 442,
+        "totalTokens": 14582,
+        "costUsd": 0.0023862,
+        "latencyMs": 5661,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "arbitrate",
+        "stepIndex": 20,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13653,
+        "completionTokens": 275,
+        "totalTokens": 13928,
+        "costUsd": 0.00221295,
+        "latencyMs": 3383,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "review",
+        "stepIndex": 1,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14184,
+        "completionTokens": 679,
+        "totalTokens": 14863,
+        "costUsd": 0.002535,
+        "latencyMs": 5831,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "choose",
+        "stepIndex": 5,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 12741,
+        "completionTokens": 460,
+        "totalTokens": 13201,
+        "costUsd": 0.00218715,
+        "latencyMs": 5146,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "original",
+        "stepIndex": 26,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13551,
+        "completionTokens": 83,
+        "totalTokens": 13634,
+        "costUsd": 0.00208245,
+        "latencyMs": 2431,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "choose",
+        "stepIndex": 2,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 12787,
+        "completionTokens": 373,
+        "totalTokens": 13160,
+        "costUsd": 0.00214185,
+        "latencyMs": 3472,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "arbitrate",
+        "stepIndex": 19,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13647,
+        "completionTokens": 310,
+        "totalTokens": 13957,
+        "costUsd": 0.00223305,
+        "latencyMs": 2867,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "original",
+        "stepIndex": 25,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13573,
+        "completionTokens": 83,
+        "totalTokens": 13656,
+        "costUsd": 0.00208575,
+        "latencyMs": 2017,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "arbitrate",
+        "stepIndex": 18,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13740,
+        "completionTokens": 435,
+        "totalTokens": 14175,
+        "costUsd": 0.002322,
+        "latencyMs": 3910,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "original",
+        "stepIndex": 24,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13564,
+        "completionTokens": 131,
+        "totalTokens": 13695,
+        "costUsd": 0.0021132,
+        "latencyMs": 2698,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "edit",
+        "stepIndex": 15,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14010,
+        "completionTokens": 312,
+        "totalTokens": 14322,
+        "costUsd": 0.0022887,
+        "latencyMs": 3300,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "edit",
+        "stepIndex": 12,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14074,
+        "completionTokens": 329,
+        "totalTokens": 14403,
+        "costUsd": 0.0023085,
+        "latencyMs": 4034,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "edit",
+        "stepIndex": 9,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14125,
+        "completionTokens": 617,
+        "totalTokens": 14742,
+        "costUsd": 0.00248895,
+        "latencyMs": 5866,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "review",
+        "stepIndex": 16,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14026,
+        "completionTokens": 267,
+        "totalTokens": 14293,
+        "costUsd": 0.0022641,
+        "latencyMs": 3814,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "review",
+        "stepIndex": 13,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14133,
+        "completionTokens": 321,
+        "totalTokens": 14454,
+        "costUsd": 0.00231255,
+        "latencyMs": 4183,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "choose",
+        "stepIndex": 17,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 12627,
+        "completionTokens": 202,
+        "totalTokens": 12829,
+        "costUsd": 0.00201525,
+        "latencyMs": 2986,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "review",
+        "stepIndex": 10,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 14150,
+        "completionTokens": 582,
+        "totalTokens": 14732,
+        "costUsd": 0.0024717,
+        "latencyMs": 4616,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "choose",
+        "stepIndex": 14,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 12738,
+        "completionTokens": 345,
+        "totalTokens": 13083,
+        "costUsd": 0.0021177,
+        "latencyMs": 3796,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "arbitrate",
+        "stepIndex": 23,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13547,
+        "completionTokens": 234,
+        "totalTokens": 13781,
+        "costUsd": 0.00217245,
+        "latencyMs": 2421,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "original",
+        "stepIndex": 29,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13491,
+        "completionTokens": 87,
+        "totalTokens": 13578,
+        "costUsd": 0.00207585,
+        "latencyMs": 2198,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "choose",
+        "stepIndex": 11,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 12770,
+        "completionTokens": 361,
+        "totalTokens": 13131,
+        "costUsd": 0.0021321,
+        "latencyMs": 4252,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "arbitrate",
+        "stepIndex": 22,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13707,
+        "completionTokens": 211,
+        "totalTokens": 13918,
+        "costUsd": 0.00218265,
+        "latencyMs": 2865,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "original",
+        "stepIndex": 28,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13557,
+        "completionTokens": 131,
+        "totalTokens": 13688,
+        "costUsd": 0.00211215,
+        "latencyMs": 2691,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "arbitrate",
+        "stepIndex": 21,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13667,
+        "completionTokens": 247,
+        "totalTokens": 13914,
+        "costUsd": 0.00219825,
+        "latencyMs": 3510,
+        "finishReason": "stop",
+        "errorCategory": null
+      },
+      {
+        "phase": "original",
+        "stepIndex": 27,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 13574,
+        "completionTokens": 107,
+        "totalTokens": 13681,
+        "costUsd": 0.0021003,
+        "latencyMs": 4794,
+        "finishReason": "stop",
+        "errorCategory": null
+      }
+    ]
+  }
+}

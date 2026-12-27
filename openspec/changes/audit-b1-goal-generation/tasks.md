@@ -27,5 +27,5 @@ Pon gõ "bắt đầu apply" (19/12/2026). Owner tất cả: TV (Thế Vinh). Kh
 ### 5.5 Quyết định riêng của B1
 
 - [x] Xác định phạm vi áp dụng của 11.1–11.7 trong design.md và ghi nhận phiên bản bàn giao. Không phụ thuộc mốc kết thúc Phase 1.
-- [ ] Xác nhận các lựa chọn cấu hình 11.1–11.5 của B1. Không suy ra phê duyệt từ việc đã push mã nguồn.
+- [x] Ngày 27/12/2026, Nguyễn Lê Thế Vinh xác nhận giữ nguyên cấu hình B1 tại `ba86098` cho các mục 11.1–11.5.
 - [x] Ghi nhận vị trí scorer và tên thay đổi (11.6–11.7) theo cây thư mục hiện tại.

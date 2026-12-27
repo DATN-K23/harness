@@ -1,7 +1,7 @@
 /**
  * Cờ của B1 (sinh goal). Mọi cờ ảnh hưởng kết quả đều ghi vào `producer.flags` của goals.json (R1).
- * Plan: project files `plans/b1-goal-plan-chi-tiet.md` mục 3. Các giá trị mặc định dưới đây là đề xuất của plan,
- * chưa được nhóm chốt (câu 11.1–11.7): đổi bằng cờ CLI, không sửa code.
+ * Thế Vinh chốt 11.1–11.5 ngày 27/12/2026 theo phiên bản ba86098.
+ * Xem openspec/changes/audit-b1-goal-generation/design.md.
  */
 export const TargetingStrategies = ["function", "coverage", "flow"] as const
 export type TargetingStrategy = (typeof TargetingStrategies)[number]

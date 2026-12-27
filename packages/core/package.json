@@ -19,6 +19,7 @@
     "poc:survey": "bun run src/verification/poc-harness-survey.ts",
     "cards:prepare": "bun run src/audit/cards/prepare.ts",
     "cards:build": "bun run src/audit/cards/build-cards.ts",
+    "graphs:check": "bun run src/audit/graph/check-files.ts",
     "cards:survey": "bun run src/audit/cards/survey.ts"
   },
   "dependencies": {

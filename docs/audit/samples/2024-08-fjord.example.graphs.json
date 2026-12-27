@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "runId": "sample-fjord",
+  "repo": "2024-08-fjord",
+  "snapshotId": "snaps_f5746984ab8afd46",
+  "producer": {
+    "stage": "graph",
+    "flags": {
+      "example": true
+    }
+  },
+  "graphs": [
+    {
+      "name": "SystemArchitecture",
+      "focus": "Các thành phần của hệ thống và quan hệ giữa chúng",
+      "nodes": [
+        {
+          "id": "auction",
+          "type": "contract",
+          "title": "FjordAuction",
+          "cardIds": [
+            "src/FjordAuction.sol:FjordAuction#header"
+          ]
+        }
+      ],
+      "edges": []
+    }
+  ]
+}

@@ -31,6 +31,7 @@ export interface RealModelGatewayOptions {
 /** Adapter for one non-streaming OpenAI Chat Completions attempt. */
 export class RealModelGateway implements ModelGatewayPort {
   private readonly client: OpenAI
+  private readonly isOpenCodeGo: boolean
   private readonly timeoutMs: number
   private readonly secrets: string[]
   private readonly defaultModel: string
@@ -51,6 +52,7 @@ export class RealModelGateway implements ModelGatewayPort {
       throw new Error("Configured model prices must be finite, non-negative values.")
     }
 
+    this.isOpenCodeGo = options.baseURL?.replace(/\/$/, "") === "https://opencode.ai/inference/go/openai/v1"
     this.timeoutMs = options.timeoutMs ?? 30_000
     this.defaultModel = options.model ?? "gpt-4o-mini"
     this.outputTokensField = options.outputTokensField ?? "max_tokens"
@@ -158,7 +160,10 @@ export class RealModelGateway implements ModelGatewayPort {
     try {
       const timeoutSignal = timeoutController.signal
       combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
-      const completion = await this.client.chat.completions.create(params, { signal: combinedSignal })
+      const completion = await this.client.chat.completions.create(params, {
+        signal: combinedSignal,
+        ...(this.isOpenCodeGo ? { headers: { "x-opencode-session": request.runId } } : {}),
+      })
       const mapped = mapChatCompletion(completion, {
         model,
         pricing: this.pricingOverride,

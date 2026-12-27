@@ -1,8 +1,10 @@
 # Design: audit-b1-goal-generation
 
-## Các mặc định tạm thời (11.1–11.7)
+## Phạm vi các quyết định của B1 (11.1–11.7)
 
-Ngày 27/12/2026, Thế Vinh ghi nhận các lựa chọn dưới đây để bàn giao phiên bản hiện tại. Nhóm sẽ chốt sau khi hoàn tất các phần việc Phase 1. Việc chốt không phải điều kiện để push B1.
+Các mục này chỉ mô tả B1 ở phiên bản bàn giao `ba86098`. Mục 11.1–11.5 liên quan đến cấu hình và hành vi của B1. Mục 11.6–11.7 ghi nhận vị trí mã nguồn và tên thay đổi trong OpenSpec. Việc B1 dùng cấu hình model chung không biến các lựa chọn này thành mặc định của cả Phase 1.
+
+Ngày 27/12/2026, Thế Vinh xác nhận việc hoàn thiện B1 không cần chờ các phần khác của Phase 1. Bảng dưới ghi nhận phiên bản hiện có, chưa phải biên bản phê duyệt từng giá trị hay kết quả thực nghiệm. Thế Vinh phụ trách các lượt chạy ở mục 5.3 và 5.4.
 
 | # | Câu hỏi | Chọn (default) | Cờ |
 |---|---|---|---|

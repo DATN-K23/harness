@@ -21,9 +21,11 @@ Pon gõ "bắt đầu apply" (19/12/2026). Owner tất cả: TV (Thế Vinh). Kh
 ## 5. Kiểm
 - [x] 5.1 typecheck core + cli, test core + cli. (Test NOTICE của architecture lỗi ở bản sao thiếu `.editorconfig`, không liên quan change.)
 - [x] 5.2 Fixture wenwin khớp từng dòng code thật (`wenwin-fixture-source.test.ts`, cần `contest-dataset` cạnh repo).
-- [ ] 5.3 Chạy live wenwin (dev): 22 lượt, khoảng 93k token. **Chờ Pon duyệt.**
-- [ ] 5.4 Chạy dev đủ 6 contest khi có cards.json thật từ Card (Quang Vinh), chấm bằng `audit-goal-score`. Chỉ tune trên dev (R3).
+- [ ] 5.3 Thế Vinh phụ trách lần chạy Wenwin. Chưa ghi nhận kết quả.
+- [ ] 5.4 Thế Vinh phụ trách đợt đánh giá trên 6 contest dev. Chưa ghi nhận kết quả tổng hợp.
 
-### Việc để sau khi hoàn tất các phần việc Phase 1
+### 5.5 Quyết định riêng của B1
 
-- [ ] 5.5 Nhóm chốt các mặc định 11.1–11.7 trong design.md. Tạm hoãn theo quyết định ngày 27/12/2026, không chặn việc push B1.
+- [x] Xác định phạm vi áp dụng của 11.1–11.7 trong design.md và ghi nhận phiên bản bàn giao. Không phụ thuộc mốc kết thúc Phase 1.
+- [ ] Xác nhận các lựa chọn cấu hình 11.1–11.5 của B1. Không suy ra phê duyệt từ việc đã push mã nguồn.
+- [x] Ghi nhận vị trí scorer và tên thay đổi (11.6–11.7) theo cây thư mục hiện tại.

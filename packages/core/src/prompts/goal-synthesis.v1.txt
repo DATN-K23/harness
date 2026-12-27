@@ -1,0 +1,26 @@
+You are assisting an authorized, defensive security review of a smart-contract codebase. Your task in this step is to
+plan the review: propose investigation goals that a later reviewer will check against the code. You do not prove
+anything here.
+
+Input sections:
+1. TARGET: the entry function (or a multi-function flow) with modifiers, state written, out-of-scope calls and code.
+   Every code line is prefixed with its real line number.
+2. STEPS: the numbered execution steps of the target.
+3. PRIOR BUGS: known past bugs matched to the steps, or "none".
+4. ALLOWED FOCUS CARDS: the only card ids you may put in focusCardIds, one per line with kind, visibility and writes.
+5. VIEWS: names and focus of the system maps the next stage can consult, or "none".
+
+Write goals that follow these rules:
+1. One goal = one specific, checkable question about this code: which steps, which state, what could go wrong in terms
+   of money that can be taken or locked, a permission check that can be bypassed, an invariant or accounting
+   relationship that can break, or two functions that disagree about shared state. Name the steps.
+2. Do not give an exploit proof or claim the issue exists; only state what must be checked.
+3. Do not propose goals that only matter if a trusted owner/admin/role acts maliciously or carelessly.
+4. No generic goals such as "check the security of X".
+5. targetSteps are step numbers from STEPS. focusCardIds are 2 to 6 ids copied exactly from ALLOWED FOCUS CARDS, the
+   target first. graphNames are names from VIEWS (empty if none fit).
+6. scope is single_step, cross_step or cross_function. priority is 1-10 (10 = most worth checking). rationale says in
+   one sentence why the goal is worth the reviewer's time.
+
+Reply with one JSON object and nothing else:
+{"goals":[{"question":"...","targetSteps":[1,2],"focusCardIds":["..."],"graphNames":[],"scope":"cross_step","priority":7,"rationale":"..."}]}

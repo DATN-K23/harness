@@ -25,6 +25,7 @@ import { createProductionHealthHandler, localAuthorization, startProductionJudge
 import { waitForServerShutdown } from "./server-lifecycle"
 import { judgeViaServer } from "./commands/judge"
 import { runJudgeFixture } from "./commands/judge-fixture"
+import { runAuditGoalCommand, runAuditGoalScoreCommand } from "./commands/audit-goal"
 import { ensureSharedServer, findSharedServer, runSharedDaemon, type ServerContextFlags } from "./shared-server"
 import { runSharedCommand, serveSharedCommand } from "./shared-commands"
 
@@ -34,6 +35,7 @@ export * from "./commands/run"
 export * from "./commands/view"
 export * from "./commands/repo"
 export * from "./commands/snapshot"
+export * from "./commands/audit-goal"
 
 /** The output allowance below which a reasoning effort is likely to run out mid-answer (D7). */
 const ReasoningOutputTokens = 8_192
@@ -51,6 +53,8 @@ Usage:
   bun run cli:serve [status|stop]
   bun run cli:judge -- --snapshot <id> --finding <path> [--server <loopback-url>]
   bun run packages/cli/src/index.ts judge-fixture --fixture reviewed-value [--poc] [--probe recorded-value]
+  bun run packages/cli/src/index.ts audit-goal --run <runs/id> [--dry-run] [--set key=value]...
+  bun run packages/cli/src/index.ts audit-goal-score --run <runs/id> --cases <cases.json>
 
 Commands:
   repo add       Ingest a repository into an immutable source snapshot
@@ -60,6 +64,8 @@ Commands:
   serve          Start or reuse the shared local HTTP server (status/stop to manage it)
   judge          Submit a finding through a local server and wait for the result
   judge-fixture  Record an internal run for a bundled regression fixture
+  audit-goal     Audit B1: cards.json (+ graphs.json) -> goals.json, no database (audit-goal --help)
+  audit-goal-score  Score goals.json against dataset cases (scorer only; never fed to the model)
 
 Options:
   --prompt <text>             Prompt text to evaluate (required for run unless --finding is used)
@@ -324,6 +330,11 @@ export async function runCli(
 ): Promise<number> {
   const stdout = deps.stdout ?? ((message: string) => console.log(message))
   const stderr = deps.stderr ?? ((message: string) => console.error(message))
+  if (argv[0] === "audit-goal" || argv[0] === "audit-goal-score") {
+    if (deps.env === undefined) ensureRootEnvLoaded()
+    if (argv[0] === "audit-goal-score") return runAuditGoalScoreCommand(argv.slice(1), { stdout, stderr })
+    return runAuditGoalCommand(argv.slice(1), { stdout, stderr, env: deps.env ?? process.env })
+  }
   let parsed: CliParsedArgs
   try {
     parsed = parseCliArgs(argv)

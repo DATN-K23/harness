@@ -1,0 +1,48 @@
+# Design: audit-b1-goal-generation
+
+## Các mặc định tạm thời (11.1–11.7)
+
+Ngày 27/12/2026, Thế Vinh ghi nhận các lựa chọn dưới đây để bàn giao phiên bản hiện tại. Nhóm sẽ chốt sau khi hoàn tất các phần việc Phase 1. Việc chốt không phải điều kiện để push B1.
+
+| # | Câu hỏi | Chọn (default) | Cờ |
+|---|---|---|---|
+| 11.1 | Constructor làm điểm vào | tắt (deployer tin cậy). Lưu ý wenwin-M05 cần bật | `includeConstructors=false` |
+| 11.2 | Ngôn ngữ `question`/`action` | tiếng Anh | `goalLanguage=en` |
+| 11.3 | Model B1 | model đang chạy Judge (MODEL_* trong `.env`), ghi vào `producer.model` | biến môi trường |
+| 11.4 | Trần | `maxEntries 8 / maxGoalsPerEntry 3 / maxGoalsTotal 10` | 3 cờ cùng tên |
+| 11.5 | Dạng reply | JSON text, `toolsDisabled: true`, hỏi lại tối đa 1 lần | `maxRepairAttempts=1` |
+| 11.6 | Chỗ scorer | `core/src/eval/audit-goal-score.ts` | — |
+| 11.7 | Tên change | `audit-b1-goal-generation` | — |
+
+## Luồng
+
+```
+cards.json (+graphs.json)
+  -> chọn hàm (Function + Coverage)  -> dựng luồng (Flow)
+  -> mục tiêu E-NN / FLOW-NN
+  -> mỗi mục tiêu: tách bước (1 call) -> sinh goal (1 call)
+  -> bỏ trùng -> chia trần (vòng tròn, contract chưa có goal trước, luồng <= flowGoalShare)
+  -> goals.json (GoalsFileSchema + checkAuditArtifactLinks phải sạch) + trace/goal/
+```
+
+## Đánh đổi
+
+- **Chọn hàm bằng luật, không bằng model.** Rẻ, lặp lại được, giải thích được (`reasons` trong trace). Đổi lại có thể bỏ sót hàm ghi state "lạ"; scorer có `selectionCeiling` để đo trần này.
+- **Ghi state qua bao đóng `calls` (độ sâu 3).** Bắt được hàm public chỉ gọi helper internal ghi state (vd wenwin `claimWinningTickets`).
+- **Điểm cộng ghi state chung:** code cộng khi biến được ≥2 hàm điểm vào ghi (tức có ≥1 điểm vào khác), plan viết "≥2 điểm vào khác". Chọn ≥1 vì fixture wenwin cho thấy cặp `executeDraw`/`onRandomNumberFulfilled` chỉ chia nhau 1 biến. Đây là lệch có chủ ý so với plan.
+- **Flow không có hop limit, chỉ có `flowTokenCap`** (Hop limit bị Pon loại trong sơ đồ). Lời gọi qua interface `ILottery.x` được nối về hàm thật khi chỉ có đúng 1 contract cài đặt.
+- **Bước của luồng neo trong hàm đầu luồng** (không có `file` trong `ExecutionStep`), hàm khác ghi trong `calls`; file thật nằm trong trace.
+- **Lint từ đánh giá** (`neutralLint`) trên `action`: tránh để B1 "đoán lỗi" làm lệch B3. Bật mặc định, tắt được.
+- **Thứ tự cố định**: kết quả không phụ thuộc `concurrency` hay thứ tự card trong file (test chứng minh).
+- **Lỗi một mục tiêu không làm hỏng cả khâu**: provider lỗi / reply sai sau khi hỏi lại / hết trần token thì bỏ mục tiêu, ghi `targetsSkipped`, `truncated`.
+
+## R2 (không lộ nhãn)
+
+- `runGoalStage` chỉ nhận card/graph; CLI `audit-goal` không có tham số nào trỏ tới dataset.
+- `assertCodeOnlyCards` dừng nếu card đến từ `finding(s)/`, `report(s)/`, `cases.json`, `CASES_LOG.md`, `meta.json`.
+- Test kiểm mọi request gửi model không chứa `target_entrypoint`, `required_functions`, `expected_root_cause`, `assumptions`.
+- `parseGoalEvalCases` bỏ qua mọi trường ngoài `id`, `target_entrypoint`, `required_functions`.
+
+## Chi phí ước tính (dry-run trên fixture wenwin)
+
+8 hàm + 3 luồng = 11 mục tiêu, 22 lượt model, khoảng 93k token. Chưa chạy live.

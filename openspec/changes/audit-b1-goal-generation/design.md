@@ -45,6 +45,10 @@ cards.json (+graphs.json)
 - Test kiểm mọi request gửi model không chứa `target_entrypoint`, `required_functions`, `expected_root_cause`, `assumptions`.
 - `parseGoalEvalCases` bỏ qua mọi trường ngoài `id`, `target_entrypoint`, `required_functions`.
 
-## Chi phí ước tính (dry-run trên fixture wenwin)
+## Hai mốc báo cáo thực nghiệm
 
-8 hàm + 3 luồng = 11 mục tiêu, 22 lượt model, khoảng 93k token. Chưa chạy live.
+[Phiếu kết quả B1](../../../docs/audit/b1-phase-1.md) dùng Fjord làm mẫu đối chiếu với Card và Graph ở mục 5.3. Mục 5.4 ghi nhận đánh giá riêng trên tập dev. Ngày 28/12/2026 đã ghi nhận 6 contest, bao gồm Fjord, với 3 kết quả đầy đủ và 3 một phần. Cả sáu lần chạy đều là B1 độc lập. Bộ Graph Fjord tại `5d95843` chỉ được kiểm tra riêng. Chưa có xác nhận tiếp nhận từ B2.
+
+### Ước tính cũ trên fixture Wenwin
+
+8 hàm + 3 luồng = 11 mục tiêu, 22 lượt model, khoảng 93k token. Đây là ước tính trước thực nghiệm. Lần chạy Wenwin trong mục 5.4 ghi nhận 28 lượt gọi và 220.747 token.

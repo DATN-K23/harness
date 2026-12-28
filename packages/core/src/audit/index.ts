@@ -32,3 +32,4 @@ export type { BuildCardsOptions, BuildCardsResult, CardCoverage } from "./cards/
 export { CardBuildError } from "./cards/errors"
 export type { CardRepoConfig } from "./cards/repo-config"
 export { ingestCardSnapshot } from "./cards/snapshot"
+export * from "./goal/index"

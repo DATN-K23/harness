@@ -1,0 +1,37 @@
+{
+ "schemaVersion": 1,
+ "runId": "fixture-wenwin",
+ "snapshotId": "snap-wenwin-fixture",
+ "repo": "2023-03-wenwin",
+ "producer": { "stage": "graph", "flags": { "handWritten": true } },
+ "graphs": [
+  {
+   "name": "SystemArchitecture",
+   "focus": "Contracts of the lottery and how they call each other",
+   "nodes": [
+    { "id": "lottery", "type": "contract", "title": "Lottery", "cardIds": ["src/Lottery.sol:Lottery#header"] },
+    { "id": "rn", "type": "contract", "title": "Random number controller", "cardIds": ["src/RNSourceController.sol:RNSourceController#header"] },
+    { "id": "math", "type": "library", "title": "Lottery math", "cardIds": ["src/LotteryMath.sol:LotteryMath.calculateNewProfit(int256,uint256,uint256,bool,uint256,uint256)"] },
+    { "id": "staking", "type": "contract", "title": "Staking", "cardIds": ["src/staking/Staking.sol:Staking#header"] }
+   ],
+   "edges": [
+    { "from": "rn", "to": "lottery", "type": "calls", "cardIds": ["src/RNSourceController.sol:RNSourceController.onRandomNumberFulfilled(uint256)"] },
+    { "from": "lottery", "to": "math", "type": "calls", "cardIds": ["src/Lottery.sol:Lottery.receiveRandomNumber(uint256)"] },
+    { "from": "staking", "to": "lottery", "type": "calls", "cardIds": ["src/staking/Staking.sol:Staking.getReward()"] }
+   ]
+  },
+  {
+   "name": "AssetFlow",
+   "focus": "How reward tokens move between players, the lottery pot and stakers",
+   "nodes": [
+    { "id": "buy", "type": "function", "title": "Buy tickets", "cardIds": ["src/Lottery.sol:Lottery.buyTickets(uint128[],uint120[],address,address)"] },
+    { "id": "claimWin", "type": "function", "title": "Claim winnings", "cardIds": ["src/Lottery.sol:Lottery.claimWinningTickets(uint256[])"] },
+    { "id": "claimFee", "type": "function", "title": "Claim frontend/staking rewards", "cardIds": ["src/Lottery.sol:Lottery.claimRewards(uint8)"] },
+    { "id": "stakeReward", "type": "function", "title": "Pay staking reward", "cardIds": ["src/staking/Staking.sol:Staking.getReward()"] }
+   ],
+   "edges": [
+    { "from": "stakeReward", "to": "claimFee", "type": "transfers", "cardIds": ["src/staking/Staking.sol:Staking.getReward()"] }
+   ]
+  }
+ ]
+}

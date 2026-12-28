@@ -1,0 +1,617 @@
+{
+ "schemaVersion": 1,
+ "runId": "fixture-wenwin",
+ "snapshotId": "snap-wenwin-fixture",
+ "repo": "2023-03-wenwin",
+ "producer": {
+  "stage": "card",
+  "flags": {
+   "handWritten": true
+  }
+ },
+ "method": "slither",
+ "warnings": [],
+ "cards": [
+  {
+   "id": "src/Lottery.sol:Lottery#header",
+   "kind": "header",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 21,
+   "endLine": 40,
+   "code": "contract Lottery is ILottery, Ticket, LotterySetup, ReferralSystem, RNSourceController {\n    using SafeERC20 for IERC20;\n    using TicketUtils for uint256;\n\n    uint256 private claimedStakingRewardAtTicketId;\n    mapping(address => uint256) private frontendDueTicketSales;\n    mapping(uint128 => mapping(uint120 => uint256)) private unclaimedCount;\n\n    address public immutable override stakingRewardRecipient;\n\n    uint256 public override lastDrawFinalTicketId;\n\n    bool public override drawExecutionInProgress;\n    uint128 public override currentDraw;\n\n    mapping(uint128 => uint120) public override winningTicket;\n    mapping(uint128 => mapping(uint8 => uint256)) public override winAmount;\n\n    mapping(uint128 => uint256) public override ticketsSold;\n    int256 public override currentNetProfit;",
+   "tokenEstimate": 201,
+   "declaresState": [
+    "Lottery.claimedStakingRewardAtTicketId",
+    "Lottery.frontendDueTicketSales",
+    "Lottery.unclaimedCount",
+    "Lottery.stakingRewardRecipient",
+    "Lottery.lastDrawFinalTicketId",
+    "Lottery.drawExecutionInProgress",
+    "Lottery.currentDraw",
+    "Lottery.winningTicket",
+    "Lottery.winAmount",
+    "Lottery.ticketsSold",
+    "Lottery.currentNetProfit"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.whenNotExecutingDraw",
+   "kind": "modifier",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 52,
+   "endLine": 57,
+   "code": "    modifier whenNotExecutingDraw() {\n        if (drawExecutionInProgress) {\n            revert DrawAlreadyInProgress();\n        }\n        _;\n    }",
+   "tokenEstimate": 37,
+   "symbol": "Lottery.whenNotExecutingDraw",
+   "readsState": [
+    "Lottery.drawExecutionInProgress"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.onlyWhenExecutingDraw",
+   "kind": "modifier",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 60,
+   "endLine": 65,
+   "code": "    modifier onlyWhenExecutingDraw() {\n        if (!drawExecutionInProgress) {\n            revert DrawNotInProgress();\n        }\n        _;\n    }",
+   "tokenEstimate": 37,
+   "symbol": "Lottery.onlyWhenExecutingDraw",
+   "readsState": [
+    "Lottery.drawExecutionInProgress"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.onlyTicketOwner",
+   "kind": "modifier",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 69,
+   "endLine": 74,
+   "code": "    modifier onlyTicketOwner(uint256 ticketId) {\n        if (ownerOf(ticketId) != msg.sender) {\n            revert UnauthorizedClaim(ticketId, msg.sender);\n        }\n        _;\n    }",
+   "tokenEstimate": 46,
+   "symbol": "Lottery.onlyTicketOwner"
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.buyTickets(uint128[],uint120[],address,address)",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 110,
+   "endLine": 131,
+   "code": "    function buyTickets(\n        uint128[] calldata drawIds,\n        uint120[] calldata tickets,\n        address frontend,\n        address referrer\n    )\n        external\n        override\n        requireJackpotInitialized\n        returns (uint256[] memory ticketIds)\n    {\n        if (drawIds.length != tickets.length) {\n            revert DrawsAndTicketsLenMismatch(drawIds.length, tickets.length);\n        }\n        ticketIds = new uint256[](tickets.length);\n        for (uint256 i = 0; i < drawIds.length; ++i) {\n            ticketIds[i] = registerTicket(drawIds[i], tickets[i], frontend, referrer);\n        }\n        referralRegisterTickets(currentDraw, referrer, msg.sender, tickets.length);\n        frontendDueTicketSales[frontend] += tickets.length;\n        rewardToken.safeTransferFrom(msg.sender, address(this), ticketPrice * tickets.length);\n    }",
+   "tokenEstimate": 215,
+   "symbol": "Lottery.buyTickets",
+   "visibility": "external",
+   "mutability": "nonpayable",
+   "modifierNames": [
+    "requireJackpotInitialized"
+   ],
+   "readsState": [
+    "Lottery.currentDraw"
+   ],
+   "writesState": [
+    "Lottery.frontendDueTicketSales"
+   ],
+   "calls": [
+    "src/Lottery.sol:Lottery.registerTicket(uint128,uint120,address,address)"
+   ],
+   "externalCalls": [
+    "IERC20.safeTransferFrom"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.executeDraw()",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 133,
+   "endLine": 142,
+   "code": "    function executeDraw() external override whenNotExecutingDraw {\n        // slither-disable-next-line timestamp\n        if (block.timestamp < drawScheduledAt(currentDraw)) {\n            revert ExecutingDrawTooEarly();\n        }\n        returnUnclaimedJackpotToThePot();\n        drawExecutionInProgress = true;\n        requestRandomNumber();\n        emit StartedExecutingDraw(currentDraw);\n    }",
+   "tokenEstimate": 100,
+   "symbol": "Lottery.executeDraw",
+   "visibility": "external",
+   "mutability": "nonpayable",
+   "modifiers": [
+    "src/Lottery.sol:Lottery.whenNotExecutingDraw"
+   ],
+   "modifierNames": [
+    "whenNotExecutingDraw"
+   ],
+   "readsState": [
+    "Lottery.currentDraw",
+    "Lottery.drawExecutionInProgress"
+   ],
+   "writesState": [
+    "Lottery.drawExecutionInProgress"
+   ],
+   "calls": [
+    "src/Lottery.sol:Lottery.returnUnclaimedJackpotToThePot()",
+    "src/RNSourceController.sol:RNSourceController.requestRandomNumber()"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.claimRewards(uint8)",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 151,
+   "endLine": 157,
+   "code": "    function claimRewards(LotteryRewardType rewardType) external override returns (uint256 claimedAmount) {\n        address beneficiary = (rewardType == LotteryRewardType.FRONTEND) ? msg.sender : stakingRewardRecipient;\n        claimedAmount = LotteryMath.calculateRewards(ticketPrice, dueTicketsSoldAndReset(beneficiary), rewardType);\n\n        emit ClaimedRewards(beneficiary, claimedAmount, rewardType);\n        rewardToken.safeTransfer(beneficiary, claimedAmount);\n    }",
+   "tokenEstimate": 119,
+   "symbol": "Lottery.claimRewards",
+   "visibility": "external",
+   "mutability": "nonpayable",
+   "readsState": [
+    "Lottery.stakingRewardRecipient"
+   ],
+   "calls": [
+    "src/Lottery.sol:Lottery.dueTicketsSoldAndReset(address)"
+   ],
+   "externalCalls": [
+    "IERC20.safeTransfer"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.claimable(uint256)",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 159,
+   "endLine": 168,
+   "code": "    function claimable(uint256 ticketId) external view override returns (uint256 claimableAmount, uint8 winTier) {\n        TicketInfo memory ticketInfo = ticketsInfo[ticketId];\n        if (!ticketInfo.claimed) {\n            uint120 _winningTicket = winningTicket[ticketInfo.drawId];\n            winTier = TicketUtils.ticketWinTier(ticketInfo.combination, _winningTicket, selectionSize, selectionMax);\n            if (block.timestamp <= ticketRegistrationDeadline(ticketInfo.drawId + LotteryMath.DRAWS_PER_YEAR)) {\n                claimableAmount = winAmount[ticketInfo.drawId][winTier];\n            }\n        }\n    }",
+   "tokenEstimate": 154,
+   "symbol": "Lottery.claimable",
+   "visibility": "external",
+   "mutability": "view",
+   "readsState": [
+    "Lottery.winningTicket",
+    "Lottery.winAmount"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.claimWinningTickets(uint256[])",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 170,
+   "endLine": 176,
+   "code": "    function claimWinningTickets(uint256[] calldata ticketIds) external override returns (uint256 claimedAmount) {\n        uint256 totalTickets = ticketIds.length;\n        for (uint256 i = 0; i < totalTickets; ++i) {\n            claimedAmount += claimWinningTicket(ticketIds[i]);\n        }\n        rewardToken.safeTransfer(msg.sender, claimedAmount);\n    }",
+   "tokenEstimate": 89,
+   "symbol": "Lottery.claimWinningTickets",
+   "visibility": "external",
+   "mutability": "nonpayable",
+   "calls": [
+    "src/Lottery.sol:Lottery.claimWinningTicket(uint256)"
+   ],
+   "externalCalls": [
+    "IERC20.safeTransfer"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.registerTicket(uint128,uint120,address,address)",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 181,
+   "endLine": 197,
+   "code": "    function registerTicket(\n        uint128 drawId,\n        uint120 ticket,\n        address frontend,\n        address referrer\n    )\n        private\n        beforeTicketRegistrationDeadline(drawId)\n        requireValidTicket(ticket)\n        returns (uint256 ticketId)\n    {\n        ticketId = mint(msg.sender, drawId, ticket);\n        unclaimedCount[drawId][ticket]++;\n        ticketsSold[drawId]++;\n        emit NewTicket(currentDraw, ticketId, drawId, msg.sender, ticket, frontend, referrer);\n    }\n",
+   "tokenEstimate": 126,
+   "symbol": "Lottery.registerTicket",
+   "visibility": "private",
+   "mutability": "nonpayable",
+   "modifierNames": [
+    "beforeTicketRegistrationDeadline",
+    "requireValidTicket"
+   ],
+   "readsState": [
+    "Lottery.currentDraw"
+   ],
+   "writesState": [
+    "Lottery.unclaimedCount",
+    "Lottery.ticketsSold"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.receiveRandomNumber(uint256)",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 203,
+   "endLine": 232,
+   "code": "    function receiveRandomNumber(uint256 randomNumber) internal override onlyWhenExecutingDraw {\n        uint120 _winningTicket = TicketUtils.reconstructTicket(randomNumber, selectionSize, selectionMax);\n        uint128 drawFinalized = currentDraw++;\n        uint256 jackpotWinners = unclaimedCount[drawFinalized][_winningTicket];\n\n        if (jackpotWinners > 0) {\n            winAmount[drawFinalized][selectionSize] = drawRewardSize(drawFinalized, selectionSize) / jackpotWinners;\n        } else {\n            for (uint8 winTier = 1; winTier < selectionSize; ++winTier) {\n                winAmount[drawFinalized][winTier] = drawRewardSize(drawFinalized, winTier);\n            }\n        }\n\n        currentNetProfit = LotteryMath.calculateNewProfit(\n            currentNetProfit,\n            ticketsSold[drawFinalized],\n            ticketPrice,\n            jackpotWinners > 0,\n            fixedReward(selectionSize),\n            expectedPayout\n        );\n        winningTicket[drawFinalized] = _winningTicket;\n        drawExecutionInProgress = false;\n\n        uint256 ticketsSoldDuringDraw = nextTicketId - lastDrawFinalTicketId;\n        lastDrawFinalTicketId = nextTicketId;\n        referralDrawFinalize(drawFinalized, ticketsSoldDuringDraw);\n\n        emit FinishedExecutingDraw(drawFinalized, randomNumber, _winningTicket);\n    }",
+   "tokenEstimate": 333,
+   "symbol": "Lottery.receiveRandomNumber",
+   "visibility": "internal",
+   "mutability": "nonpayable",
+   "modifiers": [
+    "src/Lottery.sol:Lottery.onlyWhenExecutingDraw"
+   ],
+   "modifierNames": [
+    "onlyWhenExecutingDraw"
+   ],
+   "readsState": [
+    "Lottery.currentDraw",
+    "Lottery.unclaimedCount",
+    "Lottery.currentNetProfit",
+    "Lottery.ticketsSold",
+    "Lottery.lastDrawFinalTicketId"
+   ],
+   "writesState": [
+    "Lottery.currentDraw",
+    "Lottery.winAmount",
+    "Lottery.currentNetProfit",
+    "Lottery.winningTicket",
+    "Lottery.drawExecutionInProgress",
+    "Lottery.lastDrawFinalTicketId"
+   ],
+   "calls": [
+    "src/Lottery.sol:Lottery.drawRewardSize(uint128,uint8)",
+    "src/LotteryMath.sol:LotteryMath.calculateNewProfit(int256,uint256,uint256,bool,uint256,uint256)"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.drawRewardSize(uint128,uint8)",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 238,
+   "endLine": 247,
+   "code": "    function drawRewardSize(uint128 drawId, uint8 winTier) private view returns (uint256 rewardSize) {\n        return LotteryMath.calculateReward(\n            currentNetProfit,\n            fixedReward(winTier),\n            fixedReward(selectionSize),\n            ticketsSold[drawId],\n            winTier == selectionSize,\n            expectedPayout\n        );\n    }",
+   "tokenEstimate": 92,
+   "symbol": "Lottery.drawRewardSize",
+   "visibility": "private",
+   "mutability": "view",
+   "readsState": [
+    "Lottery.currentNetProfit",
+    "Lottery.ticketsSold"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.dueTicketsSoldAndReset(address)",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 249,
+   "endLine": 257,
+   "code": "    function dueTicketsSoldAndReset(address beneficiary) private returns (uint256 dueTickets) {\n        if (beneficiary == stakingRewardRecipient) {\n            dueTickets = nextTicketId - claimedStakingRewardAtTicketId;\n            claimedStakingRewardAtTicketId = nextTicketId;\n        } else {\n            dueTickets = frontendDueTicketSales[beneficiary];\n            frontendDueTicketSales[beneficiary] = 0;\n        }\n    }",
+   "tokenEstimate": 107,
+   "symbol": "Lottery.dueTicketsSoldAndReset",
+   "visibility": "private",
+   "mutability": "nonpayable",
+   "readsState": [
+    "Lottery.stakingRewardRecipient",
+    "Lottery.claimedStakingRewardAtTicketId",
+    "Lottery.frontendDueTicketSales"
+   ],
+   "writesState": [
+    "Lottery.claimedStakingRewardAtTicketId",
+    "Lottery.frontendDueTicketSales"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.claimWinningTicket(uint256)",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 259,
+   "endLine": 269,
+   "code": "    function claimWinningTicket(uint256 ticketId) private onlyTicketOwner(ticketId) returns (uint256 claimedAmount) {\n        uint256 winTier;\n        (claimedAmount, winTier) = this.claimable(ticketId);\n        if (claimedAmount == 0) {\n            revert NothingToClaim(ticketId);\n        }\n\n        unclaimedCount[ticketsInfo[ticketId].drawId][ticketsInfo[ticketId].combination]--;\n        markAsClaimed(ticketId);\n        emit ClaimedTicket(msg.sender, ticketId, claimedAmount);\n    }",
+   "tokenEstimate": 122,
+   "symbol": "Lottery.claimWinningTicket",
+   "visibility": "private",
+   "mutability": "nonpayable",
+   "modifiers": [
+    "src/Lottery.sol:Lottery.onlyTicketOwner"
+   ],
+   "modifierNames": [
+    "onlyTicketOwner"
+   ],
+   "readsState": [
+    "Lottery.unclaimedCount"
+   ],
+   "writesState": [
+    "Lottery.unclaimedCount"
+   ],
+   "calls": [
+    "src/Lottery.sol:Lottery.claimable(uint256)"
+   ]
+  },
+  {
+   "id": "src/Lottery.sol:Lottery.returnUnclaimedJackpotToThePot()",
+   "kind": "function",
+   "contract": "Lottery",
+   "file": "src/Lottery.sol",
+   "startLine": 271,
+   "endLine": 277,
+   "code": "    function returnUnclaimedJackpotToThePot() private {\n        if (currentDraw >= LotteryMath.DRAWS_PER_YEAR) {\n            uint128 drawId = currentDraw - LotteryMath.DRAWS_PER_YEAR;\n            uint256 unclaimedJackpotTickets = unclaimedCount[drawId][winningTicket[drawId]];\n            currentNetProfit += int256(unclaimedJackpotTickets * winAmount[drawId][selectionSize]);\n        }\n    }",
+   "tokenEstimate": 98,
+   "symbol": "Lottery.returnUnclaimedJackpotToThePot",
+   "visibility": "private",
+   "mutability": "nonpayable",
+   "readsState": [
+    "Lottery.currentDraw",
+    "Lottery.unclaimedCount",
+    "Lottery.winningTicket",
+    "Lottery.winAmount",
+    "Lottery.currentNetProfit"
+   ],
+   "writesState": [
+    "Lottery.currentNetProfit"
+   ]
+  },
+  {
+   "id": "src/RNSourceController.sol:RNSourceController#header",
+   "kind": "header",
+   "contract": "RNSourceController",
+   "file": "src/RNSourceController.sol",
+   "startLine": 10,
+   "endLine": 20,
+   "code": "abstract contract RNSourceController is Ownable2Step, IRNSourceController {\n    IRNSource public override source;\n\n    uint256 public override failedSequentialAttempts;\n    uint256 public override maxFailedAttemptsReachedAt;\n    uint256 public override lastRequestTimestamp;\n    bool public override lastRequestFulfilled = true;\n    uint256 public immutable override maxFailedAttempts;\n    uint256 public immutable override maxRequestDelay;\n    uint256 private constant MAX_MAX_FAILED_ATTEMPTS = 10;\n    uint256 private constant MAX_REQUEST_DELAY = 5 hours;",
+   "tokenEstimate": 140,
+   "declaresState": [
+    "RNSourceController.source",
+    "RNSourceController.failedSequentialAttempts",
+    "RNSourceController.maxFailedAttemptsReachedAt",
+    "RNSourceController.lastRequestTimestamp",
+    "RNSourceController.lastRequestFulfilled",
+    "RNSourceController.maxFailedAttempts",
+    "RNSourceController.maxRequestDelay"
+   ]
+  },
+  {
+   "id": "src/RNSourceController.sol:RNSourceController.requestRandomNumber()",
+   "kind": "function",
+   "contract": "RNSourceController",
+   "file": "src/RNSourceController.sol",
+   "startLine": 38,
+   "endLine": 44,
+   "code": "    function requestRandomNumber() internal {\n        if (!lastRequestFulfilled) {\n            revert PreviousRequestNotFulfilled();\n        }\n\n        requestRandomNumberFromSource();\n    }",
+   "tokenEstimate": 48,
+   "symbol": "RNSourceController.requestRandomNumber",
+   "visibility": "internal",
+   "mutability": "nonpayable",
+   "readsState": [
+    "RNSourceController.lastRequestFulfilled"
+   ],
+   "calls": [
+    "src/RNSourceController.sol:RNSourceController.requestRandomNumberFromSource()"
+   ]
+  },
+  {
+   "id": "src/RNSourceController.sol:RNSourceController.onRandomNumberFulfilled(uint256)",
+   "kind": "function",
+   "contract": "RNSourceController",
+   "file": "src/RNSourceController.sol",
+   "startLine": 46,
+   "endLine": 56,
+   "code": "    function onRandomNumberFulfilled(uint256 randomNumber) external override {\n        if (msg.sender != address(source)) {\n            revert RandomNumberFulfillmentUnauthorized();\n        }\n\n        lastRequestFulfilled = true;\n        failedSequentialAttempts = 0;\n        maxFailedAttemptsReachedAt = 0;\n\n        receiveRandomNumber(randomNumber);\n    }",
+   "tokenEstimate": 90,
+   "symbol": "RNSourceController.onRandomNumberFulfilled",
+   "visibility": "external",
+   "mutability": "nonpayable",
+   "readsState": [
+    "RNSourceController.source"
+   ],
+   "writesState": [
+    "RNSourceController.lastRequestFulfilled",
+    "RNSourceController.failedSequentialAttempts",
+    "RNSourceController.maxFailedAttemptsReachedAt"
+   ],
+   "calls": [
+    "src/Lottery.sol:Lottery.receiveRandomNumber(uint256)"
+   ]
+  },
+  {
+   "id": "src/RNSourceController.sol:RNSourceController.retry()",
+   "kind": "function",
+   "contract": "RNSourceController",
+   "file": "src/RNSourceController.sol",
+   "startLine": 60,
+   "endLine": 75,
+   "code": "    function retry() external override {\n        if (lastRequestFulfilled) {\n            revert CannotRetrySuccessfulRequest();\n        }\n        if (block.timestamp - lastRequestTimestamp <= maxRequestDelay) {\n            revert CurrentRequestStillActive();\n        }\n\n        uint256 failedAttempts = ++failedSequentialAttempts;\n        if (failedAttempts == maxFailedAttempts) {\n            maxFailedAttemptsReachedAt = block.timestamp;\n        }\n\n        emit Retry(source, failedSequentialAttempts);\n        requestRandomNumberFromSource();\n    }",
+   "tokenEstimate": 138,
+   "symbol": "RNSourceController.retry",
+   "visibility": "external",
+   "mutability": "nonpayable",
+   "readsState": [
+    "RNSourceController.lastRequestFulfilled",
+    "RNSourceController.lastRequestTimestamp",
+    "RNSourceController.maxRequestDelay",
+    "RNSourceController.failedSequentialAttempts",
+    "RNSourceController.maxFailedAttempts",
+    "RNSourceController.source"
+   ],
+   "writesState": [
+    "RNSourceController.failedSequentialAttempts",
+    "RNSourceController.maxFailedAttemptsReachedAt"
+   ],
+   "calls": [
+    "src/RNSourceController.sol:RNSourceController.requestRandomNumberFromSource()"
+   ]
+  },
+  {
+   "id": "src/RNSourceController.sol:RNSourceController.swapSource(address)",
+   "kind": "function",
+   "contract": "RNSourceController",
+   "file": "src/RNSourceController.sol",
+   "startLine": 89,
+   "endLine": 104,
+   "code": "    function swapSource(IRNSource newSource) external override onlyOwner {\n        if (address(newSource) == address(0)) {\n            revert RNSourceZeroAddress();\n        }\n        bool notEnoughRetryInvocations = failedSequentialAttempts < maxFailedAttempts;\n        bool notEnoughTimeReachingMaxFailedAttempts = block.timestamp < maxFailedAttemptsReachedAt + maxRequestDelay;\n        if (notEnoughRetryInvocations || notEnoughTimeReachingMaxFailedAttempts) {\n            revert NotEnoughFailedAttempts();\n        }\n        source = newSource;\n        failedSequentialAttempts = 0;\n        maxFailedAttemptsReachedAt = 0;\n\n        emit SourceSet(newSource);\n        requestRandomNumberFromSource();\n    }",
+   "tokenEstimate": 177,
+   "symbol": "RNSourceController.swapSource",
+   "visibility": "external",
+   "mutability": "nonpayable",
+   "modifierNames": [
+    "onlyOwner"
+   ],
+   "readsState": [
+    "RNSourceController.failedSequentialAttempts",
+    "RNSourceController.maxFailedAttempts",
+    "RNSourceController.maxFailedAttemptsReachedAt",
+    "RNSourceController.maxRequestDelay"
+   ],
+   "writesState": [
+    "RNSourceController.source",
+    "RNSourceController.failedSequentialAttempts",
+    "RNSourceController.maxFailedAttemptsReachedAt"
+   ],
+   "calls": [
+    "src/RNSourceController.sol:RNSourceController.requestRandomNumberFromSource()"
+   ]
+  },
+  {
+   "id": "src/RNSourceController.sol:RNSourceController.requestRandomNumberFromSource()",
+   "kind": "function",
+   "contract": "RNSourceController",
+   "file": "src/RNSourceController.sol",
+   "startLine": 106,
+   "endLine": 120,
+   "code": "    function requestRandomNumberFromSource() private {\n        lastRequestTimestamp = block.timestamp;\n        lastRequestFulfilled = false;\n\n        // slither-disable-start uninitialized-local\n        // See Slither issue: https://github.com/crytic/slither/issues/511\n        try source.requestRandomNumber() {\n            emit SuccessfulRNRequest(source);\n        } catch Error(string memory reason) {\n            emit FailedRNRequest(source, bytes(reason));\n        } catch (bytes memory reason) {\n            emit FailedRNRequest(source, reason);\n        }\n        // slither-disable-end uninitialized-local\n    }",
+   "tokenEstimate": 155,
+   "symbol": "RNSourceController.requestRandomNumberFromSource",
+   "visibility": "private",
+   "mutability": "nonpayable",
+   "readsState": [
+    "RNSourceController.source"
+   ],
+   "writesState": [
+    "RNSourceController.lastRequestTimestamp",
+    "RNSourceController.lastRequestFulfilled"
+   ],
+   "externalCalls": [
+    "IRNSource.requestRandomNumber"
+   ]
+  },
+  {
+   "id": "src/LotteryMath.sol:LotteryMath.calculateNewProfit(int256,uint256,uint256,bool,uint256,uint256)",
+   "kind": "function",
+   "contract": "LotteryMath",
+   "file": "src/LotteryMath.sol",
+   "startLine": 35,
+   "endLine": 56,
+   "code": "    function calculateNewProfit(\n        int256 oldProfit,\n        uint256 ticketsSold,\n        uint256 ticketPrice,\n        bool jackpotWon,\n        uint256 fixedJackpotSize,\n        uint256 expectedPayout\n    )\n        internal\n        pure\n        returns (int256 newProfit)\n    {\n        uint256 ticketsSalesToPot = (ticketsSold * ticketPrice).getPercentage(TICKET_PRICE_TO_POT);\n        newProfit = oldProfit + int256(ticketsSalesToPot);\n\n        uint256 expectedRewardsOut = jackpotWon\n            ? calculateReward(oldProfit, fixedJackpotSize, fixedJackpotSize, ticketsSold, true, expectedPayout)\n            : calculateMultiplier(calculateExcessPot(oldProfit, fixedJackpotSize), ticketsSold, expectedPayout)\n                * ticketsSold * expectedPayout;\n\n        newProfit -= int256(expectedRewardsOut);\n    }",
+   "tokenEstimate": 205,
+   "symbol": "LotteryMath.calculateNewProfit",
+   "visibility": "internal",
+   "mutability": "pure"
+  },
+  {
+   "id": "src/staking/Staking.sol:Staking#header",
+   "kind": "header",
+   "contract": "Staking",
+   "file": "src/staking/Staking.sol",
+   "startLine": 11,
+   "endLine": 19,
+   "code": "contract Staking is IStaking, ERC20 {\n    using SafeERC20 for IERC20;\n\n    ILottery public immutable override lottery;\n    IERC20 public immutable override rewardsToken;\n    IERC20 public immutable override stakingToken;\n    uint256 public override rewardPerTokenStored;\n    uint256 public override lastUpdateTicketId;\n    mapping(address => uint256) public override userRewardPerTokenPaid;",
+   "tokenEstimate": 98,
+   "declaresState": [
+    "Staking.lottery",
+    "Staking.rewardsToken",
+    "Staking.stakingToken",
+    "Staking.rewardPerTokenStored",
+    "Staking.lastUpdateTicketId",
+    "Staking.userRewardPerTokenPaid",
+    "Staking.rewards"
+   ]
+  },
+  {
+   "id": "src/staking/Staking.sol:Staking.stake(uint256)",
+   "kind": "function",
+   "contract": "Staking",
+   "file": "src/staking/Staking.sol",
+   "startLine": 67,
+   "endLine": 77,
+   "code": "    function stake(uint256 amount) external override {\n        // _updateReward is not needed here as it's handled by _beforeTokenTransfer\n        if (amount == 0) {\n            revert ZeroAmountInput();\n        }\n\n        stakingToken.safeTransferFrom(msg.sender, address(this), amount);\n        _mint(msg.sender, amount);\n\n        emit Staked(msg.sender, amount);\n    }",
+   "tokenEstimate": 93,
+   "symbol": "Staking.stake",
+   "visibility": "external",
+   "mutability": "nonpayable",
+   "readsState": [
+    "Staking.stakingToken"
+   ],
+   "externalCalls": [
+    "IERC20.safeTransferFrom",
+    "ERC20._mint"
+   ]
+  },
+  {
+   "id": "src/staking/Staking.sol:Staking.withdraw(uint256)",
+   "kind": "function",
+   "contract": "Staking",
+   "file": "src/staking/Staking.sol",
+   "startLine": 79,
+   "endLine": 89,
+   "code": "    function withdraw(uint256 amount) public override {\n        // _updateReward is not needed here as it's handled by _beforeTokenTransfer\n        if (amount == 0) {\n            revert ZeroAmountInput();\n        }\n\n        _burn(msg.sender, amount);\n        stakingToken.safeTransfer(msg.sender, amount);\n\n        emit Withdrawn(msg.sender, amount);\n    }",
+   "tokenEstimate": 89,
+   "symbol": "Staking.withdraw",
+   "visibility": "public",
+   "mutability": "nonpayable",
+   "readsState": [
+    "Staking.stakingToken"
+   ],
+   "externalCalls": [
+    "ERC20._burn",
+    "IERC20.safeTransfer"
+   ]
+  },
+  {
+   "id": "src/staking/Staking.sol:Staking.getReward()",
+   "kind": "function",
+   "contract": "Staking",
+   "file": "src/staking/Staking.sol",
+   "startLine": 91,
+   "endLine": 101,
+   "code": "    function getReward() public override {\n        _updateReward(msg.sender);\n        uint256 reward = rewards[msg.sender];\n        if (reward > 0) {\n            rewards[msg.sender] = 0;\n            // slither-disable-next-line unused-return\n            lottery.claimRewards(LotteryRewardType.STAKING);\n            rewardsToken.safeTransfer(msg.sender, reward);\n            emit RewardPaid(msg.sender, reward);\n        }\n    }",
+   "tokenEstimate": 107,
+   "symbol": "Staking.getReward",
+   "visibility": "public",
+   "mutability": "nonpayable",
+   "readsState": [
+    "Staking.rewards",
+    "Staking.lottery",
+    "Staking.rewardsToken"
+   ],
+   "writesState": [
+    "Staking.rewards"
+   ],
+   "calls": [
+    "src/staking/Staking.sol:Staking._updateReward(address)"
+   ],
+   "externalCalls": [
+    "ILottery.claimRewards",
+    "IERC20.safeTransfer"
+   ]
+  },
+  {
+   "id": "src/staking/Staking.sol:Staking._updateReward(address)",
+   "kind": "function",
+   "contract": "Staking",
+   "file": "src/staking/Staking.sol",
+   "startLine": 118,
+   "endLine": 124,
+   "code": "    function _updateReward(address account) internal {\n        uint256 currentRewardPerToken = rewardPerToken();\n        rewardPerTokenStored = currentRewardPerToken;\n        lastUpdateTicketId = lottery.nextTicketId();\n        rewards[account] = earned(account);\n        userRewardPerTokenPaid[account] = currentRewardPerToken;\n    }",
+   "tokenEstimate": 84,
+   "symbol": "Staking._updateReward",
+   "visibility": "internal",
+   "mutability": "nonpayable",
+   "readsState": [
+    "Staking.rewardPerTokenStored",
+    "Staking.userRewardPerTokenPaid",
+    "Staking.rewards",
+    "Staking.lottery"
+   ],
+   "writesState": [
+    "Staking.rewardPerTokenStored",
+    "Staking.lastUpdateTicketId",
+    "Staking.rewards",
+    "Staking.userRewardPerTokenPaid"
+   ],
+   "externalCalls": [
+    "ILottery.nextTicketId"
+   ]
+  }
+ ]
+}

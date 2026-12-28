@@ -217,3 +217,10 @@ Từ 09/12/2026, `run --finding` SHALL bật `trustUnclearBlocksValid` mặc đ�
 #### Scenario: Tắt cả hai
 - **WHEN** người dùng chạy `run --finding f.md --snapshot s --no-direction-repair-hint --no-intent-source-names-target`
 - **THEN** config run ghi hai cờ là `off`
+
+### Requirement: Cờ ý đồ chỉ từ docs
+`run --finding` SHALL để `intentDocsOnly` tắt mặc định, và `--intent-docs-only` SHALL bật nó và ghi vào config của run (R1).
+
+#### Scenario: Bật
+- **WHEN** người dùng chạy `run --finding f.md --snapshot s --intent-docs-only`
+- **THEN** config run ghi `intentDocsOnly: on`

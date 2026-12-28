@@ -68,6 +68,13 @@ describe("B1 goal stage (gateway giả, không gọi model thật)", () => {
     await expect(runGoalStage({ cards }, { gateway: new FakeGoalGateway() })).rejects.toThrow("R2")
   })
 
+  test("profileId gửi gateway là tên model thật để RealModelGateway dùng đúng model", async () => {
+    const gateway = new FakeGoalGateway()
+    await runGoalStage({ cards: vaultCardsFile() }, { gateway, model: "oc/deepseek-v4.1-flash-free" })
+    expect(gateway.requests.length).toBeGreaterThan(0)
+    expect(gateway.requests.every((r) => r.profileId === "oc/deepseek-v4.1-flash-free")).toBe(true)
+  })
+
   test("reply sai lần đầu thì hỏi lại 1 lần rồi dùng được", async () => {
     let broken = 0
     const gateway = new FakeGoalGateway({

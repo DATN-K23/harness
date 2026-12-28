@@ -146,7 +146,8 @@ const runTarget = async (
   const base = {
     gateway: deps.gateway,
     runId: ctx.runId,
-    profileId: GoalStageProfileId,
+    // RealModelGateway uses profileId as the provider model name.
+    profileId: deps.model ?? GoalStageProfileId,
     maxOutputTokens: config.maxOutputTokens,
     temperature: config.temperature,
     maxRepairAttempts: config.maxRepairAttempts,

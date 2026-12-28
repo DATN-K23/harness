@@ -33,6 +33,7 @@
       "dependencies": {
         "@harness/protocol": "workspace:*",
         "js-tiktoken": "1.0.21",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@tsconfig/bun": "catalog:",

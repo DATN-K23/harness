@@ -1,0 +1,903 @@
+{
+  "views": [
+    {
+      "name": "SystemArchitecture",
+      "focus": "Tổng quan kiến trúc các thành phần cốt lõi và liên kết cấu trúc trong toàn bộ hệ thống.",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Khoi tao cac hop dong dau gia FjordAuction",
+          "sources": [
+            7,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Quan ly dau gia va phan phoi token",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Quan ly va tinh toan diem thuong ERC20",
+          "sources": [
+            12,
+            13
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Quan ly staking va phan phoi phan thuong",
+          "sources": [
+            25,
+            26
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token tieu chuan ERC20 cua he thong",
+          "sources": [
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao dien cap nhat trang thai diem thuong",
+          "sources": [
+            57
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "Khoi tao hop dong dau gia moi",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordPoints",
+          "relation": "Luu tru dia chi FjordPoints",
+          "sources": [
+            7,
+            8
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "Chuyen va dot token diem thuong",
+          "sources": [
+            2,
+            3,
+            5
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "Xac thuc dia chi hop dong staking",
+          "sources": [
+            12,
+            15,
+            19
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "Trien khai giao dien diem thuong",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "Giu va chuyen token staking",
+          "sources": [
+            25,
+            26,
+            40
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "Goi thong bao thay doi staking",
+          "sources": [
+            26,
+            40,
+            42
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    },
+    {
+      "name": "RewardAndPointsFlow",
+      "focus": "Cấu trúc tương tác phân phối phần thưởng và điểm số giữa FjordStaking và FjordPoints.",
+      "components": [
+        {
+          "id": "FjordPoints",
+          "title": "Ghi nhận và phân phối điểm thưởng theo chu kỳ",
+          "sources": [
+            12,
+            23
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Quản lý đặt cược và tính toán phân phối phần thưởng",
+          "sources": [
+            25,
+            26
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Hợp đồng token ERC20 dùng để đặt cược và nhận thưởng",
+          "sources": [
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện tiếp nhận sự kiện đặt cược và hủy cược",
+          "sources": [
+            57
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "giới hạn quyền gọi chỉ dành cho staking",
+          "sources": [
+            15,
+            19,
+            21
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "triển khai giao diện",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "chuyển token khi thực hiện cược và thưởng",
+          "sources": [
+            26,
+            40,
+            46
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "gọi thông báo khi đặt cược hoặc rút cược",
+          "sources": [
+            26,
+            40,
+            42
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    }
+  ],
+  "attempts": [
+    {
+      "phase": "discovery",
+      "retry": 0,
+      "latencyMs": 22622,
+      "tokens": 8331
+    },
+    {
+      "phase": "SystemArchitecture/1",
+      "retry": 0,
+      "latencyMs": 17600,
+      "tokens": 19353
+    },
+    {
+      "phase": "RewardAndPointsFlow/1",
+      "retry": 0,
+      "latencyMs": 29930,
+      "tokens": 20769
+    }
+  ],
+  "usage": {
+    "promptTokens": 47714,
+    "completionTokens": 739,
+    "totalTokens": 48453,
+    "costUsd": 0.0076005
+  },
+  "telemetry": {
+    "runId": "400502e9-e806-478f-b009-fea18c5be2dc",
+    "inputDigest": "sha256:1936200276ab4c84f7020ac0d1640704d54b251b84c4c50d5386d371347d0248",
+    "configDigest": "sha256:0ad12c2bc4146181e3b9c7bb12b2f66ae0a092cd17a9d2d851490caf399c23b5",
+    "model": "ag/gemini-3.8-flash-tiered",
+    "provider": "9router",
+    "startedAt": "2026-12-27T12:01:03.617Z",
+    "endedAt": "2026-12-27T12:01:33.566Z",
+    "wallClockDurationMs": 29949,
+    "cumulativeModelLatencyMs": 29930,
+    "totalModelCalls": 1,
+    "successfulCalls": 1,
+    "failedCalls": 0,
+    "retryCount": 0,
+    "cacheHits": 0,
+    "checkpointHits": 2,
+    "currentUsage": {
+      "promptTokens": 20496,
+      "completionTokens": 273,
+      "totalTokens": 20769,
+      "costUsd": 0.0032382
+    },
+    "historicalCheckpointUsage": {
+      "promptTokens": 27218,
+      "completionTokens": 466,
+      "totalTokens": 27684,
+      "costUsd": 0.0043622999999999995
+    },
+    "totalUsage": {
+      "promptTokens": 47714,
+      "completionTokens": 739,
+      "totalTokens": 48453,
+      "costUsd": 0.0076005
+    },
+    "status": "completed",
+    "stopReason": "completed",
+    "views": [
+      {
+        "name": "SystemArchitecture",
+        "roundsExecuted": 1,
+        "rounds": [
+          {
+            "round": 1,
+            "nodesBefore": 0,
+            "nodesAfter": 6,
+            "edgesBefore": 0,
+            "edgesAfter": 7,
+            "isolatedBefore": 0,
+            "isolatedAfter": 0,
+            "addedComponents": 6,
+            "addedRelationships": 7,
+            "duplicateUpdates": 0
+          }
+        ],
+        "addedComponents": 6,
+        "addedRelationships": 7,
+        "duplicateUpdates": 0,
+        "referencedCards": 18,
+        "stopReason": "max_rounds"
+      },
+      {
+        "name": "RewardAndPointsFlow",
+        "roundsExecuted": 1,
+        "rounds": [
+          {
+            "round": 1,
+            "nodesBefore": 0,
+            "nodesAfter": 4,
+            "edgesBefore": 0,
+            "edgesAfter": 4,
+            "isolatedBefore": 0,
+            "isolatedAfter": 0,
+            "addedComponents": 4,
+            "addedRelationships": 4,
+            "duplicateUpdates": 0
+          }
+        ],
+        "addedComponents": 4,
+        "addedRelationships": 4,
+        "duplicateUpdates": 0,
+        "referencedCards": 13,
+        "stopReason": "max_rounds"
+      }
+    ],
+    "attempts": [
+      {
+        "phase": "discovery",
+        "stepIndex": 0,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 8268,
+        "completionTokens": 63,
+        "totalTokens": 8331,
+        "costUsd": 0.001278,
+        "latencyMs": 22622,
+        "finishReason": "stop",
+        "errorCategory": null,
+        "fromCheckpoint": true
+      },
+      {
+        "phase": "SystemArchitecture/1",
+        "stepIndex": 1,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 18950,
+        "completionTokens": 403,
+        "totalTokens": 19353,
+        "costUsd": 0.0030843,
+        "latencyMs": 17600,
+        "finishReason": "stop",
+        "errorCategory": null,
+        "fromCheckpoint": true
+      },
+      {
+        "phase": "RewardAndPointsFlow/1",
+        "stepIndex": 2,
+        "attemptIndex": 0,
+        "model": "ag/gemini-3.8-flash-tiered",
+        "promptTokens": 20496,
+        "completionTokens": 273,
+        "totalTokens": 20769,
+        "costUsd": 0.0032382,
+        "latencyMs": 29930,
+        "finishReason": "stop",
+        "errorCategory": null
+      }
+    ]
+  },
+  "extracted": {
+    "provenance": "EXTRACTED",
+    "links": [
+      {
+        "from": "FjordAuction",
+        "field": "declaresState",
+        "to": "FjordAuction",
+        "sources": [
+          1
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "SafeMath",
+        "sources": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "writesState",
+        "to": "FjordAuction",
+        "sources": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          3,
+          4,
+          5
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "readsState",
+        "to": "FjordAuction",
+        "sources": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "ERC20Burnable",
+        "sources": [
+          5
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "IERC20",
+        "sources": [
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "declaresState",
+        "to": "AuctionFactory",
+        "sources": [
+          7
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "writesState",
+        "to": "AuctionFactory",
+        "sources": [
+          8,
+          10
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "readsState",
+        "to": "AuctionFactory",
+        "sources": [
+          9,
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "modifiers",
+        "to": "AuctionFactory",
+        "sources": [
+          10,
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "externalCalls",
+        "to": "IERC20",
+        "sources": [
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "declaresState",
+        "to": "FjordPoints",
+        "sources": [
+          12
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          13,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "writesState",
+        "to": "FjordPoints",
+        "sources": [
+          13,
+          16,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "readsState",
+        "to": "FjordPoints",
+        "sources": [
+          14,
+          15,
+          16,
+          21,
+          22,
+          23,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "externalCalls",
+        "to": "SafeMath",
+        "sources": [
+          16,
+          21,
+          22,
+          23
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "calls",
+        "to": "FjordPoints",
+        "sources": [
+          17
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "modifiers",
+        "to": "FjordPoints",
+        "sources": [
+          18,
+          19,
+          20,
+          21,
+          22,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "declaresState",
+        "to": "FjordStaking",
+        "sources": [
+          25
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "writesState",
+        "to": "FjordStaking",
+        "sources": [
+          26,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "readsState",
+        "to": "FjordStaking",
+        "sources": [
+          27,
+          28,
+          31,
+          32,
+          33,
+          34,
+          35,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "calls",
+        "to": "FjordStaking",
+        "sources": [
+          29,
+          30,
+          43,
+          45,
+          48,
+          49,
+          50,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "EnumerableSet",
+        "sources": [
+          33,
+          40,
+          41,
+          42,
+          44,
+          45
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "modifiers",
+        "to": "FjordStaking",
+        "sources": [
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          45,
+          46,
+          47,
+          50,
+          52,
+          53,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "IFjordPoints",
+        "sources": [
+          40,
+          41,
+          42,
+          44,
+          45
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "SafeTransferLib",
+        "sources": [
+          40,
+          42,
+          46,
+          47,
+          50
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "IERC721",
+        "sources": [
+          41,
+          44
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "ISablierV2Lockup",
+        "sources": [
+          41
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          45,
+          48
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordToken",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          56
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "IFjordPoints",
+        "field": "inheritedBy",
+        "to": "FjordPoints",
+        "sources": [
+          57
+        ],
+        "provenance": "EXTRACTED"
+      }
+    ]
+  },
+  "coverage": {
+    "extracted": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      56,
+      57
+    ],
+    "inferred": [
+      1,
+      2,
+      3,
+      5,
+      7,
+      8,
+      11,
+      12,
+      13,
+      15,
+      19,
+      21,
+      23,
+      25,
+      26,
+      40,
+      42,
+      46,
+      55,
+      56,
+      57
+    ],
+    "combined": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ]
+  }
+}

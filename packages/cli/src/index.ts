@@ -51,6 +51,7 @@ Usage:
   bun run cli:run -- --snapshot <id> --finding <path> [--poc] [run limits]
   bun run cli:view -- --id <runId> [--json]
   bun run cli:serve [status|stop]
+  bun run cli:graph -- <check|build|verify-v2|verify-v3|graphify> [options]
   bun run cli:judge -- --snapshot <id> --finding <path> [--server <loopback-url>]
   bun run packages/cli/src/index.ts judge-fixture --fixture reviewed-value [--poc] [--probe recorded-value]
   bun run packages/cli/src/index.ts audit-goal --run <runs/id> [--dry-run] [--set key=value]...
@@ -62,6 +63,7 @@ Commands:
   run            Execute a single-turn or snapshot-backed multi-turn run
   view           Inspect a historical run and its trajectory
   serve          Start or reuse the shared local HTTP server (status/stop to manage it)
+  graph          Check existing files or manage standalone architecture documentation locally
   judge          Submit a finding through a local server and wait for the result
   judge-fixture  Record an internal run for a bundled regression fixture
   audit-goal     Audit B1: cards.json (+ graphs.json) -> goals.json, no database (audit-goal --help)
@@ -330,6 +332,10 @@ export async function runCli(
 ): Promise<number> {
   const stdout = deps.stdout ?? ((message: string) => console.log(message))
   const stderr = deps.stderr ?? ((message: string) => console.error(message))
+  if (argv[0] === "graph") {
+    const { executeGraphCommand } = await import("./commands/graph")
+    return executeGraphCommand(argv.slice(1), { ...deps, stdout, stderr })
+  }
   if (argv[0] === "audit-goal" || argv[0] === "audit-goal-score") {
     if (deps.env === undefined) ensureRootEnvLoaded()
     if (argv[0] === "audit-goal-score") return runAuditGoalScoreCommand(argv.slice(1), { stdout, stderr })

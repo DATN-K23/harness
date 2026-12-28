@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>graphify - graphify-out/graph.html</title>
+<script src="https://unpkg.com/vis-network@9.1.6/standalone/umd/vis-network.min.js"
+        integrity="sha384-Ux6phic9PEHJ38YtrijhkzyJ8yQlH8i/+buBR8s3mAZOJrP1gwyvAcIYl3GWtpX1"
+        crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #0f0f1a; --panel: #1a1a2e; --border: #2a2a4e; --input-border: #3a3a5e;
+    --text: #e0e0e0; --text-2: #aaa; --text-3: #ccc; --muted: #555; --count: #666;
+    --neighbor-border: #333; --node-label: #ffffff;
+  }
+  [data-theme="light"] {
+    --bg: #ffffff; --panel: #f8f9fa; --border: #d9dee5; --input-border: #c3cad4;
+    --text: #222222; --text-2: #666666; --text-3: #333333; --muted: #888888; --count: #777777;
+    --neighbor-border: #ccc; --node-label: #222222;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; display: flex; height: 100vh; overflow: hidden; }
+  #graph { flex: 1; }
+  #sidebar { width: 280px; background: var(--panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  #search-wrap { padding: 12px; border-bottom: 1px solid var(--border); }
+  #search { width: 100%; background: var(--bg); border: 1px solid var(--input-border); color: var(--text); padding: 7px 10px; border-radius: 6px; font-size: 13px; outline: none; }
+  #search:focus { border-color: #4E79A7; }
+  #search-results { max-height: 140px; overflow-y: auto; padding: 4px 12px; border-bottom: 1px solid var(--border); display: none; }
+  .search-item { padding: 4px 6px; cursor: pointer; border-radius: 4px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-item:hover { background: var(--border); }
+  #info-panel { padding: 14px; border-bottom: 1px solid var(--border); min-height: 140px; }
+  #info-panel h3 { font-size: 13px; color: var(--text-2); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+  #info-content { font-size: 13px; color: var(--text-3); line-height: 1.6; }
+  #info-content .field { margin-bottom: 5px; }
+  #info-content .field b { color: var(--text); }
+  #info-content .empty { color: var(--muted); font-style: italic; }
+  .neighbor-link { display: block; padding: 2px 6px; margin: 2px 0; border-radius: 3px; cursor: pointer; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid var(--neighbor-border); }
+  .neighbor-link:hover { background: var(--border); }
+  #neighbors-list { max-height: 160px; overflow-y: auto; margin-top: 4px; }
+  #legend-wrap { flex: 1; overflow-y: auto; padding: 12px; }
+  #legend-wrap h3 { font-size: 13px; color: var(--text-2); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .legend-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; border-radius: 4px; font-size: 12px; }
+  .legend-item:hover { background: var(--border); padding-left: 4px; }
+  .legend-item.dimmed { opacity: 0.35; }
+  #legend.grouped .legend-grip { display: none; }
+  #legend summary { cursor: pointer; padding: 5px 0; font-size: 12px; overflow-wrap: anywhere; }
+  #legend summary input { vertical-align: middle; margin-right: 6px; }
+  #legend details .legend-item { margin-left: 12px; }
+  .legend-grouping { display: block; font-size: 12px; cursor: pointer; margin-bottom: 8px; }
+  .legend-grip { cursor: grab; color: inherit; background: transparent; border: 0; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .legend-count { color: var(--count); font-size: 11px; }
+  #stats { padding: 10px 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+  #legend-controls { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 4px 0; }
+  #legend-controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; color: var(--text-2); user-select: none; }
+  #legend-controls label:hover { color: var(--text); }
+  .legend-cb, #select-all-cb, #hulls-cb { appearance: none; -webkit-appearance: none; width: 14px; height: 14px; border: 1.5px solid var(--input-border); border-radius: 3px; background: var(--bg); cursor: pointer; position: relative; flex-shrink: 0; }
+  .legend-cb:checked, #select-all-cb:checked, #hulls-cb:checked { background: #4E79A7; border-color: #4E79A7; }
+  .legend-cb:checked::after, #select-all-cb:checked::after, #hulls-cb:checked::after { content: ''; position: absolute; left: 3.5px; top: 1px; width: 4px; height: 7px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  #select-all-cb:indeterminate { background: #4E79A7; border-color: #4E79A7; }
+  #select-all-cb:indeterminate::after { content: ''; position: absolute; left: 2px; top: 5px; width: 8px; height: 2px; background: #fff; border: none; transform: none; }
+  #theme-wrap { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  #theme-wrap button { flex: 1; background: var(--bg); color: var(--text-2); border: 1px solid var(--input-border); border-radius: 4px; padding: 3px 0; font-size: 11px; cursor: pointer; }
+  #theme-wrap button:hover { color: var(--text); }
+  #theme-wrap button[aria-pressed="true"] { background: #4E79A7; border-color: #4E79A7; color: #fff; }
+</style>
+<script id="graphify-theme-init">
+// Apply the saved theme before first paint (#3894). No saved choice keeps the
+// historical dark look; "system" follows prefers-color-scheme.
+(function () {
+  var pref = null;
+  try { pref = localStorage.getItem('graphify-theme'); } catch (e) {}
+  var t = pref === 'light' ? 'light'
+    : pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light'
+    : 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+</head>
+<body>
+<div id="graph"></div>
+<div id="sidebar">
+  <div id="theme-wrap" role="group" aria-label="Theme">
+    <button type="button" data-theme-choice="light">Light</button>
+    <button type="button" data-theme-choice="dark">Dark</button>
+    <button type="button" data-theme-choice="system">System</button>
+  </div>
+  <div id="search-wrap">
+    <input id="search" type="text" placeholder="Search nodes..." autocomplete="off">
+    <div id="search-results"></div>
+  </div>
+  <div id="info-panel">
+    <h3>Node Info</h3>
+    <div id="info-content"><span class="empty">Click a node to inspect it</span></div>
+  </div>
+  <div id="legend-wrap">
+    <h3>Communities</h3>
+    <div id="legend-controls">
+      <label><input type="checkbox" id="select-all-cb" checked onchange="toggleAllCommunities(!this.checked)">Select All</label>
+    </div>
+    <div id="legend"></div>
+  </div>
+  <div id="stats">50 nodes &middot; 92 edges &middot; 5 communities</div>
+</div>
+<script>
+
+function enableLegendGrouping(legend, setVisibility) {
+  function prefix(row) {
+    const label = row.querySelector('.legend-label').textContent.trim();
+    const words = label.split(/\s+/, 2);
+    return words.length < 2 || /^Community \d+$/.test(label) ? '' : words[0];
+  }
+  const counts = new Map();
+  for (const row of legend.children) {
+    const key = prefix(row);
+    if (key) counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  if (![...counts.values()].some(count => count > 1)) return;
+
+  const label = document.createElement('label');
+  label.className = 'legend-grouping';
+  const toggle = document.createElement('input');
+  toggle.type = 'checkbox';
+  label.append(toggle, ' Group by first word');
+  legend.before(label);
+  let flatOrder;
+  toggle.addEventListener('change', () => {
+    legend.classList.toggle('grouped', toggle.checked);
+    if (!toggle.checked) {
+      legend.replaceChildren(...flatOrder);
+      return;
+    }
+    // Snapshot the current drag order. Grouping never writes to local storage.
+    flatOrder = Array.from(legend.children);
+    const groups = new Map();
+    for (const row of flatOrder) {
+      const key = prefix(row);
+      if (!key || counts.get(key) < 2) continue;
+      if (!groups.has(key)) {
+        const group = document.createElement('details');
+        group.open = true;
+        const summary = document.createElement('summary');
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.setAttribute('aria-label', 'Show communities starting with ' + key);
+        checkbox.addEventListener('change', () => {
+          setVisibility(!checkbox.checked, group);
+        });
+        summary.append(checkbox, key + ' (' + counts.get(key) + ')');
+        group.append(summary);
+        row.before(group);
+        groups.set(key, group);
+      }
+      groups.get(key).append(row);
+    }
+    syncLegendGroups();
+  });
+}
+
+function syncLegendGroups() {
+  for (const group of document.querySelectorAll('#legend details')) {
+    const checkbox = group.querySelector('summary input');
+    const total = group.querySelectorAll('.legend-cb').length;
+    const visible = group.querySelectorAll('.legend-cb:checked').length;
+    checkbox.checked = visible === total;
+    checkbox.indeterminate = visible > 0 && visible < total;
+  }
+}
+
+function enableLegendReordering(legend) {
+  const rows = Array.from(legend.children);
+  const key = 'graphify-legend-order:' + location.pathname;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (Array.isArray(saved)) {
+      const remaining = new Map(rows.map(row => [row.dataset.community, row]));
+      for (const id of saved) {
+        if (remaining.has(id)) { legend.append(remaining.get(id)); remaining.delete(id); }
+      }
+      for (const row of remaining.values()) legend.append(row);
+    }
+  } catch (_) { /* Storage is optional for local HTML files. */ }
+  function move(row, before) {
+    legend.insertBefore(row, before);
+    const ids = Array.from(legend.children, item => item.dataset.community);
+    try { localStorage.setItem(key, JSON.stringify(ids)); } catch (_) {}
+  }
+  let dragged = null;
+  for (const row of rows) {
+    const grip = document.createElement('button');
+    grip.type = 'button';
+    grip.className = 'legend-grip';
+    grip.title = 'Drag to reorder, or use the up and down arrow keys';
+    grip.setAttribute('aria-label', 'Move ' + row.querySelector('.legend-label').textContent);
+    grip.textContent = '↕';
+    grip.draggable = true;
+    grip.addEventListener('click', event => event.stopPropagation());
+    grip.addEventListener('keydown', event => {
+      const up = event.key === 'ArrowUp', down = event.key === 'ArrowDown';
+      if (!up && !down) return;
+      event.preventDefault();
+      if (up && row.previousElementSibling) move(row, row.previousElementSibling);
+      if (down && row.nextElementSibling) move(row, row.nextElementSibling.nextElementSibling);
+      grip.focus();
+    });
+    grip.addEventListener('dragstart', event => {
+      dragged = row;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', row.dataset.community);
+    });
+    grip.addEventListener('dragend', () => { dragged = null; });
+    row.addEventListener('dragover', event => { if (dragged) event.preventDefault(); });
+    row.addEventListener('drop', event => {
+      if (!dragged || dragged === row) return;
+      event.preventDefault();
+      const rect = row.getBoundingClientRect();
+      move(dragged, event.clientY < rect.top + rect.height / 2 ? row : row.nextElementSibling);
+      dragged = null;
+    });
+    row.prepend(grip);
+  }
+}
+
+const RAW_NODES = [{"id": "slither:FjordAuction", "label": "FjordAuction", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 28.8, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordAuction", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 10}, {"id": "slither:SafeMath", "label": "SafeMath", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "SafeMath", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 2}, {"id": "slither:ERC20", "label": "ERC20", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "ERC20", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 4}, {"id": "slither:ERC20Burnable", "label": "ERC20Burnable", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "ERC20Burnable", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 1}, {"id": "slither:IERC20", "label": "IERC20", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "IERC20", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 2}, {"id": "slither:AuctionFactory", "label": "AuctionFactory", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 26.9, "font": {"size": 12, "color": "#ffffff"}, "title": "AuctionFactory", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 9}, {"id": "slither:FjordPoints", "label": "FjordPoints", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 34.4, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordPoints", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 13}, {"id": "slither:FjordStaking", "label": "FjordStaking", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 40.0, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordStaking", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 16}, {"id": "slither:EnumerableSet", "label": "EnumerableSet", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "EnumerableSet", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 1}, {"id": "slither:IFjordPoints", "label": "IFjordPoints", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "IFjordPoints", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 2}, {"id": "slither:SafeTransferLib", "label": "SafeTransferLib", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "SafeTransferLib", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 1}, {"id": "slither:IERC721", "label": "IERC721", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "IERC721", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 1}, {"id": "slither:ISablierV2Lockup", "label": "ISablierV2Lockup", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "ISablierV2Lockup", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 1}, {"id": "slither:FjordToken", "label": "FjordToken", "color": {"background": "#59A14F", "border": "#59A14F", "highlight": {"background": "#ffffff", "border": "#59A14F"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "FjordToken", "community": 4, "community_name": "EXTRACTED \u00b7 Slither", "source_file": "cards.json", "file_type": "document", "degree": 1}, {"id": "SystemArchitecture:AuctionFactory", "label": "AuctionFactory", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "AuctionFactory", "community": 0, "community_name": "INFERRED \u00b7 SystemArchitecture", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "SystemArchitecture:FjordAuction", "label": "FjordAuction", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordAuction", "community": 0, "community_name": "INFERRED \u00b7 SystemArchitecture", "source_file": "architecture.json", "file_type": "document", "degree": 4}, {"id": "SystemArchitecture:FjordPoints", "label": "FjordPoints", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordPoints", "community": 0, "community_name": "INFERRED \u00b7 SystemArchitecture", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "SystemArchitecture:FjordStaking", "label": "FjordStaking", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 19.4, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordStaking", "community": 0, "community_name": "INFERRED \u00b7 SystemArchitecture", "source_file": "architecture.json", "file_type": "document", "degree": 5}, {"id": "SystemArchitecture:FjordToken", "label": "FjordToken", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "FjordToken", "community": 0, "community_name": "INFERRED \u00b7 SystemArchitecture", "source_file": "architecture.json", "file_type": "document", "degree": 1}, {"id": "SystemArchitecture:IERC20", "label": "IERC20", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "IERC20", "community": 0, "community_name": "INFERRED \u00b7 SystemArchitecture", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "SystemArchitecture:IFjordPoints", "label": "IFjordPoints", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "IFjordPoints", "community": 0, "community_name": "INFERRED \u00b7 SystemArchitecture", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "SystemArchitecture:ISablierV2Lockup", "label": "ISablierV2Lockup", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "ISablierV2Lockup", "community": 0, "community_name": "INFERRED \u00b7 SystemArchitecture", "source_file": "architecture.json", "file_type": "document", "degree": 1}, {"id": "SystemArchitecture:ISablierV2LockupRecipient", "label": "ISablierV2LockupRecipient", "color": {"background": "#4E79A7", "border": "#4E79A7", "highlight": {"background": "#ffffff", "border": "#4E79A7"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "ISablierV2LockupRecipient", "community": 0, "community_name": "INFERRED \u00b7 SystemArchitecture", "source_file": "architecture.json", "file_type": "document", "degree": 1}, {"id": "AuctionSubsystem:AuctionFactory", "label": "AuctionFactory", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "AuctionFactory", "community": 1, "community_name": "INFERRED \u00b7 AuctionSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "AuctionSubsystem:FjordAuction", "label": "FjordAuction", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordAuction", "community": 1, "community_name": "INFERRED \u00b7 AuctionSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 6}, {"id": "AuctionSubsystem:FjordPoints", "label": "FjordPoints", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 23.1, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordPoints", "community": 1, "community_name": "INFERRED \u00b7 AuctionSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 7}, {"id": "AuctionSubsystem:FjordStaking", "label": "FjordStaking", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 25.0, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordStaking", "community": 1, "community_name": "INFERRED \u00b7 AuctionSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 8}, {"id": "AuctionSubsystem:FjordToken", "label": "FjordToken", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordToken", "community": 1, "community_name": "INFERRED \u00b7 AuctionSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "AuctionSubsystem:IERC20", "label": "IERC20", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "IERC20", "community": 1, "community_name": "INFERRED \u00b7 AuctionSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "AuctionSubsystem:IFjordPoints", "label": "IFjordPoints", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "IFjordPoints", "community": 1, "community_name": "INFERRED \u00b7 AuctionSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "AuctionSubsystem:ISablierV2Lockup", "label": "ISablierV2Lockup", "color": {"background": "#F28E2B", "border": "#F28E2B", "highlight": {"background": "#ffffff", "border": "#F28E2B"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "ISablierV2Lockup", "community": 1, "community_name": "INFERRED \u00b7 AuctionSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "StakingSubsystem:AuctionFactory", "label": "AuctionFactory", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "AuctionFactory", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "StakingSubsystem:FjordAuction", "label": "FjordAuction", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordAuction", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "StakingSubsystem:FjordPoints", "label": "FjordPoints", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordPoints", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 6}, {"id": "StakingSubsystem:FjordStaking", "label": "FjordStaking", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 26.9, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordStaking", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 9}, {"id": "StakingSubsystem:FjordToken", "label": "FjordToken", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "FjordToken", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "StakingSubsystem:IFjordPoints", "label": "IFjordPoints", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "IFjordPoints", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "StakingSubsystem:ISablierRecipient", "label": "ISablierRecipient", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "ISablierRecipient", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "StakingSubsystem:OwnerAccount", "label": "OwnerAccount", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "OwnerAccount", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "StakingSubsystem:RewardAdmin", "label": "RewardAdmin", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "RewardAdmin", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "StakingSubsystem:SablierLockup", "label": "SablierLockup", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "SablierLockup", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "StakingSubsystem:User", "label": "User", "color": {"background": "#E15759", "border": "#E15759", "highlight": {"background": "#ffffff", "border": "#E15759"}}, "size": 15.6, "font": {"size": 12, "color": "#ffffff"}, "title": "User", "community": 2, "community_name": "INFERRED \u00b7 StakingSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 3}, {"id": "PointsSubsystem:AuctionFactory", "label": "AuctionFactory", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "AuctionFactory", "community": 3, "community_name": "INFERRED \u00b7 PointsSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "PointsSubsystem:FjordAuction", "label": "FjordAuction", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 17.5, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordAuction", "community": 3, "community_name": "INFERRED \u00b7 PointsSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 4}, {"id": "PointsSubsystem:FjordPoints", "label": "FjordPoints", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 23.1, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordPoints", "community": 3, "community_name": "INFERRED \u00b7 PointsSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 7}, {"id": "PointsSubsystem:FjordStaking", "label": "FjordStaking", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 21.2, "font": {"size": 12, "color": "#ffffff"}, "title": "FjordStaking", "community": 3, "community_name": "INFERRED \u00b7 PointsSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 6}, {"id": "PointsSubsystem:FjordToken", "label": "FjordToken", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 11.9, "font": {"size": 0, "color": "#ffffff"}, "title": "FjordToken", "community": 3, "community_name": "INFERRED \u00b7 PointsSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 1}, {"id": "PointsSubsystem:IFjordPoints", "label": "IFjordPoints", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "IFjordPoints", "community": 3, "community_name": "INFERRED \u00b7 PointsSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "PointsSubsystem:ISablierV2Lockup", "label": "ISablierV2Lockup", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "ISablierV2Lockup", "community": 3, "community_name": "INFERRED \u00b7 PointsSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}, {"id": "PointsSubsystem:ISablierV2LockupRecipient", "label": "ISablierV2LockupRecipient", "color": {"background": "#76B7B2", "border": "#76B7B2", "highlight": {"background": "#ffffff", "border": "#76B7B2"}}, "size": 13.8, "font": {"size": 0, "color": "#ffffff"}, "title": "ISablierV2LockupRecipient", "community": 3, "community_name": "INFERRED \u00b7 PointsSubsystem", "source_file": "architecture.json", "file_type": "document", "degree": 2}];
+const RAW_EDGES = [{"from": "slither:FjordAuction", "to": "slither:FjordAuction", "label": "declaresState [#1]", "title": "declaresState [#1] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordAuction", "to": "slither:FjordAuction", "label": "writesState [#2, #3, #4, #5, #6]", "title": "writesState [#2, #3, #4, #5, #6] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordAuction", "to": "slither:FjordAuction", "label": "readsState [#3, #4, #5, #6]", "title": "readsState [#3, #4, #5, #6] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordAuction", "to": "slither:SafeMath", "label": "externalCalls [#2, #3, #4, #5, #6]", "title": "externalCalls [#2, #3, #4, #5, #6] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordAuction", "to": "slither:ERC20", "label": "externalCalls [#3, #4, #5]", "title": "externalCalls [#3, #4, #5] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordAuction", "to": "slither:ERC20Burnable", "label": "externalCalls [#5]", "title": "externalCalls [#5] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordAuction", "to": "slither:IERC20", "label": "externalCalls [#5, #6]", "title": "externalCalls [#5, #6] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:AuctionFactory", "to": "slither:AuctionFactory", "label": "declaresState [#7]", "title": "declaresState [#7] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:AuctionFactory", "to": "slither:AuctionFactory", "label": "writesState [#8, #10]", "title": "writesState [#8, #10] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:AuctionFactory", "to": "slither:AuctionFactory", "label": "readsState [#9, #11]", "title": "readsState [#9, #11] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:AuctionFactory", "to": "slither:AuctionFactory", "label": "modifiers [#10, #11]", "title": "modifiers [#10, #11] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:AuctionFactory", "to": "slither:IERC20", "label": "externalCalls [#11]", "title": "externalCalls [#11] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordPoints", "to": "slither:FjordPoints", "label": "declaresState [#12]", "title": "declaresState [#12] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordPoints", "to": "slither:FjordPoints", "label": "writesState [#13, #16, #18, #19, #20, #21, #22, #23, #24]", "title": "writesState [#13, #16, #18, #19, #20, #21, #22, #23, #24] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordPoints", "to": "slither:FjordPoints", "label": "readsState [#14, #15, #16, #21, #22, #23, #24]", "title": "readsState [#14, #15, #16, #21, #22, #23, #24] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordPoints", "to": "slither:FjordPoints", "label": "calls [#17]", "title": "calls [#17] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordPoints", "to": "slither:FjordPoints", "label": "modifiers [#18, #19, #20, #21, #22, #24]", "title": "modifiers [#18, #19, #20, #21, #22, #24] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordPoints", "to": "slither:ERC20", "label": "externalCalls [#13, #24]", "title": "externalCalls [#13, #24] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordPoints", "to": "slither:SafeMath", "label": "externalCalls [#16, #21, #22, #23]", "title": "externalCalls [#16, #21, #22, #23] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:FjordStaking", "label": "declaresState [#25]", "title": "declaresState [#25] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:FjordStaking", "label": "writesState [#26, #36, #37, #38, #39, #40, #41, #42, #44, #45, #46, #47, #48, #49]", "title": "writesState [#26, #36, #37, #38, #39, #40, #41, #42, #44, #45, #46, #47, #48, #49] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:FjordStaking", "label": "readsState [#27, #28, #31, #32, #33, #34, #35, #39, #40, #41, #42, #43, #44, #45, #46, #47, #48, #49, #50, #51, #54]", "title": "readsState [#27, #28, #31, #32, #33, #34, #35, #39, #40, #41, #42, #43, #44, #45, #46, #47, #48, #49, #50, #51, #54] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:FjordStaking", "label": "calls [#29, #30, #43, #45, #48, #49, #50, #54]", "title": "calls [#29, #30, #43, #45, #48, #49, #50, #54] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:FjordStaking", "label": "modifiers [#36, #37, #38, #39, #40, #41, #42, #43, #45, #46, #47, #50, #52, #53, #54]", "title": "modifiers [#36, #37, #38, #39, #40, #41, #42, #43, #45, #46, #47, #50, #52, #53, #54] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:EnumerableSet", "label": "externalCalls [#33, #40, #41, #42, #44, #45]", "title": "externalCalls [#33, #40, #41, #42, #44, #45] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:IFjordPoints", "label": "externalCalls [#40, #41, #42, #44, #45]", "title": "externalCalls [#40, #41, #42, #44, #45] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:SafeTransferLib", "label": "externalCalls [#40, #42, #46, #47, #50]", "title": "externalCalls [#40, #42, #46, #47, #50] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:IERC721", "label": "externalCalls [#41, #44]", "title": "externalCalls [#41, #44] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:ISablierV2Lockup", "label": "externalCalls [#41]", "title": "externalCalls [#41] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordStaking", "to": "slither:ERC20", "label": "externalCalls [#45, #48]", "title": "externalCalls [#45, #48] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:IFjordPoints", "to": "slither:FjordPoints", "label": "inheritedBy [#57]", "title": "inheritedBy [#57] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "slither:FjordToken", "to": "slither:ERC20", "label": "externalCalls [#56]", "title": "externalCalls [#56] [EXTRACTED]", "dashes": false, "width": 2, "color": {"opacity": 0.7}, "confidence": "EXTRACTED"}, {"from": "SystemArchitecture:AuctionFactory", "to": "SystemArchitecture:FjordAuction", "label": "truy\u1ec1n \u0111\u1ecba ch\u1ec9 FjordPoints v\u00e0 th\u00f4ng s\u1ed1 \u0111\u1ea5u gi\u00e1 [#2, #11]", "title": "truy\u1ec1n \u0111\u1ecba ch\u1ec9 FjordPoints v\u00e0 th\u00f4ng s\u1ed1 \u0111\u1ea5u gi\u00e1 [#2, #11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:AuctionFactory", "to": "SystemArchitecture:FjordAuction", "label": "t\u1ea1o h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 b\u1eb1ng new c\u00f3 salt [#11]", "title": "t\u1ea1o h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 b\u1eb1ng new c\u00f3 salt [#11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:AuctionFactory", "to": "SystemArchitecture:IERC20", "label": "AuctionFactory g\u1ecdi transferFrom tr\u00ean IERC20 \u0111\u1ec3 chuy\u1ec3n token \u0111\u1ea5u gi\u00e1 t\u1eeb ng\u01b0\u1eddi g\u1ecdi createAuction sang h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 m\u1edbi [#11]", "title": "AuctionFactory g\u1ecdi transferFrom tr\u00ean IERC20 \u0111\u1ec3 chuy\u1ec3n token \u0111\u1ea5u gi\u00e1 t\u1eeb ng\u01b0\u1eddi g\u1ecdi createAuction sang h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 m\u1edbi [#11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:FjordAuction", "to": "SystemArchitecture:FjordPoints", "label": "FjordAuction nh\u1eadn FjordPoints qua transferFrom khi bid trong th\u1eddi gian \u0111\u1ea5u gi\u00e1 v\u00e0 \u0111\u1ed1t to\u00e0n b\u1ed9 s\u1ed1 d\u01b0 FjordPoints khi auctionEnd n\u1ebfu totalBids l\u1edbn h\u01a1n 0 [#3, #5]", "title": "FjordAuction nh\u1eadn FjordPoints qua transferFrom khi bid trong th\u1eddi gian \u0111\u1ea5u gi\u00e1 v\u00e0 \u0111\u1ed1t to\u00e0n b\u1ed9 s\u1ed1 d\u01b0 FjordPoints khi auctionEnd n\u1ebfu totalBids l\u1edbn h\u01a1n 0 [#3, #5] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:FjordAuction", "to": "SystemArchitecture:IERC20", "label": "FjordAuction g\u1ecdi transfer tr\u00ean IERC20 \u0111\u1ec3 chuy\u1ec3n token \u0111\u1ea5u gi\u00e1 cho owner khi auctionEnd kh\u00f4ng c\u00f3 bid v\u00e0 chuy\u1ec3n s\u1ed1 claimable cho ng\u01b0\u1eddi bid khi claimTokens sau khi auctionEnd \u0111\u00e3 \u0111\u1eb7t ended [#5, #6]", "title": "FjordAuction g\u1ecdi transfer tr\u00ean IERC20 \u0111\u1ec3 chuy\u1ec3n token \u0111\u1ea5u gi\u00e1 cho owner khi auctionEnd kh\u00f4ng c\u00f3 bid v\u00e0 chuy\u1ec3n s\u1ed1 claimable cho ng\u01b0\u1eddi bid khi claimTokens sau khi auctionEnd \u0111\u00e3 \u0111\u1eb7t ended [#5, #6] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:FjordPoints", "to": "SystemArchitecture:FjordStaking", "label": "onlyStaking cho ph\u00e9p \u0111\u1ecba ch\u1ec9 staking g\u1ecdi [#12, #15, #19, #21, #22]", "title": "onlyStaking cho ph\u00e9p \u0111\u1ecba ch\u1ec9 staking g\u1ecdi [#12, #15, #19, #21, #22] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:FjordPoints", "to": "SystemArchitecture:IFjordPoints", "label": "tri\u1ec3n khai giao di\u1ec7n IFjordPoints [#12, #21, #22, #57]", "title": "tri\u1ec3n khai giao di\u1ec7n IFjordPoints [#12, #21, #22, #57] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:FjordStaking", "to": "SystemArchitecture:FjordToken", "label": "nh\u1eadn \u0111\u1ecba ch\u1ec9 token FJO l\u00e0m t\u00e0i s\u1ea3n stake [#26, #40]", "title": "nh\u1eadn \u0111\u1ecba ch\u1ec9 token FJO l\u00e0m t\u00e0i s\u1ea3n stake [#26, #40] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:FjordStaking", "to": "SystemArchitecture:IFjordPoints", "label": "g\u1ecdi onStaked khi stake v\u00e0 onUnstaked khi r\u00fat [#40, #42]", "title": "g\u1ecdi onStaked khi stake v\u00e0 onUnstaked khi r\u00fat [#40, #42] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:FjordStaking", "to": "SystemArchitecture:ISablierV2Lockup", "label": "g\u1ecdi isStream, getAsset v\u00e0 transferFrom stream [#41, #44]", "title": "g\u1ecdi isStream, getAsset v\u00e0 transferFrom stream [#41, #44] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "SystemArchitecture:FjordStaking", "to": "SystemArchitecture:ISablierV2LockupRecipient", "label": "tri\u1ec3n khai hook onStreamCanceled [#25, #52, #53, #54]", "title": "tri\u1ec3n khai hook onStreamCanceled [#25, #52, #53, #54] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:AuctionFactory", "to": "AuctionSubsystem:FjordAuction", "label": "t\u1ea1o h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 m\u1edbi v\u1edbi tham s\u1ed1 [#11]", "title": "t\u1ea1o h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 m\u1edbi v\u1edbi tham s\u1ed1 [#11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:AuctionFactory", "to": "AuctionSubsystem:FjordPoints", "label": "AuctionFactory truy\u1ec1n \u0111\u1ecba ch\u1ec9 FjordPoints \u0111ang l\u01b0u l\u00e0m tham s\u1ed1 cho constructor c\u1ee7a FjordAuction khi t\u1ea1o h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1, factory kh\u00f4ng g\u1ecdi tr\u1ef1c ti\u1ebfp FjordPoints. [#2, #7, #8, #11]", "title": "AuctionFactory truy\u1ec1n \u0111\u1ecba ch\u1ec9 FjordPoints \u0111ang l\u01b0u l\u00e0m tham s\u1ed1 cho constructor c\u1ee7a FjordAuction khi t\u1ea1o h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1, factory kh\u00f4ng g\u1ecdi tr\u1ef1c ti\u1ebfp FjordPoints. [#2, #7, #8, #11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:AuctionFactory", "to": "AuctionSubsystem:IERC20", "label": "AuctionFactory g\u1ecdi transferFrom \u0111\u1ec3 chuy\u1ec3n token \u0111\u1ea5u gi\u00e1 t\u1eeb ng\u01b0\u1eddi g\u1ecdi sang h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 m\u1edbi [#11]", "title": "AuctionFactory g\u1ecdi transferFrom \u0111\u1ec3 chuy\u1ec3n token \u0111\u1ea5u gi\u00e1 t\u1eeb ng\u01b0\u1eddi g\u1ecdi sang h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 m\u1edbi [#11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordAuction", "to": "AuctionSubsystem:FjordPoints", "label": "FjordAuction g\u1ecdi burn \u0111\u1ec3 \u0111\u1ed1t to\u00e0n b\u1ed9 s\u1ed1 d\u01b0 FjordPoints c\u1ee7a ch\u00ednh h\u1ee3p \u0111\u1ed3ng khi auctionEnd k\u1ebft th\u00fac \u0111\u1ea5u gi\u00e1 v\u00e0 totalBids kh\u00e1c 0. [#1, #5]", "title": "FjordAuction g\u1ecdi burn \u0111\u1ec3 \u0111\u1ed1t to\u00e0n b\u1ed9 s\u1ed1 d\u01b0 FjordPoints c\u1ee7a ch\u00ednh h\u1ee3p \u0111\u1ed3ng khi auctionEnd k\u1ebft th\u00fac \u0111\u1ea5u gi\u00e1 v\u00e0 totalBids kh\u00e1c 0. [#1, #5] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordAuction", "to": "AuctionSubsystem:FjordPoints", "label": "nh\u1eadn FjordPoints t\u1eeb ng\u01b0\u1eddi bid qua transferFrom [#3]", "title": "nh\u1eadn FjordPoints t\u1eeb ng\u01b0\u1eddi bid qua transferFrom [#3] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordAuction", "to": "AuctionSubsystem:FjordPoints", "label": "tr\u1ea3 FjordPoints cho ng\u01b0\u1eddi bid khi unbid [#4]", "title": "tr\u1ea3 FjordPoints cho ng\u01b0\u1eddi bid khi unbid [#4] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordAuction", "to": "AuctionSubsystem:IERC20", "label": "chuy\u1ec3n token cho owner khi auctionEnd \u0111\u01b0\u1ee3c g\u1ecdi t\u1ea1i ho\u1eb7c sau th\u1eddi \u0111i\u1ec3m k\u1ebft th\u00fac v\u00e0 totalBids b\u1eb1ng kh\u00f4ng. [#5]", "title": "chuy\u1ec3n token cho owner khi auctionEnd \u0111\u01b0\u1ee3c g\u1ecdi t\u1ea1i ho\u1eb7c sau th\u1eddi \u0111i\u1ec3m k\u1ebft th\u00fac v\u00e0 totalBids b\u1eb1ng kh\u00f4ng. [#5] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordAuction", "to": "AuctionSubsystem:IERC20", "label": "chuy\u1ec3n token theo claimable cho bidder khi \u0111\u1ea5u gi\u00e1 \u0111\u00e3 ended v\u00e0 bidder c\u00f3 bid kh\u00e1c kh\u00f4ng. [#6]", "title": "chuy\u1ec3n token theo claimable cho bidder khi \u0111\u1ea5u gi\u00e1 \u0111\u00e3 ended v\u00e0 bidder c\u00f3 bid kh\u00e1c kh\u00f4ng. [#6] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordPoints", "to": "AuctionSubsystem:FjordStaking", "label": "onlyStaking gi\u1edbi h\u1ea1n onStaked v\u00e0 onUnstaked [#15, #21, #22]", "title": "onlyStaking gi\u1edbi h\u1ea1n onStaked v\u00e0 onUnstaked [#15, #21, #22] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordStaking", "to": "AuctionSubsystem:FjordPoints", "label": "FjordStaking g\u1ecdi points.onStaked sau khi stake h\u1ee3p l\u1ec7 v\u00e0 trong stakeVested h\u1ee3p l\u1ec7, \u0111\u1ed3ng th\u1eddi g\u1ecdi points.onUnstaked trong c\u00e1c nh\u00e1nh r\u00fat h\u1ee3p l\u1ec7 c\u1ee7a unstake, unstakeVested v\u00e0 unstakeAll. [#40, #41, #42, #43, #44, #45]", "title": "FjordStaking g\u1ecdi points.onStaked sau khi stake h\u1ee3p l\u1ec7 v\u00e0 trong stakeVested h\u1ee3p l\u1ec7, \u0111\u1ed3ng th\u1eddi g\u1ecdi points.onUnstaked trong c\u00e1c nh\u00e1nh r\u00fat h\u1ee3p l\u1ec7 c\u1ee7a unstake, unstakeVested v\u00e0 unstakeAll. [#40, #41, #42, #43, #44, #45] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordStaking", "to": "AuctionSubsystem:FjordToken", "label": "FjordStaking nh\u1eadn FJO t\u1eeb ng\u01b0\u1eddi g\u1ecdi qua safeTransferFrom sau khi stake h\u1ee3p l\u1ec7 v\u00e0 tr\u01b0\u1edbc khi g\u1ecdi points.onStaked. [#40]", "title": "FjordStaking nh\u1eadn FJO t\u1eeb ng\u01b0\u1eddi g\u1ecdi qua safeTransferFrom sau khi stake h\u1ee3p l\u1ec7 v\u00e0 tr\u01b0\u1edbc khi g\u1ecdi points.onStaked. [#40] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordStaking", "to": "AuctionSubsystem:FjordToken", "label": "chuy\u1ec3n FJO tr\u1ea3 v\u1ec1 khi unstake v\u00e0 claim [#42, #46, #47]", "title": "chuy\u1ec3n FJO tr\u1ea3 v\u1ec1 khi unstake v\u00e0 claim [#42, #46, #47] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordStaking", "to": "AuctionSubsystem:FjordToken", "label": "nh\u1eadn FJO th\u01b0\u1edfng qua addReward [#50]", "title": "nh\u1eadn FJO th\u01b0\u1edfng qua addReward [#50] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordStaking", "to": "AuctionSubsystem:IFjordPoints", "label": "khai b\u00e1o points theo giao di\u1ec7n IFjordPoints [#25, #26, #57]", "title": "khai b\u00e1o points theo giao di\u1ec7n IFjordPoints [#25, #26, #57] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:FjordStaking", "to": "AuctionSubsystem:ISablierV2Lockup", "label": "\u0111\u1ecdc tr\u1ea1ng th\u00e1i stream v\u00e0 chuy\u1ec3n NFT vesting [#25, #26, #41, #44]", "title": "\u0111\u1ecdc tr\u1ea1ng th\u00e1i stream v\u00e0 chuy\u1ec3n NFT vesting [#25, #26, #41, #44] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:IFjordPoints", "to": "AuctionSubsystem:FjordPoints", "label": "FjordPoints k\u1ebf th\u1eeba giao di\u1ec7n IFjordPoints [#12, #57]", "title": "FjordPoints k\u1ebf th\u1eeba giao di\u1ec7n IFjordPoints [#12, #57] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "AuctionSubsystem:ISablierV2Lockup", "to": "AuctionSubsystem:FjordStaking", "label": "Hook onStreamCanceled c\u1ee7a FjordStaking gi\u1edbi h\u1ea1n g\u1ecdi b\u1edfi onlySablier, ch\u1ec9 cho ph\u00e9p msg.sender l\u00e0 \u0111\u1ecba ch\u1ec9 sablier [#25, #30, #31, #54]", "title": "Hook onStreamCanceled c\u1ee7a FjordStaking gi\u1edbi h\u1ea1n g\u1ecdi b\u1edfi onlySablier, ch\u1ec9 cho ph\u00e9p msg.sender l\u00e0 \u0111\u1ecba ch\u1ec9 sablier [#25, #30, #31, #54] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:AuctionFactory", "to": "StakingSubsystem:FjordAuction", "label": "t\u1ea1o m\u1edbi b\u1eb1ng l\u1ec7nh new v\u1edbi salt [#11]", "title": "t\u1ea1o m\u1edbi b\u1eb1ng l\u1ec7nh new v\u1edbi salt [#11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:AuctionFactory", "to": "StakingSubsystem:FjordPoints", "label": "truy\u1ec1n \u0111\u1ecba ch\u1ec9 FjordPoints khi t\u1ea1o \u0111\u1ea5u gi\u00e1 [#8, #11]", "title": "truy\u1ec1n \u0111\u1ecba ch\u1ec9 FjordPoints khi t\u1ea1o \u0111\u1ea5u gi\u00e1 [#8, #11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:FjordAuction", "to": "StakingSubsystem:FjordPoints", "label": "FjordAuction nh\u1eadn FjordPoints khi \u0111\u1eb7t gi\u00e1 qua transferFrom v\u00e0 \u0111\u1ed1t s\u1ed1 d\u01b0 FjordPoints khi k\u1ebft th\u00fac \u0111\u1ea5u gi\u00e1, ch\u1ec9 khi totalBids kh\u00e1c 0. [#3, #5]", "title": "FjordAuction nh\u1eadn FjordPoints khi \u0111\u1eb7t gi\u00e1 qua transferFrom v\u00e0 \u0111\u1ed1t s\u1ed1 d\u01b0 FjordPoints khi k\u1ebft th\u00fac \u0111\u1ea5u gi\u00e1, ch\u1ec9 khi totalBids kh\u00e1c 0. [#3, #5] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:FjordPoints", "to": "StakingSubsystem:FjordStaking", "label": "ch\u1ec9 \u0111\u1ecba ch\u1ec9 staking \u0111\u01b0\u1ee3c g\u1ecdi onStaked [#15, #19, #21]", "title": "ch\u1ec9 \u0111\u1ecba ch\u1ec9 staking \u0111\u01b0\u1ee3c g\u1ecdi onStaked [#15, #19, #21] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:FjordPoints", "to": "StakingSubsystem:IFjordPoints", "label": "hi\u1ec7n th\u1ef1c giao di\u1ec7n IFjordPoints [#12, #57]", "title": "hi\u1ec7n th\u1ef1c giao di\u1ec7n IFjordPoints [#12, #57] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:FjordStaking", "to": "StakingSubsystem:FjordToken", "label": "d\u00f9ng \u0111\u1ecba ch\u1ec9 token FJO \u0111\u01b0\u1ee3c truy\u1ec1n v\u00e0o [#26, #40]", "title": "d\u00f9ng \u0111\u1ecba ch\u1ec9 token FJO \u0111\u01b0\u1ee3c truy\u1ec1n v\u00e0o [#26, #40] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:FjordStaking", "to": "StakingSubsystem:IFjordPoints", "label": "FjordStaking g\u1ecdi onStaked khi stake v\u00e0 onUnstaked khi unstake, unstakeVested, unstakeAll [#40, #42, #43, #44, #45]", "title": "FjordStaking g\u1ecdi onStaked khi stake v\u00e0 onUnstaked khi unstake, unstakeVested, unstakeAll [#40, #42, #43, #44, #45] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:FjordStaking", "to": "StakingSubsystem:ISablierRecipient", "label": "hi\u1ec7n th\u1ef1c hook ISablierV2LockupRecipient [#25, #52, #54]", "title": "hi\u1ec7n th\u1ef1c hook ISablierV2LockupRecipient [#25, #52, #54] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:FjordStaking", "to": "StakingSubsystem:SablierLockup", "label": "g\u1ecdi isStream, getAsset v\u00e0 transferFrom [#41, #44]", "title": "g\u1ecdi isStream, getAsset v\u00e0 transferFrom [#41, #44] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:OwnerAccount", "to": "StakingSubsystem:AuctionFactory", "label": "\u0111\u1ed5i owner v\u00e0 g\u1ecdi createAuction [#10, #11]", "title": "\u0111\u1ed5i owner v\u00e0 g\u1ecdi createAuction [#10, #11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:OwnerAccount", "to": "StakingSubsystem:FjordPoints", "label": "\u0111\u1eb7t staking v\u00e0 setPointsPerEpoch [#19, #20]", "title": "\u0111\u1eb7t staking v\u00e0 setPointsPerEpoch [#19, #20] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:OwnerAccount", "to": "StakingSubsystem:FjordStaking", "label": "\u0111\u1eb7t rewardAdmin v\u00e0 th\u00eam ho\u1eb7c x\u00f3a ng\u01b0\u1eddi g\u1eedi Sablier \u0111\u01b0\u1ee3c \u1ee7y quy\u1ec1n [#27, #37, #38, #39]", "title": "\u0111\u1eb7t rewardAdmin v\u00e0 th\u00eam ho\u1eb7c x\u00f3a ng\u01b0\u1eddi g\u1eedi Sablier \u0111\u01b0\u1ee3c \u1ee7y quy\u1ec1n [#27, #37, #38, #39] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:RewardAdmin", "to": "StakingSubsystem:FjordStaking", "label": "g\u1ecdi addReward v\u1edbi quy\u1ec1n rewardAdmin [#28, #50]", "title": "g\u1ecdi addReward v\u1edbi quy\u1ec1n rewardAdmin [#28, #50] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:RewardAdmin", "to": "StakingSubsystem:FjordToken", "label": "RewardAdmin g\u1ecdi addReward, FjordStaking s\u1eed d\u1ee5ng safeTransferFrom tr\u00ean token FJO \u0111\u01b0\u1ee3c c\u1ea5u h\u00ecnh \u0111\u1ec3 chuy\u1ec3n t\u00e0i s\u1ea3n t\u1eeb rewardAdmin sang FjordStaking. [#25, #26, #50]", "title": "RewardAdmin g\u1ecdi addReward, FjordStaking s\u1eed d\u1ee5ng safeTransferFrom tr\u00ean token FJO \u0111\u01b0\u1ee3c c\u1ea5u h\u00ecnh \u0111\u1ec3 chuy\u1ec3n t\u00e0i s\u1ea3n t\u1eeb rewardAdmin sang FjordStaking. [#25, #26, #50] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:SablierLockup", "to": "StakingSubsystem:FjordStaking", "label": "FjordStaking tri\u1ec3n khai hook onStreamCanceled, hook n\u00e0y ch\u1ec9 ch\u1ea5p nh\u1eadn g\u1ecdi khi msg.sender l\u00e0 \u0111\u1ecba ch\u1ec9 sablier theo modifier onlySablier. M\u00e3 ngu\u1ed3n ch\u1ec9 th\u1ec3 hi\u1ec7n ph\u00eda nh\u1eadn, kh\u00f4ng th\u1ec3 hi\u1ec7n vi\u1ec7c SablierLockup th\u1ef1c s\u1ef1 g\u1ecdi hook. [#2, #4, #25, #26, #30, #31, #53, #54]", "title": "FjordStaking tri\u1ec3n khai hook onStreamCanceled, hook n\u00e0y ch\u1ec9 ch\u1ea5p nh\u1eadn g\u1ecdi khi msg.sender l\u00e0 \u0111\u1ecba ch\u1ec9 sablier theo modifier onlySablier. M\u00e3 ngu\u1ed3n ch\u1ec9 th\u1ec3 hi\u1ec7n ph\u00eda nh\u1eadn, kh\u00f4ng th\u1ec3 hi\u1ec7n vi\u1ec7c SablierLockup th\u1ef1c s\u1ef1 g\u1ecdi hook. [#2, #4, #25, #26, #30, #31, #53, #5", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:SablierLockup", "to": "StakingSubsystem:ISablierRecipient", "label": "FjordStaking tri\u1ec3n khai c\u00e1c hook onStreamWithdrawn, onStreamRenounced v\u00e0 onStreamCanceled c\u1ee7a ISablierV2LockupRecipient, c\u00e1c hook n\u00e0y ch\u1ec9 ch\u1ea5p nh\u1eadn g\u1ecdi khi msg.sender l\u00e0 \u0111\u1ecba ch\u1ec9 sablier. M\u00e3 ngu\u1ed3n ch\u1ec9 th\u1ec3 hi\u1ec7n ph\u00eda nh\u1eadn, kh\u00f4ng th\u1ec3 hi\u1ec7n vi\u1ec7c SablierLockup th\u1ef1c s\u1ef1 g\u1ecdi c\u00e1c hook. [#2, #4, #25, #26, #30, #31, #52, #53, #54]", "title": "FjordStaking tri\u1ec3n khai c\u00e1c hook onStreamWithdrawn, onStreamRenounced v\u00e0 onStreamCanceled c\u1ee7a ISablierV2LockupRecipient, c\u00e1c hook n\u00e0y ch\u1ec9 ch\u1ea5p nh\u1eadn g\u1ecdi khi msg.sender l\u00e0 \u0111\u1ecba ch\u1ec9 sablier. M\u00e3 ngu\u1ed3n ch\u1ec9 th\u1ec3 hi\u1ec7n ph\u00eda nh\u1eadn, kh\u00f4ng th\u1ec3 hi\u1ec7n vi\u1ec7c SablierLockup th", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:User", "to": "StakingSubsystem:FjordAuction", "label": "g\u1ecdi bid v\u00e0 unbid tr\u00ean \u0111\u1ea5u gi\u00e1 [#3, #4]", "title": "g\u1ecdi bid v\u00e0 unbid tr\u00ean \u0111\u1ea5u gi\u00e1 [#3, #4] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:User", "to": "StakingSubsystem:FjordPoints", "label": "g\u1ecdi claimPoints \u0111\u1ec3 nh\u1eadn \u0111i\u1ec3m [#24]", "title": "g\u1ecdi claimPoints \u0111\u1ec3 nh\u1eadn \u0111i\u1ec3m [#24] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "StakingSubsystem:User", "to": "StakingSubsystem:FjordStaking", "label": "g\u1ecdi stake, unstake v\u00e0 claimReward [#40, #42, #46]", "title": "g\u1ecdi stake, unstake v\u00e0 claimReward [#40, #42, #46] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:AuctionFactory", "to": "PointsSubsystem:FjordAuction", "label": "t\u1ea1o h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 m\u1edbi b\u1eb1ng new v\u1edbi salt [#11]", "title": "t\u1ea1o h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 m\u1edbi b\u1eb1ng new v\u1edbi salt [#11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:AuctionFactory", "to": "PointsSubsystem:FjordPoints", "label": "truy\u1ec1n \u0111\u1ecba ch\u1ec9 FjordPoints khi t\u1ea1o \u0111\u1ea5u gi\u00e1 [#8, #11]", "title": "truy\u1ec1n \u0111\u1ecba ch\u1ec9 FjordPoints khi t\u1ea1o \u0111\u1ea5u gi\u00e1 [#8, #11] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:FjordAuction", "to": "PointsSubsystem:FjordPoints", "label": "FjordAuction g\u1ecdi FjordPoints transferFrom \u0111\u1ec3 chuy\u1ec3n \u0111i\u1ec3m \u0111\u1eb7t gi\u00e1 t\u1eeb ng\u01b0\u1eddi bid v\u00e0o ch\u00ednh h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1. [#1, #2, #3]", "title": "FjordAuction g\u1ecdi FjordPoints transferFrom \u0111\u1ec3 chuy\u1ec3n \u0111i\u1ec3m \u0111\u1eb7t gi\u00e1 t\u1eeb ng\u01b0\u1eddi bid v\u00e0o ch\u00ednh h\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1. [#1, #2, #3] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:FjordAuction", "to": "PointsSubsystem:FjordPoints", "label": "H\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 \u0111\u1ed1t to\u00e0n b\u1ed9 s\u1ed1 d\u01b0 FjordPoints c\u1ee7a ch\u00ednh n\u00f3 khi auctionEnd \u0111\u01b0\u1ee3c g\u1ecdi sau th\u1eddi \u0111i\u1ec3m k\u1ebft th\u00fac, l\u1ea7n \u0111\u1ea7u ti\u00ean v\u00e0 totalBids kh\u00e1c 0. [#5]", "title": "H\u1ee3p \u0111\u1ed3ng \u0111\u1ea5u gi\u00e1 \u0111\u1ed1t to\u00e0n b\u1ed9 s\u1ed1 d\u01b0 FjordPoints c\u1ee7a ch\u00ednh n\u00f3 khi auctionEnd \u0111\u01b0\u1ee3c g\u1ecdi sau th\u1eddi \u0111i\u1ec3m k\u1ebft th\u00fac, l\u1ea7n \u0111\u1ea7u ti\u00ean v\u00e0 totalBids kh\u00e1c 0. [#5] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:FjordAuction", "to": "PointsSubsystem:FjordPoints", "label": "tra lai diem khi unbid [#4]", "title": "tra lai diem khi unbid [#4] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:FjordPoints", "to": "PointsSubsystem:FjordStaking", "label": "chi cho phep staking goi qua onlyStaking [#15, #19, #21, #22]", "title": "chi cho phep staking goi qua onlyStaking [#15, #19, #21, #22] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:FjordStaking", "to": "PointsSubsystem:FjordPoints", "label": "luu tham chieu diem qua constructor [#25, #26]", "title": "luu tham chieu diem qua constructor [#25, #26] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:FjordStaking", "to": "PointsSubsystem:FjordToken", "label": "chuy\u1ec3n FJO khi stake, unstake v\u00e0 nh\u1eadn th\u01b0\u1edfng qua claim [#40, #42, #45, #46, #47]", "title": "chuy\u1ec3n FJO khi stake, unstake v\u00e0 nh\u1eadn th\u01b0\u1edfng qua claim [#40, #42, #45, #46, #47] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:FjordStaking", "to": "PointsSubsystem:IFjordPoints", "label": "FjordStaking g\u1ecdi onStaked khi stake v\u00e0 stakeVested, g\u1ecdi onUnstaked khi unstake v\u00e0 unstakeAll, v\u00e0 qua _unstakeVested t\u1eeb unstakeVested ho\u1eb7c onStreamCanceled [#40, #41, #42, #44, #45, #54, #57]", "title": "FjordStaking g\u1ecdi onStaked khi stake v\u00e0 stakeVested, g\u1ecdi onUnstaked khi unstake v\u00e0 unstakeAll, v\u00e0 qua _unstakeVested t\u1eeb unstakeVested ho\u1eb7c onStreamCanceled [#40, #41, #42, #44, #45, #54, #57] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:FjordStaking", "to": "PointsSubsystem:ISablierV2Lockup", "label": "ki\u1ec3m tra stream l\u1ea5y t\u00e0i s\u1ea3n v\u00e0 chuy\u1ec3n NFT [#41, #44]", "title": "ki\u1ec3m tra stream l\u1ea5y t\u00e0i s\u1ea3n v\u00e0 chuy\u1ec3n NFT [#41, #44] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:FjordStaking", "to": "PointsSubsystem:ISablierV2LockupRecipient", "label": "FjordStaking tri\u1ec3n khai c\u00e1c hook onStreamWithdrawn, onStreamRenounced v\u00e0 onStreamCanceled c\u1ee7a ISablierV2LockupRecipient, nh\u01b0ng m\u00e3 ch\u1ec9 cho th\u1ea5y khai b\u00e1o tri\u1ec3n khai \u1edf ph\u00eda nh\u1eadn v\u00e0 kh\u00f4ng cho th\u1ea5y vi\u1ec7c b\u00ean th\u1ee9 ba th\u1ef1c s\u1ef1 g\u1ecdi c\u00e1c hook n\u00e0y. [#25, #52, #54]", "title": "FjordStaking tri\u1ec3n khai c\u00e1c hook onStreamWithdrawn, onStreamRenounced v\u00e0 onStreamCanceled c\u1ee7a ISablierV2LockupRecipient, nh\u01b0ng m\u00e3 ch\u1ec9 cho th\u1ea5y khai b\u00e1o tri\u1ec3n khai \u1edf ph\u00eda nh\u1eadn v\u00e0 kh\u00f4ng cho th\u1ea5y vi\u1ec7c b\u00ean th\u1ee9 ba th\u1ef1c s\u1ef1 g\u1ecdi c\u00e1c hook n\u00e0y. [#25, #52, #54] [INFE", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:IFjordPoints", "to": "PointsSubsystem:FjordPoints", "label": "FjordPoints ke thua giao dien [#12, #57]", "title": "FjordPoints ke thua giao dien [#12, #57] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}, {"from": "PointsSubsystem:ISablierV2Lockup", "to": "PointsSubsystem:ISablierV2LockupRecipient", "label": "hook c\u1ee7a FjordStaking ch\u1ec9 ch\u1ea5p nh\u1eadn g\u1ecdi khi msg.sender l\u00e0 \u0111\u1ecba ch\u1ec9 sablier qua onlySablier [#31, #52, #54]", "title": "hook c\u1ee7a FjordStaking ch\u1ec9 ch\u1ea5p nh\u1eadn g\u1ecdi khi msg.sender l\u00e0 \u0111\u1ecba ch\u1ec9 sablier qua onlySablier [#31, #52, #54] [INFERRED]", "dashes": true, "width": 1, "color": {"opacity": 0.35}, "confidence": "INFERRED"}];
+const LEGEND = [{"cid": 0, "color": "#4E79A7", "label": "INFERRED \u00b7 SystemArchitecture", "count": 9}, {"cid": 1, "color": "#F28E2B", "label": "INFERRED \u00b7 AuctionSubsystem", "count": 8}, {"cid": 2, "color": "#E15759", "label": "INFERRED \u00b7 StakingSubsystem", "count": 11}, {"cid": 3, "color": "#76B7B2", "label": "INFERRED \u00b7 PointsSubsystem", "count": 8}, {"cid": 4, "color": "#59A14F", "label": "EXTRACTED \u00b7 Slither", "count": 14}];
+
+// HTML-escape helper — prevents XSS when injecting graph data into innerHTML
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Build vis datasets
+const nodesDS = new vis.DataSet(RAW_NODES.map((n, i) => ({
+  id: n.id, label: n.label, color: n.color, size: n.size,
+  font: n.font, title: n.title,
+  // Fermat/golden-angle spiral seed positions (#3699): spreading nodes out
+  // before physics runs keeps avoidOverlap from computing near-zero-distance
+  // repulsion that blows the BarnesHut recursion into a stack overflow on large
+  // graphs. `i` is the map index — physics still settles small graphs identically.
+  x: 30 * Math.sqrt(i) * Math.cos(i * 2.4),
+  y: 30 * Math.sqrt(i) * Math.sin(i * 2.4),
+  community: n.community, community_name: n.community_name,
+  source_file: n.source_file, file_type: n.file_type, degree: n.degree,
+  member_count: n.member_count,
+})));
+
+const edgesDS = new vis.DataSet(RAW_EDGES.map((e, i) => ({
+  id: i, from: e.from, to: e.to,
+  label: '',
+  title: e.title,
+  dashes: e.dashes,
+  width: e.width,
+  color: e.color,
+  arrows: { to: { enabled: true, scaleFactor: 0.5 } },
+})));
+
+const container = document.getElementById('graph');
+const network = new vis.Network(container, { nodes: nodesDS, edges: edgesDS }, {
+  physics: {
+    enabled: true,
+    solver: 'forceAtlas2Based',
+    forceAtlas2Based: {
+      gravitationalConstant: -60,
+      centralGravity: 0.005,
+      springLength: 120,
+      springConstant: 0.08,
+      damping: 0.4,
+      avoidOverlap: 0.8,
+    },
+    stabilization: { iterations: 200, fit: true },
+  },
+  interaction: {
+    hover: true,
+    tooltipDelay: 100,
+    hideEdgesOnDrag: true,
+    navigationButtons: false,
+    keyboard: false,
+  },
+  nodes: { shape: 'dot', borderWidth: 1.5 },
+  edges: { smooth: { type: 'continuous', roundness: 0.2 }, selectionWidth: 3 },
+});
+
+// Theme toggle (#3894): Light / Dark / System, persisted in localStorage.
+const THEME_KEY = 'graphify-theme';
+const themeMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+let themeLabelColor = '#ffffff';  // matches the per-node font color set in Python
+function themePref() {
+  let p = null;
+  try { p = localStorage.getItem(THEME_KEY); } catch (e) {}
+  return (p === 'light' || p === 'dark' || p === 'system') ? p : null;
+}
+function applyTheme(pref) {
+  const t = pref === 'light' ? 'light' : (pref === 'system' && themeMQ && themeMQ.matches) ? 'light' : 'dark';
+  const root = document.documentElement;
+  if (!root) return;
+  root.setAttribute('data-theme', t);
+  document.querySelectorAll('[data-theme-choice]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.themeChoice === (pref || 'dark')));
+  });
+  const labelColor = getComputedStyle(root).getPropertyValue('--node-label').trim();
+  if (labelColor && labelColor !== themeLabelColor) {
+    themeLabelColor = labelColor;
+    nodesDS.update(nodesDS.get().map(n => ({ id: n.id, font: Object.assign({}, n.font, { color: labelColor }) })));
+  }
+}
+document.querySelectorAll('[data-theme-choice]').forEach(b => {
+  b.addEventListener('click', () => {
+    const pref = b.dataset.themeChoice;
+    try { localStorage.setItem(THEME_KEY, pref); } catch (e) {}
+    applyTheme(pref);
+  });
+});
+if (themeMQ) {
+  const onSchemeChange = () => { if (themePref() === 'system') applyTheme('system'); };
+  if (themeMQ.addEventListener) themeMQ.addEventListener('change', onSchemeChange);
+  else if (themeMQ.addListener) themeMQ.addListener(onSchemeChange);
+}
+applyTheme(themePref());
+
+network.once('stabilizationIterationsDone', () => {
+  network.setOptions({ physics: { enabled: false } });
+});
+
+function showInfo(nodeId) {
+  const n = nodesDS.get(nodeId);
+  if (!n) return;
+  const neighborIds = network.getConnectedNodes(nodeId);
+  const neighborItems = neighborIds.map(nid => {
+    const nb = nodesDS.get(nid);
+    const color = nb ? nb.color.background : '#555';
+    return `<span class="neighbor-link" style="border-left-color:${esc(color)}" data-nid="${esc(nid)}">${esc(nb ? nb.label : nid)}</span>`;
+  }).join('');
+  const isMetaNode = !n.file_type && !n.source_file;
+  let html = `<div class="field"><b>${esc(n.label)}</b></div>`;
+  if (!isMetaNode) {
+    html += `<div class="field">Type: ${esc(n.file_type || 'unknown')}</div>`;
+  }
+  html += `<div class="field">Community: ${esc(n.community_name || '')}</div>`;
+  if (!isMetaNode) {
+    html += `<div class="field">Source: ${esc(n.source_file || '-')}</div>`;
+  } else if (n.member_count !== undefined && n.member_count !== null) {
+    html += `<div class="field">Members: ${esc(n.member_count)}</div>`;
+  }
+  html += `<div class="field">Degree: ${n.degree}</div>`;
+  if (neighborIds.length) {
+    html += `<div class="field" style="margin-top:8px;color:var(--text-2);font-size:11px">Neighbors (${neighborIds.length})</div><div id="neighbors-list">${neighborItems}</div>`;
+  }
+  document.getElementById('info-content').innerHTML = html;
+}
+
+function focusNode(nodeId) {
+  network.focus(nodeId, { scale: 1.4, animation: true });
+  network.selectNodes([nodeId]);
+  showInfo(nodeId);
+}
+
+// Neighbor links use a data attribute + one delegated listener rather than an
+// inline onclick. A node id/label sourced from a document or a scraped URL
+// (graphify add) can contain a double-quote; dropping the stringified id
+// unescaped into a quoted onclick both broke every link and allowed a hostile
+// source to inject an event handler into the local report (stored XSS, #1838).
+// esc() on data-nid keeps the value inside the attribute; the listener reads it
+// back verbatim. Bound to document so it survives the innerHTML rebuild that
+// recreates #neighbors-list on each showInfo().
+document.addEventListener('click', e => {
+  const el = e.target.closest('.neighbor-link');
+  if (el && el.dataset.nid !== undefined) focusNode(el.dataset.nid);
+});
+
+// Sidebar tooltips reuse vis-network's .vis-tooltip style and 100ms tooltipDelay.
+// Names get one only when CSS ellipsis truncates them (the full text is still in
+// the DOM); counts always get one, to say what the number is. Text is set with
+// textContent only (labels are untrusted). Delegated on document so rows rebuilt
+// later (search results, showInfo()) are covered.
+const sidebarTip = document.createElement('div');
+sidebarTip.className = 'vis-tooltip';
+sidebarTip.style.cssText = 'white-space: normal; max-width: 360px; overflow-wrap: break-word;';
+document.body.appendChild(sidebarTip);
+let sidebarTipTimer = null;
+let sidebarTipEl = null;    // element whose text the tooltip shows
+let sidebarTipZone = null;  // element the pointer must leave to hide it
+function hideSidebarTip() {
+  clearTimeout(sidebarTipTimer);
+  sidebarTip.style.visibility = 'hidden';
+  sidebarTip.textContent = '';
+  sidebarTipEl = sidebarTipZone = null;
+}
+document.addEventListener('mouseover', e => {
+  const zone = e.target.closest && e.target.closest('.legend-count, .legend-item, .search-item, .neighbor-link');
+  // Anywhere on a legend row except its count (dot, checkbox, gaps, padding)
+  // stands for the row's name, so moving within the row never re-triggers it.
+  const el = zone && zone.classList.contains('legend-item') ? zone.querySelector('.legend-label') : zone;
+  if (!el || el === sidebarTipEl) return;
+  hideSidebarTip();
+  const isCount = el.classList.contains('legend-count');
+  if (!isCount && el.scrollWidth <= el.clientWidth) return;
+  const text = isCount ? `${el.textContent} ${el.textContent === '1' ? 'node' : 'nodes'}` : el.textContent;
+  sidebarTipEl = el;
+  sidebarTipZone = zone;
+  const x = e.clientX, y = e.clientY;
+  sidebarTipTimer = setTimeout(() => {
+    sidebarTip.textContent = text;
+    sidebarTip.style.left = sidebarTip.style.top = '0px';  // measure at full max-width
+    sidebarTip.style.visibility = 'visible';
+    const w = sidebarTip.offsetWidth, h = sidebarTip.offsetHeight;
+    sidebarTip.style.left = Math.max(4, Math.min(x + 12, window.innerWidth - w - 4)) + 'px';
+    sidebarTip.style.top = (y + 16 + h > window.innerHeight ? Math.max(4, y - h - 8) : y + 16) + 'px';
+  }, 100);
+});
+document.addEventListener('mouseout', e => {
+  if (sidebarTipZone && !sidebarTipZone.contains(e.relatedTarget)) hideSidebarTip();
+});
+// A click rebuilds or hides the row (showInfo(), search pick) without a mouseout.
+document.addEventListener('mousedown', hideSidebarTip);
+
+// Track hovered node — hover detection is more reliable than click params
+let hoveredNodeId = null;
+network.on('hoverNode', params => {
+  hoveredNodeId = params.node;
+  container.style.cursor = 'pointer';
+});
+network.on('blurNode', () => {
+  hoveredNodeId = null;
+  container.style.cursor = 'default';
+});
+container.addEventListener('click', () => {
+  if (hoveredNodeId !== null) {
+    showInfo(hoveredNodeId);
+    network.selectNodes([hoveredNodeId]);
+  }
+});
+network.on('click', params => {
+  if (params.nodes.length > 0) {
+    showInfo(params.nodes[0]);
+  } else if (hoveredNodeId === null) {
+    document.getElementById('info-content').innerHTML = '<span class="empty">Click a node to inspect it</span>';
+  }
+});
+
+const searchInput = document.getElementById('search');
+const searchResults = document.getElementById('search-results');
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.toLowerCase().trim();
+  searchResults.innerHTML = '';
+  if (!q) { searchResults.style.display = 'none'; return; }
+  const matches = RAW_NODES.filter(n => n.label.toLowerCase().includes(q)).slice(0, 20);
+  if (!matches.length) { searchResults.style.display = 'none'; return; }
+  searchResults.style.display = 'block';
+  matches.forEach(n => {
+    const el = document.createElement('div');
+    el.className = 'search-item';
+    el.textContent = n.label;
+    el.style.borderLeft = `3px solid ${n.color.background}`;
+    el.style.paddingLeft = '8px';
+    el.onclick = () => {
+      network.focus(n.id, { scale: 1.5, animation: true });
+      network.selectNodes([n.id]);
+      showInfo(n.id);
+      searchResults.style.display = 'none';
+      searchInput.value = '';
+    };
+    searchResults.appendChild(el);
+  });
+});
+document.addEventListener('click', e => {
+  if (!searchResults.contains(e.target) && e.target !== searchInput)
+    searchResults.style.display = 'none';
+});
+
+const hiddenCommunities = new Set();
+
+const selectAllCb = document.getElementById('select-all-cb');
+
+function updateSelectAllState() {
+  syncLegendGroups();
+  const total = LEGEND.length;
+  const hidden = hiddenCommunities.size;
+  selectAllCb.checked = hidden === 0;
+  selectAllCb.indeterminate = hidden > 0 && hidden < total;
+}
+
+function toggleAllCommunities(hide, scope = document) {
+  const selected = new Set();
+  scope.querySelectorAll('.legend-item').forEach(item => {
+    selected.add(item.dataset.community);
+    hide ? item.classList.add('dimmed') : item.classList.remove('dimmed');
+  });
+  scope.querySelectorAll('.legend-cb').forEach(cb => {
+    cb.checked = !hide;
+  });
+  LEGEND.forEach(c => {
+    if (!selected.has(String(c.cid))) return;
+    if (hide) hiddenCommunities.add(c.cid); else hiddenCommunities.delete(c.cid);
+  });
+  const updates = RAW_NODES
+    .filter(n => scope === document || selected.has(String(n.community)))
+    .map(n => ({ id: n.id, hidden: hide }));
+  nodesDS.update(updates);
+  updateSelectAllState();
+}
+
+const legendEl = document.getElementById('legend');
+LEGEND.forEach(c => {
+  const item = document.createElement('div');
+  item.className = 'legend-item';
+  item.dataset.community = String(c.cid);
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.className = 'legend-cb';
+  cb.checked = true;
+  cb.addEventListener('change', (e) => {
+    e.stopPropagation();
+    if (cb.checked) {
+      hiddenCommunities.delete(c.cid);
+      item.classList.remove('dimmed');
+    } else {
+      hiddenCommunities.add(c.cid);
+      item.classList.add('dimmed');
+    }
+    const updates = RAW_NODES
+      .filter(n => n.community === c.cid)
+      .map(n => ({ id: n.id, hidden: !cb.checked }));
+    nodesDS.update(updates);
+    updateSelectAllState();
+  });
+  item.innerHTML = `<div class="legend-dot" style="background:${c.color}"></div>
+    <span class="legend-label">${c.label}</span>
+    <span class="legend-count">${c.count}</span>`;
+  item.prepend(cb);
+  item.onclick = (e) => {
+    if (e.target === cb) return;
+    cb.checked = !cb.checked;
+    cb.dispatchEvent(new Event('change'));
+  };
+  legendEl.appendChild(item);
+});
+enableLegendReordering(legendEl);
+enableLegendGrouping(legendEl, toggleAllCommunities);
+</script>
+<script>
+// Render hyperedges as shaded regions
+const hyperedges = [];
+let showHulls = true;
+function toggleHulls(visible) {
+    showHulls = Boolean(visible);
+    if (typeof network !== 'undefined' && network && typeof network.redraw === 'function') {
+        network.redraw();
+    }
+}
+// afterDrawing passes ctx already transformed to network coordinate space.
+// Draw node positions raw — no manual pan/zoom/DPR math needed.
+
+// Andrew's monotone chain. Returns the hull in counter-clockwise order, which
+// is what the perimeter must be traced in. Collinear and duplicate points
+// collapse to the extremes, so degenerate member sets render as a segment
+// rather than a zero-area crossed path.
+function convexHull(pts) {
+    const p = pts.slice().sort((a, b) => (a.x - b.x) || (a.y - b.y));
+    if (p.length < 3) return p;
+    const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    const build = seq => {
+        const out = [];
+        for (const q of seq) {
+            while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], q) <= 0) out.pop();
+            out.push(q);
+        }
+        out.pop();
+        return out;
+    };
+    const hull = build(p).concat(build(p.slice().reverse()));
+    return hull.length >= 3 ? hull : p;
+}
+network.on('afterDrawing', function(ctx) {
+    if (!showHulls || !hyperedges.length) return;
+    const hullAlpha = Math.max(0.01, Math.min(0.12, 6 / hyperedges.length));
+    hyperedges.forEach(h => {
+        // Legend toggles only set `hidden` on nodes; getPositions() still
+        // returns them, so skip hidden members or their hull lingers.
+        const positions = h.nodes
+            .filter(nid => { const n = nodesDS.get(nid); return n && n.hidden !== true; })
+            .map(nid => network.getPositions([nid])[nid])
+            .filter(p => p !== undefined);
+        if (positions.length < 2) return;
+        ctx.save();
+        ctx.globalAlpha = hullAlpha;
+        ctx.fillStyle = '#6366f1';
+        ctx.strokeStyle = '#6366f1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        // Centroid and expanded hull in network coordinates.
+        // The perimeter must follow hull order, not h.nodes order: tracing the
+        // raw member order self-intersects whenever the layout does not happen
+        // to place members in angular order, filling as crossed wedges.
+        const cx = positions.reduce((s, p) => s + p.x, 0) / positions.length;
+        const cy = positions.reduce((s, p) => s + p.y, 0) / positions.length;
+        const hull = convexHull(positions);
+        const expanded = hull.map(p => ({
+            x: cx + (p.x - cx) * 1.15,
+            y: cy + (p.y - cy) * 1.15
+        }));
+        ctx.moveTo(expanded[0].x, expanded[0].y);
+        expanded.slice(1).forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 0.4;
+        ctx.stroke();
+        // Label
+        ctx.globalAlpha = 0.8;
+        ctx.fillStyle = '#4f46e5';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(h.label, cx, cy - 5);
+        ctx.restore();
+    });
+});
+</script>
+<script>
+  (() => {
+    const details = new Map([["slither:FjordAuction",["Tên xuất hiện trong dữ kiện Slither của các card sau","#1 · src/FjordAuction.sol:FjordAuction#header · L13–119","#2 · src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256) · L120–137","#3 · src/FjordAuction.sol:FjordAuction.bid(uint256) · L143–153","#4 · src/FjordAuction.sol:FjordAuction.unbid(uint256) · L159–176","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#6 · src/FjordAuction.sol:FjordAuction.claimTokens() · L207–222"]],["slither:SafeMath",["Tên xuất hiện trong dữ kiện Slither của các card sau","#2 · src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256) · L120–137","#3 · src/FjordAuction.sol:FjordAuction.bid(uint256) · L143–153","#4 · src/FjordAuction.sol:FjordAuction.unbid(uint256) · L159–176","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#6 · src/FjordAuction.sol:FjordAuction.claimTokens() · L207–222","#16 · src/FjordPoints.sol:FjordPoints.updatePendingPoints · L146–153","#21 · src/FjordPoints.sol:FjordPoints.onStaked(address,uint256) · L197–207","#22 · src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256) · L214–227","#23 · src/FjordPoints.sol:FjordPoints.distributePoints() · L232–248"]],["slither:ERC20",["Tên xuất hiện trong dữ kiện Slither của các card sau","#3 · src/FjordAuction.sol:FjordAuction.bid(uint256) · L143–153","#4 · src/FjordAuction.sol:FjordAuction.unbid(uint256) · L159–176","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#13 · src/FjordPoints.sol:FjordPoints.constructor() · L118–122","#24 · src/FjordPoints.sol:FjordPoints.claimPoints() · L253–261","#45 · src/FjordStaking.sol:FjordStaking.unstakeAll() · L570–607","#48 · src/FjordStaking.sol:FjordStaking._checkEpochRollover() · L691–724","#56 · src/FjordToken.sol:FjordToken.constructor() · L7–9"]],["slither:ERC20Burnable",["Tên xuất hiện trong dữ kiện Slither của các card sau","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202"]],["slither:IERC20",["Tên xuất hiện trong dữ kiện Slither của các card sau","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#6 · src/FjordAuction.sol:FjordAuction.claimTokens() · L207–222","#11 · src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32) · L52–66"]],["slither:AuctionFactory",["Tên xuất hiện trong dữ kiện Slither của các card sau","#7 · src/FjordAuctionFactory.sol:AuctionFactory#header · L11–23","#8 · src/FjordAuctionFactory.sol:AuctionFactory.constructor(address) · L24–29","#9 · src/FjordAuctionFactory.sol:AuctionFactory.onlyOwner · L34–39","#10 · src/FjordAuctionFactory.sol:AuctionFactory.setOwner(address) · L41–44","#11 · src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32) · L52–66"]],["slither:FjordPoints",["Tên xuất hiện trong dữ kiện Slither của các card sau","#12 · src/FjordPoints.sol:FjordPoints#header · L14–117","#13 · src/FjordPoints.sol:FjordPoints.constructor() · L118–122","#14 · src/FjordPoints.sol:FjordPoints.onlyOwner · L127–130","#15 · src/FjordPoints.sol:FjordPoints.onlyStaking · L135–140","#16 · src/FjordPoints.sol:FjordPoints.updatePendingPoints · L146–153","#17 · src/FjordPoints.sol:FjordPoints.checkDistribution · L158–161","#18 · src/FjordPoints.sol:FjordPoints.setOwner(address) · L163–166","#19 · src/FjordPoints.sol:FjordPoints.setStakingContract(address) · L172–178","#20 · src/FjordPoints.sol:FjordPoints.setPointsPerEpoch(uint256) · L184–190","#21 · src/FjordPoints.sol:FjordPoints.onStaked(address,uint256) · L197–207","#22 · src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256) · L214–227","#23 · src/FjordPoints.sol:FjordPoints.distributePoints() · L232–248","#24 · src/FjordPoints.sol:FjordPoints.claimPoints() · L253–261","#57 · src/interfaces/IFjordPoints.sol:IFjordPoints#header · L4–7"]],["slither:FjordStaking",["Tên xuất hiện trong dữ kiện Slither của các card sau","#25 · src/FjordStaking.sol:FjordStaking#header · L35–280","#26 · src/FjordStaking.sol:FjordStaking.constructor(address,address,address,address,address) · L281–303","#27 · src/FjordStaking.sol:FjordStaking.onlyOwner · L305–308","#28 · src/FjordStaking.sol:FjordStaking.onlyRewardAdmin · L310–313","#29 · src/FjordStaking.sol:FjordStaking.checkEpochRollover · L315–318","#30 · src/FjordStaking.sol:FjordStaking.redeemPendingRewards · L320–323","#31 · src/FjordStaking.sol:FjordStaking.onlySablier · L325–328","#32 · src/FjordStaking.sol:FjordStaking.getEpoch(uint256) · L330–333","#33 · src/FjordStaking.sol:FjordStaking.getActiveDeposits(address) · L335–337","#34 · src/FjordStaking.sol:FjordStaking.getStreamData(address,uint256) · L339–341","#35 · src/FjordStaking.sol:FjordStaking.getStreamOwner(uint256) · L343–345","#36 · src/FjordStaking.sol:FjordStaking.setOwner(address) · L347–350","#37 · src/FjordStaking.sol:FjordStaking.setRewardAdmin(address) · L352–355","#38 · src/FjordStaking.sol:FjordStaking.addAuthorizedSablierSender(address) · L357–359","#39 · src/FjordStaking.sol:FjordStaking.removeAuthorizedSablierSender(address) · L361–363","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#42 · src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256) · L449–494","#43 · src/FjordStaking.sol:FjordStaking.unstakeVested(uint256) · L502–518","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564","#45 · src/FjordStaking.sol:FjordStaking.unstakeAll() · L570–607","#46 · src/FjordStaking.sol:FjordStaking.claimReward(bool) · L616–657","#47 · src/FjordStaking.sol:FjordStaking.completeClaimRequest() · L662–687","#48 · src/FjordStaking.sol:FjordStaking._checkEpochRollover() · L691–724","#49 · src/FjordStaking.sol:FjordStaking._redeem(address) · L729–749","#50 · src/FjordStaking.sol:FjordStaking.addReward(uint256) · L755–768","#51 · src/FjordStaking.sol:FjordStaking.calculateReward(uint256,uint16,uint16) · L775–782","#52 · src/FjordStaking.sol:FjordStaking.onStreamWithdrawn(uint256,address,address,uint128) · L792–799","#53 · src/FjordStaking.sol:FjordStaking.onStreamRenounced(uint256) · L809–811","#54 · src/FjordStaking.sol:FjordStaking.onStreamCanceled(uint256,address,uint128,uint128) · L823–843"]],["slither:EnumerableSet",["Tên xuất hiện trong dữ kiện Slither của các card sau","#33 · src/FjordStaking.sol:FjordStaking.getActiveDeposits(address) · L335–337","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#42 · src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256) · L449–494","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564","#45 · src/FjordStaking.sol:FjordStaking.unstakeAll() · L570–607"]],["slither:IFjordPoints",["Tên xuất hiện trong dữ kiện Slither của các card sau","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#42 · src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256) · L449–494","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564","#45 · src/FjordStaking.sol:FjordStaking.unstakeAll() · L570–607","#57 · src/interfaces/IFjordPoints.sol:IFjordPoints#header · L4–7"]],["slither:SafeTransferLib",["Tên xuất hiện trong dữ kiện Slither của các card sau","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#42 · src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256) · L449–494","#46 · src/FjordStaking.sol:FjordStaking.claimReward(bool) · L616–657","#47 · src/FjordStaking.sol:FjordStaking.completeClaimRequest() · L662–687","#50 · src/FjordStaking.sol:FjordStaking.addReward(uint256) · L755–768"]],["slither:IERC721",["Tên xuất hiện trong dữ kiện Slither của các card sau","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564"]],["slither:ISablierV2Lockup",["Tên xuất hiện trong dữ kiện Slither của các card sau","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439"]],["slither:FjordToken",["Tên xuất hiện trong dữ kiện Slither của các card sau","#56 · src/FjordToken.sol:FjordToken.constructor() · L7–9"]],["SystemArchitecture:AuctionFactory",["Tạo hợp đồng đấu giá mới, chỉ chủ sở hữu được gọi","#9 · src/FjordAuctionFactory.sol:AuctionFactory.onlyOwner · L34–39","#10 · src/FjordAuctionFactory.sol:AuctionFactory.setOwner(address) · L41–44","#11 · src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32) · L52–66"]],["SystemArchitecture:FjordAuction",["Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá","#1 · src/FjordAuction.sol:FjordAuction#header · L13–119","#2 · src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256) · L120–137","#3 · src/FjordAuction.sol:FjordAuction.bid(uint256) · L143–153","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#6 · src/FjordAuction.sol:FjordAuction.claimTokens() · L207–222"]],["SystemArchitecture:FjordPoints",["Token điểm thưởng, phân phối theo epoch cho người stake","#12 · src/FjordPoints.sol:FjordPoints#header · L14–117","#16 · src/FjordPoints.sol:FjordPoints.updatePendingPoints · L146–153","#17 · src/FjordPoints.sol:FjordPoints.checkDistribution · L158–161","#23 · src/FjordPoints.sol:FjordPoints.distributePoints() · L232–248","#24 · src/FjordPoints.sol:FjordPoints.claimPoints() · L253–261"]],["SystemArchitecture:FjordStaking",["Quản lý stake FJO, phần thưởng và stream Sablier","#25 · src/FjordStaking.sol:FjordStaking#header · L35–280","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#46 · src/FjordStaking.sol:FjordStaking.claimReward(bool) · L616–657","#52 · src/FjordStaking.sol:FjordStaking.onStreamWithdrawn(uint256,address,address,uint128) · L792–799","#54 · src/FjordStaking.sol:FjordStaking.onStreamCanceled(uint256,address,uint128,uint128) · L823–843"]],["SystemArchitecture:FjordToken",["Token FJO, mint 100 triệu khi triển khai","#55 · src/FjordToken.sol:FjordToken#header · L6–6","#56 · src/FjordToken.sol:FjordToken.constructor() · L7–9"]],["SystemArchitecture:IERC20",["Giao diện token ERC20 được gọi để chuyển token đấu giá","#2 · src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256) · L120–137","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#6 · src/FjordAuction.sol:FjordAuction.claimTokens() · L207–222","#11 · src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32) · L52–66"]],["SystemArchitecture:IFjordPoints",["Giao diện IFjordPoints khai báo onStaked và onUnstaked, FjordPoints hiện thực và FjordStaking gọi để cập nhật điểm khi stake và unstake.","#1 · src/FjordAuction.sol:FjordAuction#header · L13–119","#12 · src/FjordPoints.sol:FjordPoints#header · L14–117","#21 · src/FjordPoints.sol:FjordPoints.onStaked(address,uint256) · L197–207","#22 · src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256) · L214–227","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#42 · src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256) · L449–494","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564","#45 · src/FjordStaking.sol:FjordStaking.unstakeAll() · L570–607","#57 · src/interfaces/IFjordPoints.sol:IFjordPoints#header · L4–7"]],["SystemArchitecture:ISablierV2Lockup",["Giao diện Sablier mà FjordStaking gọi để kiểm tra và chuyển stream","#25 · src/FjordStaking.sol:FjordStaking#header · L35–280","#26 · src/FjordStaking.sol:FjordStaking.constructor(address,address,address,address,address) · L281–303","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564"]],["SystemArchitecture:ISablierV2LockupRecipient",["Giao diện hook Sablier mà FjordStaking triển khai","#25 · src/FjordStaking.sol:FjordStaking#header · L35–280","#52 · src/FjordStaking.sol:FjordStaking.onStreamWithdrawn(uint256,address,address,uint128) · L792–799","#54 · src/FjordStaking.sol:FjordStaking.onStreamCanceled(uint256,address,uint128,uint128) · L823–843"]],["AuctionSubsystem:AuctionFactory",["Factory tạo hợp đồng đấu giá mới, giới hạn bởi onlyOwner","#9 · src/FjordAuctionFactory.sol:AuctionFactory.onlyOwner · L34–39","#11 · src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32) · L52–66"]],["AuctionSubsystem:FjordAuction",["Hợp đồng đấu giá nhận bid, kết thúc và phân phối token","#1 · src/FjordAuction.sol:FjordAuction#header · L13–119","#3 · src/FjordAuction.sol:FjordAuction.bid(uint256) · L143–153","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#6 · src/FjordAuction.sol:FjordAuction.claimTokens() · L207–222"]],["AuctionSubsystem:FjordPoints",["Token FjordPoints được đấu giá nhận qua transferFrom và burn","#2 · src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256) · L120–137","#3 · src/FjordAuction.sol:FjordAuction.bid(uint256) · L143–153","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#12 · src/FjordPoints.sol:FjordPoints#header · L14–117"]],["AuctionSubsystem:FjordStaking",["Hợp đồng staking FJO, quản lý deposit, phần thưởng và stream vesting","#25 · src/FjordStaking.sol:FjordStaking#header · L35–280","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#50 · src/FjordStaking.sol:FjordStaking.addReward(uint256) · L755–768"]],["AuctionSubsystem:FjordToken",["Token FJO ERC20 với nguồn cung ban đầu gán cho người triển khai","#55 · src/FjordToken.sol:FjordToken#header · L6–6","#56 · src/FjordToken.sol:FjordToken.constructor() · L7–9"]],["AuctionSubsystem:IERC20",["Token đấu giá được factory và hợp đồng đấu giá gọi chuyển","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#6 · src/FjordAuction.sol:FjordAuction.claimTokens() · L207–222","#11 · src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32) · L52–66"]],["AuctionSubsystem:IFjordPoints",["Giao diện IFjordPoints khai báo hàm onStaked và onUnstaked, FjordStaking gọi các hàm này để cập nhật điểm thưởng và FjordPoints hiện thực chúng. Chỉ quan sát được các khai báo và các lệnh gọi và hiện thực, không xác định được bên thứ ba nào khác gọi callback.","#12 · src/FjordPoints.sol:FjordPoints#header · L14–117","#21 · src/FjordPoints.sol:FjordPoints.onStaked(address,uint256) · L197–207","#22 · src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256) · L214–227","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#42 · src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256) · L449–494","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564","#57 · src/interfaces/IFjordPoints.sol:IFjordPoints#header · L4–7"]],["AuctionSubsystem:ISablierV2Lockup",["Giao diện ISablierV2Lockup được FjordStaking dùng để đọc trạng thái stream và chuyển NFT vesting","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564"]],["StakingSubsystem:AuctionFactory",["Hợp đồng tạo đấu giá mới, chỉ chủ sở hữu được gọi","#7 · src/FjordAuctionFactory.sol:AuctionFactory#header · L11–23","#8 · src/FjordAuctionFactory.sol:AuctionFactory.constructor(address) · L24–29","#9 · src/FjordAuctionFactory.sol:AuctionFactory.onlyOwner · L34–39","#11 · src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32) · L52–66"]],["StakingSubsystem:FjordAuction",["Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá","#2 · src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256) · L120–137","#3 · src/FjordAuction.sol:FjordAuction.bid(uint256) · L143–153","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202","#6 · src/FjordAuction.sol:FjordAuction.claimTokens() · L207–222"]],["StakingSubsystem:FjordPoints",["Token điểm thưởng, tích lũy điểm đang chờ theo tuần cho người stake và mint điểm khi claimPoints","#12 · src/FjordPoints.sol:FjordPoints#header · L14–117","#16 · src/FjordPoints.sol:FjordPoints.updatePendingPoints · L146–153","#21 · src/FjordPoints.sol:FjordPoints.onStaked(address,uint256) · L197–207","#23 · src/FjordPoints.sol:FjordPoints.distributePoints() · L232–248","#24 · src/FjordPoints.sol:FjordPoints.claimPoints() · L253–261"]],["StakingSubsystem:FjordStaking",["Hợp đồng quản lý stake FJO, phân phối phần thưởng và stake stream Sablier bằng cách tiếp nhận NFT stream","#25 · src/FjordStaking.sol:FjordStaking#header · L35–280","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#48 · src/FjordStaking.sol:FjordStaking._checkEpochRollover() · L691–724","#50 · src/FjordStaking.sol:FjordStaking.addReward(uint256) · L755–768"]],["StakingSubsystem:FjordToken",["Token FJO, mint 100000000 token cho người triển khai trong constructor","#55 · src/FjordToken.sol:FjordToken#header · L6–6","#56 · src/FjordToken.sol:FjordToken.constructor() · L7–9"]],["StakingSubsystem:IFjordPoints",["Giao diện khai báo hàm onStaked và onUnstaked, FjordPoints hiện thực giao diện này còn FjordStaking gọi để cập nhật stake và unstake","#12 · src/FjordPoints.sol:FjordPoints#header · L14–117","#21 · src/FjordPoints.sol:FjordPoints.onStaked(address,uint256) · L197–207","#22 · src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256) · L214–227","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#42 · src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256) · L449–494","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564","#45 · src/FjordStaking.sol:FjordStaking.unstakeAll() · L570–607","#57 · src/interfaces/IFjordPoints.sol:IFjordPoints#header · L4–7"]],["StakingSubsystem:ISablierRecipient",["Giao diện ISablierV2LockupRecipient mà FjordStaking hiện thực","#25 · src/FjordStaking.sol:FjordStaking#header · L35–280","#52 · src/FjordStaking.sol:FjordStaking.onStreamWithdrawn(uint256,address,address,uint128) · L792–799","#54 · src/FjordStaking.sol:FjordStaking.onStreamCanceled(uint256,address,uint128,uint128) · L823–843"]],["StakingSubsystem:OwnerAccount",["Owner riêng của FjordPoints và FjordStaking gọi các hàm cấu hình tương ứng.","#13 · src/FjordPoints.sol:FjordPoints.constructor() · L118–122","#14 · src/FjordPoints.sol:FjordPoints.onlyOwner · L127–130","#18 · src/FjordPoints.sol:FjordPoints.setOwner(address) · L163–166","#19 · src/FjordPoints.sol:FjordPoints.setStakingContract(address) · L172–178","#26 · src/FjordStaking.sol:FjordStaking.constructor(address,address,address,address,address) · L281–303","#27 · src/FjordStaking.sol:FjordStaking.onlyOwner · L305–308","#36 · src/FjordStaking.sol:FjordStaking.setOwner(address) · L347–350","#37 · src/FjordStaking.sol:FjordStaking.setRewardAdmin(address) · L352–355"]],["StakingSubsystem:RewardAdmin",["Địa chỉ quản trị phần thưởng, được phép gọi addReward","#26 · src/FjordStaking.sol:FjordStaking.constructor(address,address,address,address,address) · L281–303","#27 · src/FjordStaking.sol:FjordStaking.onlyOwner · L305–308","#28 · src/FjordStaking.sol:FjordStaking.onlyRewardAdmin · L310–313","#50 · src/FjordStaking.sol:FjordStaking.addReward(uint256) · L755–768"]],["StakingSubsystem:SablierLockup",["Dịch vụ Sablier mà FjordStaking dùng để đọc và chuyển stream","#26 · src/FjordStaking.sol:FjordStaking.constructor(address,address,address,address,address) · L281–303","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564"]],["StakingSubsystem:User",["Người dùng stake, unstake, nhận thưởng và đặt giá","#3 · src/FjordAuction.sol:FjordAuction.bid(uint256) · L143–153","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#42 · src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256) · L449–494","#46 · src/FjordStaking.sol:FjordStaking.claimReward(bool) · L616–657","#47 · src/FjordStaking.sol:FjordStaking.completeClaimRequest() · L662–687"]],["PointsSubsystem:AuctionFactory",["Factory chỉ owner gọi để tạo hợp đồng đấu giá mới và gọi transferFrom để chuyển token đấu giá từ owner sang hợp đồng đấu giá mới","#8 · src/FjordAuctionFactory.sol:AuctionFactory.constructor(address) · L24–29","#9 · src/FjordAuctionFactory.sol:AuctionFactory.onlyOwner · L34–39","#10 · src/FjordAuctionFactory.sol:AuctionFactory.setOwner(address) · L41–44","#11 · src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32) · L52–66"]],["PointsSubsystem:FjordAuction",["Đấu giá dùng điểm thưởng để đặt giá và đốt số dư điểm tại đấu giá khi kết thúc nếu có tổng giá đặt khác không.","#2 · src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256) · L120–137","#3 · src/FjordAuction.sol:FjordAuction.bid(uint256) · L143–153","#5 · src/FjordAuction.sol:FjordAuction.auctionEnd() · L181–202"]],["PointsSubsystem:FjordPoints",["Token điểm thưởng cập nhật điểm theo kỳ khi hàm distributePoints được thực thi qua modifier checkDistribution trong onStaked, onUnstaked, claimPoints và setPointsPerEpoch, không phân phối khi chưa đủ một kỳ hoặc chưa có số lượng stake, và chỉ nhận lệnh gọi onStaked và onUnstaked từ địa chỉ staking","#12 · src/FjordPoints.sol:FjordPoints#header · L14–117","#14 · src/FjordPoints.sol:FjordPoints.onlyOwner · L127–130","#15 · src/FjordPoints.sol:FjordPoints.onlyStaking · L135–140","#16 · src/FjordPoints.sol:FjordPoints.updatePendingPoints · L146–153","#17 · src/FjordPoints.sol:FjordPoints.checkDistribution · L158–161","#18 · src/FjordPoints.sol:FjordPoints.setOwner(address) · L163–166","#20 · src/FjordPoints.sol:FjordPoints.setPointsPerEpoch(uint256) · L184–190","#21 · src/FjordPoints.sol:FjordPoints.onStaked(address,uint256) · L197–207","#22 · src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256) · L214–227","#23 · src/FjordPoints.sol:FjordPoints.distributePoints() · L232–248","#24 · src/FjordPoints.sol:FjordPoints.claimPoints() · L253–261"]],["PointsSubsystem:FjordStaking",["Hợp đồng staking gọi onStaked và onUnstaked của FjordPoints trong stake, stakeVested, unstake, unstakeVested và unstakeAll, và chỉ khi đi qua các nhánh điều kiện tương ứng","#25 · src/FjordStaking.sol:FjordStaking#header · L35–280","#40 · src/FjordStaking.sol:FjordStaking.stake(uint256) · L368–391","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#42 · src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256) · L449–494","#43 · src/FjordStaking.sol:FjordStaking.unstakeVested(uint256) · L502–518","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564","#45 · src/FjordStaking.sol:FjordStaking.unstakeAll() · L570–607"]],["PointsSubsystem:FjordToken",["Token FJO được mint 100 triệu cho người triển khai khi khởi tạo","#56 · src/FjordToken.sol:FjordToken.constructor() · L7–9"]],["PointsSubsystem:IFjordPoints",["Giao dien cho staking cap nhat diem cua nguoi dung","#57 · src/interfaces/IFjordPoints.sol:IFjordPoints#header · L4–7"]],["PointsSubsystem:ISablierV2Lockup",["Hợp đồng Sablier được FjordStaking gọi để đọc stream và chuyển NFT","#41 · src/FjordStaking.sol:FjordStaking.stakeVested(uint256) · L397–439","#44 · src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256) · L521–564"]],["PointsSubsystem:ISablierV2LockupRecipient",["FjordStaking triển khai các hook nhận thông báo stream từ Sablier, nhưng mã nguồn chỉ cho thấy khai báo và kiểm tra người gọi là sablier, chưa cho thấy Sablier thực tế gọi các hook.","#2 · src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256) · L120–137","#25 · src/FjordStaking.sol:FjordStaking#header · L35–280","#30 · src/FjordStaking.sol:FjordStaking.redeemPendingRewards · L320–323","#31 · src/FjordStaking.sol:FjordStaking.onlySablier · L325–328","#52 · src/FjordStaking.sol:FjordStaking.onStreamWithdrawn(uint256,address,address,uint128) · L792–799","#54 · src/FjordStaking.sol:FjordStaking.onStreamCanceled(uint256,address,uint128,uint128) · L823–843"]]])
+    const original = showInfo
+    showInfo = id => {
+      original(id)
+      const panel = document.getElementById("info-content")
+      const section = document.createElement("section")
+      section.style.cssText = "overflow-wrap:anywhere;line-height:1.5;margin:8px 0"
+      for (const line of details.get(id) || []) {
+        const row = document.createElement("div")
+        row.className = "field"
+        row.textContent = line
+        section.append(row)
+      }
+      panel.firstElementChild?.after(section)
+    }
+  })()
+  </script></body>
+</html>

@@ -16,6 +16,7 @@
     "cli:repo": "bun run packages/cli/src/index.ts repo",
     "cli:snapshot": "bun run packages/cli/src/index.ts snapshot",
     "cli:serve": "bun run packages/cli/src/index.ts serve",
+    "cli:graph": "bun run packages/cli/src/index.ts graph",
     "cli:judge": "bun run packages/cli/src/index.ts judge"
   },
   "workspaces": {

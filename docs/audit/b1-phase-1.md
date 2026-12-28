@@ -6,6 +6,21 @@ B1 tạo **59 goal trên 6 contest dev**, trong đó có Fjord. Ba contest hoàn
 
 Báo cáo dựa trên các file đã lưu. Bản Graph mới của Bảo An được kiểm tra riêng sau đợt chạy. Chưa có kết quả đo B1 tích hợp Graph hoặc B2.
 
+## Dữ liệu thực nghiệm đi kèm
+
+Hai file JSON của mỗi contest được sao chép nguyên văn từ kết quả chuẩn của hai tiến trình. File chạy ghi số goal, số mục bỏ qua, lượt gọi, token và trạng thái cắt ngắn. File chấm chứa điểm tổng hợp, đã đối chiếu với trường `metrics` trong báo cáo chấm nội bộ. Để xác định phiên bản, dùng tên contest và bảng định danh ở mục 5.4.
+
+| Contest | Kết quả chạy | Điểm tổng hợp |
+|---|---|---|
+| 2024-08-fjord | [run.stdout.json](b1-2026-12-28/fjord/run.stdout.json) | [score.stdout.json](b1-2026-12-28/fjord/score.stdout.json) |
+| 2023-03-wenwin | [run.stdout.json](b1-2026-12-28/wenwin/run.stdout.json) | [score.stdout.json](b1-2026-12-28/wenwin/score.stdout.json) |
+| 2024-07-basin | [run.stdout.json](b1-2026-12-28/basin/run.stdout.json) | [score.stdout.json](b1-2026-12-28/basin/score.stdout.json) |
+| 2024-03-pooltogether | [run.stdout.json](b1-2026-12-28/pooltogether/run.stdout.json) | [score.stdout.json](b1-2026-12-28/pooltogether/score.stdout.json) |
+| 2024-04-titles | [run.stdout.json](b1-2026-12-28/titles/run.stdout.json) | [score.stdout.json](b1-2026-12-28/titles/score.stdout.json) |
+| 2025-11-megapot | [run.stdout.json](b1-2026-12-28/megapot/run.stdout.json) | [score.stdout.json](b1-2026-12-28/megapot/score.stdout.json) |
+
+Các file này phục vụ kiểm tra số liệu. Dữ liệu từng goal, nhãn từng case, lịch sử trao đổi với model và các bản chạy nháp chỉ lưu nội bộ.
+
 ## Phiên bản và cấu hình chạy
 
 - Mã nguồn bắt đầu từ `ba86098`. Bản chạy có sửa cách chuyển tên model cho gateway. [Commit 267bf0c](https://github.com/DATN-K23/harness/commit/267bf0c) lưu thay đổi và test hồi quy sau thực nghiệm. Nhật ký không ghi Git SHA tại thời điểm chạy.
@@ -94,5 +109,5 @@ Riêng Titles ghi nhận 302.488 token so với ngân sách 300.000 và `truncat
 - Mỗi contest có một lần chạy được tính vào bảng. Chưa đo độ dao động giữa các lần chạy.
 - File `eval/goal-eval.json` thiếu `repo`, `runId` và `snapshotId`. Đã đối chiếu mã case theo thư mục. Riêng file điểm chưa đủ để xác nhận phiên bản đầu vào nếu có nhiều lần chạy trên cùng contest.
 - Cả sáu lần chạy đều có `graphsProvided=false`. Chưa đo được ảnh hưởng của Graph đến kết quả B1.
-- Ước tính khoảng 93.000 token trong [tài liệu thiết kế](../../openspec/changes/audit-b1-goal-generation/design.md) là của bản xem trước Wenwin cũ, không dùng thay số đo trên. Số 57 card và điểm 94/96 kiến trúc không đo chất lượng B1.
-- [Checklist OpenSpec](../../openspec/changes/audit-b1-goal-generation/tasks.md) theo dõi hai mốc riêng; nghiệm thu bàn giao cho Đức Toàn và nghiệm thu toàn pipeline thuộc phần tích hợp chung của nhóm.
+- Ước tính khoảng 93.000 token trong [tài liệu thiết kế](../../openspec/changes/archive/2026-12-28-audit-b1-goal-generation/design.md) là của bản xem trước Wenwin cũ, không dùng thay số đo trên. Số 57 card và điểm 94/96 kiến trúc không đo chất lượng B1.
+- [Checklist OpenSpec](../../openspec/changes/archive/2026-12-28-audit-b1-goal-generation/tasks.md) theo dõi hai mốc riêng; nghiệm thu bàn giao cho Đức Toàn và nghiệm thu toàn pipeline thuộc phần tích hợp chung của nhóm.

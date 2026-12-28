@@ -1,7 +1,7 @@
 /**
  * Cờ của B1 (sinh goal). Mọi cờ ảnh hưởng kết quả đều ghi vào `producer.flags` của goals.json (R1).
  * Thế Vinh chốt 11.1–11.5 ngày 27/12/2026 theo phiên bản ba86098.
- * Xem openspec/changes/audit-b1-goal-generation/design.md.
+ * Xem openspec/changes/archive/2026-12-28-audit-b1-goal-generation/design.md.
  */
 export const TargetingStrategies = ["function", "coverage", "flow"] as const
 export type TargetingStrategy = (typeof TargetingStrategies)[number]

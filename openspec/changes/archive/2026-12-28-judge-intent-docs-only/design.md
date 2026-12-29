@@ -36,3 +36,6 @@ Hiện `intentCheck` tắt mặc định, nên chưa run invalid nào đúng nh�
 
 ## Kết quả đo (10/12)
 Mỗi ca chạy 2 lần bật và 2 lần tắt. Đúng nhãn: bật 6/12, tắt 7/12. Cờ chỉ hạ intent 1 lần trong 12 run bật, và nhiễu giữa các lần chạy lớn hơn độ chênh, nên chưa kết luận được. Giữ tắt mặc định, giữ change mở. Chi tiết ở `docs/judge-reports/judge-intent-docs-only-check.md`.
+
+## Kết quả đo trên tập val (28/12/2026)
+Chạy ghép cặp 20 ca val × 3 lần cho bật và tắt cờ (`ocg/glm-5.3-flash`, cửa sổ 200k, snapshot sạch `val-decent-clean`): bật 0/20 bỏ phiếu (3/60 run), tắt 2/20 (8/60). Cả hai nhánh có 34/60 run `schema_repair_exhausted` do model hiện trả reasoning dài chạm trần output 2048 token; cờ không kích hoạt lần nào. Rà bản val 10–11/12 (tắt cờ): chỉ 3/60 run có `intendedBehavior: yes`, cả 3 đều trích `.sol` và vốn đã ra `invalid` đúng nhãn; 57 run còn lại cờ không thể đổi kết quả. **Kết luận: không có bằng chứng cải thiện; giữ `intentDocsOnly` tắt mặc định và đóng change.** Chi tiết ở [báo cáo validation ngày 28/12](../../../../docs/judge-reports/judge-intent-docs-only-val-check.md).

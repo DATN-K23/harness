@@ -1,0 +1,53 @@
+{
+  "total": {
+    "cardsAvailable": 57,
+    "cardsReferenced": 45,
+    "nodes": 36,
+    "groundedNodes": 36,
+    "isolatedNodes": 0,
+    "edges": 60,
+    "edgesWithoutCards": 0
+  },
+  "graphs": [
+    {
+      "name": "SystemArchitecture",
+      "cardsAvailable": 57,
+      "cardsReferenced": 25,
+      "nodes": 9,
+      "groundedNodes": 9,
+      "isolatedNodes": 0,
+      "edges": 11,
+      "edgesWithoutCards": 0
+    },
+    {
+      "name": "AuctionSubsystem",
+      "cardsAvailable": 57,
+      "cardsReferenced": 26,
+      "nodes": 8,
+      "groundedNodes": 8,
+      "isolatedNodes": 0,
+      "edges": 17,
+      "edgesWithoutCards": 0
+    },
+    {
+      "name": "StakingSubsystem",
+      "cardsAvailable": 57,
+      "cardsReferenced": 42,
+      "nodes": 11,
+      "groundedNodes": 11,
+      "isolatedNodes": 0,
+      "edges": 19,
+      "edgesWithoutCards": 0
+    },
+    {
+      "name": "PointsSubsystem",
+      "cardsAvailable": 57,
+      "cardsReferenced": 27,
+      "nodes": 8,
+      "groundedNodes": 8,
+      "isolatedNodes": 0,
+      "edges": 13,
+      "edgesWithoutCards": 0
+    }
+  ]
+}

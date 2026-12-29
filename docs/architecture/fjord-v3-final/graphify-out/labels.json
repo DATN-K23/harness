@@ -1,0 +1,7 @@
+{
+  "0": "INFERRED · SystemArchitecture",
+  "1": "INFERRED · AuctionSubsystem",
+  "2": "INFERRED · StakingSubsystem",
+  "3": "INFERRED · PointsSubsystem",
+  "4": "EXTRACTED · Slither"
+}

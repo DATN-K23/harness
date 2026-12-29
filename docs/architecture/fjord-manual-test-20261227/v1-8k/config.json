@@ -1,0 +1,39 @@
+{
+  "config": {
+    "settings": {
+      "maxGraphs": 4,
+      "rounds": 2,
+      "maxRepairs": 1,
+      "temperature": 0,
+      "version": 2,
+      "promptDigest": "sha256:50059f71fb3d8c5055cb3d345680bd16163b6d2339a8bb0e7495940ba92fe129",
+      "slither": true,
+      "extractionVersion": 1,
+      "model": "ag/gemini-3.8-flash-tiered",
+      "context": 872000,
+      "output": 8192,
+      "verifyEvidence": true,
+      "reviewVersion": 1,
+      "timeoutMs": 120000,
+      "outputField": "max_tokens",
+      "effort": "low",
+      "endpointDigest": "sha256:21b638461e8eb0b351712f631acb5828bb8dd3a9f07c7fff894f690884edb241",
+      "provider": "9router",
+      "inputPrice": null,
+      "outputPrice": null
+    },
+    "cardsDigest": "sha256:1936200276ab4c84f7020ac0d1640704d54b251b84c4c50d5386d371347d0248",
+    "contentDigest": "sha256:1936200276ab4c84f7020ac0d1640704d54b251b84c4c50d5386d371347d0248",
+    "cardCount": 57,
+    "snapshotId": "snaps_f5746984ab8afd46",
+    "repo": "2024-08-fjord",
+    "extractionMethod": "slither",
+    "schemaVersion": 1,
+    "mergeVersion": 1
+  },
+  "policies": {
+    "cachePolicy": "enabled",
+    "checkpointPolicy": "enabled"
+  },
+  "digest": "sha256:e2d42b33da0eb45454c550d7674ca3a5b546b9a212e5545b0f08b8c44f9c0442"
+}

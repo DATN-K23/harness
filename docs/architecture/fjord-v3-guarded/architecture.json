@@ -1,0 +1,6329 @@
+{
+  "views": [
+    {
+      "name": "SystemArchitecture",
+      "focus": "Tong quan cac hop dong thong minh, vai tro va quan he cau truc giua chung",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Tạo hợp đồng đấu giá mới, chỉ chủ sở hữu được gọi",
+          "sources": [
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+          "sources": [
+            1,
+            2,
+            3,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token điểm thưởng, phân phối theo epoch cho người stake",
+          "sources": [
+            12,
+            16,
+            17,
+            23,
+            24
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Quản lý stake FJO, phần thưởng và stream Sablier",
+          "sources": [
+            25,
+            40,
+            41,
+            46,
+            52,
+            54
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO, mint 100 triệu khi triển khai",
+          "sources": [
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IERC20",
+          "title": "Giao diện token ERC20 được gọi để chuyển token đấu giá",
+          "sources": [
+            2,
+            5,
+            6,
+            11
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện IFjordPoints khai báo onStaked và onUnstaked, FjordPoints hiện thực và FjordStaking gọi để cập nhật điểm khi stake và unstake.",
+          "sources": [
+            1,
+            12,
+            21,
+            22,
+            40,
+            41,
+            42,
+            44,
+            45,
+            57
+          ]
+        },
+        {
+          "id": "ISablierV2Lockup",
+          "title": "Giao diện Sablier mà FjordStaking gọi để kiểm tra và chuyển stream",
+          "sources": [
+            25,
+            26,
+            41,
+            44
+          ]
+        },
+        {
+          "id": "ISablierV2LockupRecipient",
+          "title": "Giao diện hook Sablier mà FjordStaking triển khai",
+          "sources": [
+            25,
+            52,
+            54
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "truyền địa chỉ FjordPoints và thông số đấu giá",
+          "sources": [
+            2,
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo hợp đồng đấu giá bằng new có salt",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "IERC20",
+          "relation": "AuctionFactory gọi transferFrom trên IERC20 để chuyển token đấu giá từ người gọi createAuction sang hợp đồng đấu giá mới",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "FjordAuction nhận FjordPoints qua transferFrom khi bid trong thời gian đấu giá và đốt toàn bộ số dư FjordPoints khi auctionEnd nếu totalBids lớn hơn 0",
+          "sources": [
+            3,
+            5
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "IERC20",
+          "relation": "FjordAuction gọi transfer trên IERC20 để chuyển token đấu giá cho owner khi auctionEnd không có bid và chuyển số claimable cho người bid khi claimTokens sau khi auctionEnd đã đặt ended",
+          "sources": [
+            5,
+            6
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "onlyStaking cho phép địa chỉ staking gọi",
+          "sources": [
+            12,
+            15,
+            19,
+            21,
+            22
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "triển khai giao diện IFjordPoints",
+          "sources": [
+            12,
+            21,
+            22,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "nhận địa chỉ token FJO làm tài sản stake",
+          "sources": [
+            26,
+            40
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "gọi onStaked khi stake và onUnstaked khi rút",
+          "sources": [
+            40,
+            42
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2Lockup",
+          "relation": "gọi isStream, getAsset và transferFrom stream",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2LockupRecipient",
+          "relation": "triển khai hook onStreamCanceled",
+          "sources": [
+            25,
+            52,
+            53,
+            54
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    },
+    {
+      "name": "AuctionSubsystem",
+      "focus": "Thanh phan dau gia va nha may tao dau gia, quyen so huu va luong goi token",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Factory tạo hợp đồng đấu giá mới, giới hạn bởi onlyOwner",
+          "sources": [
+            9,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Hợp đồng đấu giá nhận bid, kết thúc và phân phối token",
+          "sources": [
+            1,
+            3,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token FjordPoints được đấu giá nhận qua transferFrom và burn",
+          "sources": [
+            2,
+            3,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Hợp đồng staking FJO, quản lý deposit, phần thưởng và stream vesting",
+          "sources": [
+            25,
+            40,
+            41,
+            50
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO ERC20 với nguồn cung ban đầu gán cho người triển khai",
+          "sources": [
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IERC20",
+          "title": "Token đấu giá được factory và hợp đồng đấu giá gọi chuyển",
+          "sources": [
+            5,
+            6,
+            11
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện IFjordPoints khai báo hàm onStaked và onUnstaked, FjordStaking gọi các hàm này để cập nhật điểm thưởng và FjordPoints hiện thực chúng. Chỉ quan sát được các khai báo và các lệnh gọi và hiện thực, không xác định được bên thứ ba nào khác gọi callback.",
+          "sources": [
+            12,
+            21,
+            22,
+            40,
+            41,
+            42,
+            44,
+            57
+          ]
+        },
+        {
+          "id": "ISablierV2Lockup",
+          "title": "Giao diện ISablierV2Lockup được FjordStaking dùng để đọc trạng thái stream và chuyển NFT vesting",
+          "sources": [
+            41,
+            44
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo hợp đồng đấu giá mới với tham số",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordPoints",
+          "relation": "AuctionFactory truyền địa chỉ FjordPoints đang lưu làm tham số cho constructor của FjordAuction khi tạo hợp đồng đấu giá, factory không gọi trực tiếp FjordPoints.",
+          "sources": [
+            2,
+            7,
+            8,
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "IERC20",
+          "relation": "AuctionFactory gọi transferFrom để chuyển token đấu giá từ người gọi sang hợp đồng đấu giá mới",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "FjordAuction gọi burn để đốt toàn bộ số dư FjordPoints của chính hợp đồng khi auctionEnd kết thúc đấu giá và totalBids khác 0.",
+          "sources": [
+            1,
+            5
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "nhận FjordPoints từ người bid qua transferFrom",
+          "sources": [
+            3
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "trả FjordPoints cho người bid khi unbid",
+          "sources": [
+            4
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "IERC20",
+          "relation": "chuyển token cho owner khi auctionEnd được gọi tại hoặc sau thời điểm kết thúc và totalBids bằng không.",
+          "sources": [
+            5
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "IERC20",
+          "relation": "chuyển token theo claimable cho bidder khi đấu giá đã ended và bidder có bid khác không.",
+          "sources": [
+            6
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "onlyStaking giới hạn onStaked và onUnstaked",
+          "sources": [
+            15,
+            21,
+            22
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "FjordStaking gọi points.onStaked sau khi stake hợp lệ và trong stakeVested hợp lệ, đồng thời gọi points.onUnstaked trong các nhánh rút hợp lệ của unstake, unstakeVested và unstakeAll.",
+          "sources": [
+            40,
+            41,
+            42,
+            43,
+            44,
+            45
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "chuyển FJO trả về khi unstake và claim",
+          "sources": [
+            42,
+            46,
+            47
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "FjordStaking nhận FJO từ người gọi qua safeTransferFrom sau khi stake hợp lệ và trước khi gọi points.onStaked.",
+          "sources": [
+            40
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "nhận FJO thưởng qua addReward",
+          "sources": [
+            50
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "khai báo points theo giao diện IFjordPoints",
+          "sources": [
+            25,
+            26,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2Lockup",
+          "relation": "đọc trạng thái stream và chuyển NFT vesting",
+          "sources": [
+            25,
+            26,
+            41,
+            44
+          ]
+        },
+        {
+          "from": "IFjordPoints",
+          "to": "FjordPoints",
+          "relation": "FjordPoints kế thừa giao diện IFjordPoints",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "ISablierV2Lockup",
+          "to": "FjordStaking",
+          "relation": "Hook onStreamCanceled của FjordStaking giới hạn gọi bởi onlySablier, chỉ cho phép msg.sender là địa chỉ sablier",
+          "sources": [
+            25,
+            30,
+            31,
+            54
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    },
+    {
+      "name": "StakingSubsystem",
+      "focus": "Thanh phan staking, phan thuong, giao dien Sablier va cac tuong tac ben ngoai",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Hợp đồng tạo đấu giá mới, chỉ chủ sở hữu được gọi",
+          "sources": [
+            7,
+            8,
+            9,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+          "sources": [
+            2,
+            3,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token điểm thưởng, tích lũy điểm đang chờ theo tuần cho người stake và mint điểm khi claimPoints",
+          "sources": [
+            12,
+            16,
+            21,
+            23,
+            24
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Hợp đồng quản lý stake FJO, phân phối phần thưởng và stake stream Sablier bằng cách tiếp nhận NFT stream",
+          "sources": [
+            25,
+            40,
+            41,
+            48,
+            50
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO, mint 100000000 token cho người triển khai trong constructor",
+          "sources": [
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện khai báo hàm onStaked và onUnstaked, FjordPoints hiện thực giao diện này còn FjordStaking gọi để cập nhật stake và unstake",
+          "sources": [
+            12,
+            21,
+            22,
+            40,
+            41,
+            42,
+            44,
+            45,
+            57
+          ]
+        },
+        {
+          "id": "ISablierRecipient",
+          "title": "Giao diện ISablierV2LockupRecipient mà FjordStaking hiện thực",
+          "sources": [
+            25,
+            52,
+            54
+          ]
+        },
+        {
+          "id": "OwnerAccount",
+          "title": "Owner riêng của FjordPoints và FjordStaking gọi các hàm cấu hình tương ứng.",
+          "sources": [
+            13,
+            14,
+            18,
+            19,
+            26,
+            27,
+            36,
+            37
+          ]
+        },
+        {
+          "id": "RewardAdmin",
+          "title": "Địa chỉ quản trị phần thưởng, được phép gọi addReward",
+          "sources": [
+            26,
+            27,
+            28,
+            50
+          ]
+        },
+        {
+          "id": "SablierLockup",
+          "title": "Dịch vụ Sablier mà FjordStaking dùng để đọc và chuyển stream",
+          "sources": [
+            26,
+            41,
+            44
+          ]
+        },
+        {
+          "id": "User",
+          "title": "Người dùng stake, unstake, nhận thưởng và đặt giá",
+          "sources": [
+            3,
+            40,
+            42,
+            46,
+            47
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo mới bằng lệnh new với salt",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordPoints",
+          "relation": "truyền địa chỉ FjordPoints khi tạo đấu giá",
+          "sources": [
+            8,
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "FjordAuction nhận FjordPoints khi đặt giá qua transferFrom và đốt số dư FjordPoints khi kết thúc đấu giá, chỉ khi totalBids khác 0.",
+          "sources": [
+            3,
+            5
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "chỉ địa chỉ staking được gọi onStaked",
+          "sources": [
+            15,
+            19,
+            21
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "hiện thực giao diện IFjordPoints",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "dùng địa chỉ token FJO được truyền vào",
+          "sources": [
+            26,
+            40
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "FjordStaking gọi onStaked khi stake và onUnstaked khi unstake, unstakeVested, unstakeAll",
+          "sources": [
+            40,
+            42,
+            43,
+            44,
+            45
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierRecipient",
+          "relation": "hiện thực hook ISablierV2LockupRecipient",
+          "sources": [
+            25,
+            52,
+            54
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "SablierLockup",
+          "relation": "gọi isStream, getAsset và transferFrom",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "from": "OwnerAccount",
+          "to": "AuctionFactory",
+          "relation": "đổi owner và gọi createAuction",
+          "sources": [
+            10,
+            11
+          ]
+        },
+        {
+          "from": "OwnerAccount",
+          "to": "FjordPoints",
+          "relation": "đặt staking và setPointsPerEpoch",
+          "sources": [
+            19,
+            20
+          ]
+        },
+        {
+          "from": "OwnerAccount",
+          "to": "FjordStaking",
+          "relation": "đặt rewardAdmin và thêm hoặc xóa người gửi Sablier được ủy quyền",
+          "sources": [
+            27,
+            37,
+            38,
+            39
+          ]
+        },
+        {
+          "from": "RewardAdmin",
+          "to": "FjordStaking",
+          "relation": "gọi addReward với quyền rewardAdmin",
+          "sources": [
+            28,
+            50
+          ]
+        },
+        {
+          "from": "RewardAdmin",
+          "to": "FjordToken",
+          "relation": "RewardAdmin gọi addReward, FjordStaking sử dụng safeTransferFrom trên token FJO được cấu hình để chuyển tài sản từ rewardAdmin sang FjordStaking.",
+          "sources": [
+            25,
+            26,
+            50
+          ]
+        },
+        {
+          "from": "SablierLockup",
+          "to": "FjordStaking",
+          "relation": "FjordStaking triển khai hook onStreamCanceled, hook này chỉ chấp nhận gọi khi msg.sender là địa chỉ sablier theo modifier onlySablier. Mã nguồn chỉ thể hiện phía nhận, không thể hiện việc SablierLockup thực sự gọi hook.",
+          "sources": [
+            2,
+            4,
+            25,
+            26,
+            30,
+            31,
+            53,
+            54
+          ]
+        },
+        {
+          "from": "SablierLockup",
+          "to": "ISablierRecipient",
+          "relation": "FjordStaking triển khai các hook onStreamWithdrawn, onStreamRenounced và onStreamCanceled của ISablierV2LockupRecipient, các hook này chỉ chấp nhận gọi khi msg.sender là địa chỉ sablier. Mã nguồn chỉ thể hiện phía nhận, không thể hiện việc SablierLockup thực sự gọi các hook.",
+          "sources": [
+            2,
+            4,
+            25,
+            26,
+            30,
+            31,
+            52,
+            53,
+            54
+          ]
+        },
+        {
+          "from": "User",
+          "to": "FjordAuction",
+          "relation": "gọi bid và unbid trên đấu giá",
+          "sources": [
+            3,
+            4
+          ]
+        },
+        {
+          "from": "User",
+          "to": "FjordPoints",
+          "relation": "gọi claimPoints để nhận điểm",
+          "sources": [
+            24
+          ]
+        },
+        {
+          "from": "User",
+          "to": "FjordStaking",
+          "relation": "gọi stake, unstake và claimReward",
+          "sources": [
+            40,
+            42,
+            46
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    },
+    {
+      "name": "PointsSubsystem",
+      "focus": "Thanh phan diem thuong, cap nhat theo ky va lien ket voi staking qua giao dien",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Factory chỉ owner gọi để tạo hợp đồng đấu giá mới và gọi transferFrom để chuyển token đấu giá từ owner sang hợp đồng đấu giá mới",
+          "sources": [
+            8,
+            9,
+            10,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Đấu giá dùng điểm thưởng để đặt giá và đốt số dư điểm tại đấu giá khi kết thúc nếu có tổng giá đặt khác không.",
+          "sources": [
+            2,
+            3,
+            5
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token điểm thưởng cập nhật điểm theo kỳ khi hàm distributePoints được thực thi qua modifier checkDistribution trong onStaked, onUnstaked, claimPoints và setPointsPerEpoch, không phân phối khi chưa đủ một kỳ hoặc chưa có số lượng stake, và chỉ nhận lệnh gọi onStaked và onUnstaked từ địa chỉ staking",
+          "sources": [
+            12,
+            14,
+            15,
+            16,
+            17,
+            18,
+            20,
+            21,
+            22,
+            23,
+            24
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Hợp đồng staking gọi onStaked và onUnstaked của FjordPoints trong stake, stakeVested, unstake, unstakeVested và unstakeAll, và chỉ khi đi qua các nhánh điều kiện tương ứng",
+          "sources": [
+            25,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO được mint 100 triệu cho người triển khai khi khởi tạo",
+          "sources": [
+            56
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao dien cho staking cap nhat diem cua nguoi dung",
+          "sources": [
+            57
+          ]
+        },
+        {
+          "id": "ISablierV2Lockup",
+          "title": "Hợp đồng Sablier được FjordStaking gọi để đọc stream và chuyển NFT",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "id": "ISablierV2LockupRecipient",
+          "title": "FjordStaking triển khai các hook nhận thông báo stream từ Sablier, nhưng mã nguồn chỉ cho thấy khai báo và kiểm tra người gọi là sablier, chưa cho thấy Sablier thực tế gọi các hook.",
+          "sources": [
+            2,
+            25,
+            30,
+            31,
+            52,
+            54
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo hợp đồng đấu giá mới bằng new với salt",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordPoints",
+          "relation": "truyền địa chỉ FjordPoints khi tạo đấu giá",
+          "sources": [
+            8,
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "Hợp đồng đấu giá đốt toàn bộ số dư FjordPoints của chính nó khi auctionEnd được gọi sau thời điểm kết thúc, lần đầu tiên và totalBids khác 0.",
+          "sources": [
+            5
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "FjordAuction gọi FjordPoints transferFrom để chuyển điểm đặt giá từ người bid vào chính hợp đồng đấu giá.",
+          "sources": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "tra lai diem khi unbid",
+          "sources": [
+            4
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "chi cho phep staking goi qua onlyStaking",
+          "sources": [
+            15,
+            19,
+            21,
+            22
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "luu tham chieu diem qua constructor",
+          "sources": [
+            25,
+            26
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "chuyển FJO khi stake, unstake và nhận thưởng qua claim",
+          "sources": [
+            40,
+            42,
+            45,
+            46,
+            47
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "FjordStaking gọi onStaked khi stake và stakeVested, gọi onUnstaked khi unstake và unstakeAll, và qua _unstakeVested từ unstakeVested hoặc onStreamCanceled",
+          "sources": [
+            40,
+            41,
+            42,
+            44,
+            45,
+            54,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2Lockup",
+          "relation": "kiểm tra stream lấy tài sản và chuyển NFT",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2LockupRecipient",
+          "relation": "FjordStaking triển khai các hook onStreamWithdrawn, onStreamRenounced và onStreamCanceled của ISablierV2LockupRecipient, nhưng mã chỉ cho thấy khai báo triển khai ở phía nhận và không cho thấy việc bên thứ ba thực sự gọi các hook này.",
+          "sources": [
+            25,
+            52,
+            54
+          ]
+        },
+        {
+          "from": "IFjordPoints",
+          "to": "FjordPoints",
+          "relation": "FjordPoints ke thua giao dien",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "ISablierV2Lockup",
+          "to": "ISablierV2LockupRecipient",
+          "relation": "hook của FjordStaking chỉ chấp nhận gọi khi msg.sender là địa chỉ sablier qua onlySablier",
+          "sources": [
+            31,
+            52,
+            54
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    }
+  ],
+  "pending": [
+    "1E8",
+    "2N4",
+    "2E13",
+    "2E16",
+    "3E6",
+    "3E10",
+    "3E11",
+    "3E12"
+  ],
+  "extracted": {
+    "provenance": "EXTRACTED",
+    "links": [
+      {
+        "from": "FjordAuction",
+        "field": "declaresState",
+        "to": "FjordAuction",
+        "sources": [
+          1
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "SafeMath",
+        "sources": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "writesState",
+        "to": "FjordAuction",
+        "sources": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          3,
+          4,
+          5
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "readsState",
+        "to": "FjordAuction",
+        "sources": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "ERC20Burnable",
+        "sources": [
+          5
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "IERC20",
+        "sources": [
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "declaresState",
+        "to": "AuctionFactory",
+        "sources": [
+          7
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "writesState",
+        "to": "AuctionFactory",
+        "sources": [
+          8,
+          10
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "readsState",
+        "to": "AuctionFactory",
+        "sources": [
+          9,
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "modifiers",
+        "to": "AuctionFactory",
+        "sources": [
+          10,
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "externalCalls",
+        "to": "IERC20",
+        "sources": [
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "declaresState",
+        "to": "FjordPoints",
+        "sources": [
+          12
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          13,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "writesState",
+        "to": "FjordPoints",
+        "sources": [
+          13,
+          16,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "readsState",
+        "to": "FjordPoints",
+        "sources": [
+          14,
+          15,
+          16,
+          21,
+          22,
+          23,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "externalCalls",
+        "to": "SafeMath",
+        "sources": [
+          16,
+          21,
+          22,
+          23
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "calls",
+        "to": "FjordPoints",
+        "sources": [
+          17
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "modifiers",
+        "to": "FjordPoints",
+        "sources": [
+          18,
+          19,
+          20,
+          21,
+          22,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "declaresState",
+        "to": "FjordStaking",
+        "sources": [
+          25
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "writesState",
+        "to": "FjordStaking",
+        "sources": [
+          26,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "readsState",
+        "to": "FjordStaking",
+        "sources": [
+          27,
+          28,
+          31,
+          32,
+          33,
+          34,
+          35,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "calls",
+        "to": "FjordStaking",
+        "sources": [
+          29,
+          30,
+          43,
+          45,
+          48,
+          49,
+          50,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "EnumerableSet",
+        "sources": [
+          33,
+          40,
+          41,
+          42,
+          44,
+          45
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "modifiers",
+        "to": "FjordStaking",
+        "sources": [
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          45,
+          46,
+          47,
+          50,
+          52,
+          53,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "IFjordPoints",
+        "sources": [
+          40,
+          41,
+          42,
+          44,
+          45
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "SafeTransferLib",
+        "sources": [
+          40,
+          42,
+          46,
+          47,
+          50
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "IERC721",
+        "sources": [
+          41,
+          44
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "ISablierV2Lockup",
+        "sources": [
+          41
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          45,
+          48
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordToken",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          56
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "IFjordPoints",
+        "field": "inheritedBy",
+        "to": "FjordPoints",
+        "sources": [
+          57
+        ],
+        "provenance": "EXTRACTED"
+      }
+    ]
+  },
+  "coverage": {
+    "extracted": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      56,
+      57
+    ],
+    "inferred": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      30,
+      31,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      50,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ],
+    "combined": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ]
+  },
+  "decisions": [
+    {
+      "id": "1N1",
+      "subject": "AuctionFactory",
+      "text": "Tạo hợp đồng đấu giá mới, chỉ chủ sở hữu được gọi",
+      "sources": [
+        9,
+        10,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 9,
+          "line": 34
+        },
+        {
+          "card": 9,
+          "line": 35
+        },
+        {
+          "card": 10,
+          "line": 41
+        },
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N2",
+      "subject": "FjordAuction",
+      "text": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+      "sources": [
+        1,
+        2,
+        3,
+        5,
+        6
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 2,
+          "line": 132
+        },
+        {
+          "card": 2,
+          "line": 133
+        },
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 5,
+          "line": 193
+        },
+        {
+          "card": 6,
+          "line": 220
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N3",
+      "subject": "FjordPoints",
+      "text": "Token điểm thưởng, phân phối theo epoch cho người stake",
+      "sources": [
+        12,
+        16,
+        17,
+        23,
+        24
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 12,
+          "line": 63
+        },
+        {
+          "card": 12,
+          "line": 69
+        },
+        {
+          "card": 16,
+          "line": 146
+        },
+        {
+          "card": 17,
+          "line": 158
+        },
+        {
+          "card": 23,
+          "line": 232
+        },
+        {
+          "card": 24,
+          "line": 253
+        },
+        {
+          "card": 24,
+          "line": 258
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N4",
+      "subject": "FjordStaking",
+      "text": "Quản lý stake FJO, phần thưởng và stream Sablier",
+      "sources": [
+        25,
+        40,
+        41,
+        46,
+        52,
+        54
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 397
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 46,
+          "line": 616
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 52,
+          "line": 792
+        },
+        {
+          "card": 54,
+          "line": 828
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N5",
+      "subject": "FjordToken",
+      "text": "Token FJO, mint 100 triệu khi triển khai",
+      "sources": [
+        55,
+        56
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 55,
+          "line": 6
+        },
+        {
+          "card": 56,
+          "line": 7
+        },
+        {
+          "card": 56,
+          "line": 8
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N6",
+      "subject": "IERC20",
+      "text": "Giao diện token ERC20 được gọi để chuyển token đấu giá",
+      "sources": [
+        2,
+        5,
+        6,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 2,
+          "line": 133
+        },
+        {
+          "card": 5,
+          "line": 193
+        },
+        {
+          "card": 6,
+          "line": 220
+        },
+        {
+          "card": 11,
+          "line": 59
+        },
+        {
+          "card": 11,
+          "line": 63
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N7",
+      "subject": "IFjordPoints",
+      "text": "Giao diện IFjordPoints khai báo onStaked và onUnstaked, FjordPoints hiện thực và FjordStaking gọi để cập nhật điểm khi stake và unstake.",
+      "sources": [
+        1,
+        12,
+        21,
+        22,
+        40,
+        41,
+        42,
+        44,
+        45,
+        57
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 57,
+          "line": 6
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 44,
+          "line": 561
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "1N8",
+      "subject": "ISablierV2Lockup",
+      "text": "Giao diện Sablier mà FjordStaking gọi để kiểm tra và chuyển stream",
+      "sources": [
+        25,
+        26,
+        41,
+        44
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 194
+        },
+        {
+          "card": 26,
+          "line": 298
+        },
+        {
+          "card": 41,
+          "line": 399
+        },
+        {
+          "card": 41,
+          "line": 406
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 44,
+          "line": 558
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1N9",
+      "subject": "ISablierV2LockupRecipient",
+      "text": "Giao diện hook Sablier mà FjordStaking triển khai",
+      "sources": [
+        25,
+        52,
+        54
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 52,
+          "line": 792
+        },
+        {
+          "card": 52,
+          "line": 797
+        },
+        {
+          "card": 54,
+          "line": 823
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E1",
+      "subject": "AuctionFactory → FjordAuction",
+      "text": "truyền địa chỉ FjordPoints và thông số đấu giá",
+      "sources": [
+        2,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E2",
+      "subject": "AuctionFactory → FjordAuction",
+      "text": "tạo hợp đồng đấu giá bằng new có salt",
+      "sources": [
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E3",
+      "subject": "AuctionFactory → IERC20",
+      "text": "AuctionFactory gọi transferFrom trên IERC20 để chuyển token đấu giá từ người gọi createAuction sang hợp đồng đấu giá mới",
+      "sources": [
+        11
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 63
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "1E4",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "FjordAuction nhận FjordPoints qua transferFrom khi bid trong thời gian đấu giá và đốt toàn bộ số dư FjordPoints khi auctionEnd nếu totalBids lớn hơn 0",
+      "sources": [
+        3,
+        5
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 144
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 5,
+          "line": 192
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "1E5",
+      "subject": "FjordAuction → IERC20",
+      "text": "FjordAuction gọi transfer trên IERC20 để chuyển token đấu giá cho owner khi auctionEnd không có bid và chuyển số claimable cho người bid khi claimTokens sau khi auctionEnd đã đặt ended",
+      "sources": [
+        5,
+        6
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 5,
+          "line": 192
+        },
+        {
+          "card": 5,
+          "line": 193
+        },
+        {
+          "card": 6,
+          "line": 207
+        },
+        {
+          "card": 6,
+          "line": 208
+        },
+        {
+          "card": 6,
+          "line": 220
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "1E6",
+      "subject": "FjordPoints → FjordStaking",
+      "text": "onlyStaking cho phép địa chỉ staking gọi",
+      "sources": [
+        12,
+        15,
+        19,
+        21,
+        22
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 51
+        },
+        {
+          "card": 15,
+          "line": 135
+        },
+        {
+          "card": 15,
+          "line": 136
+        },
+        {
+          "card": 15,
+          "line": 137
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E7",
+      "subject": "FjordPoints → IFjordPoints",
+      "text": "triển khai giao diện IFjordPoints",
+      "sources": [
+        12,
+        21,
+        22,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 22,
+          "line": 214
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E8",
+      "subject": "FjordStaking → FjordToken",
+      "text": "nhận địa chỉ token FJO làm tài sản stake",
+      "sources": [
+        26,
+        40
+      ],
+      "pick": "pending",
+      "anchors": [],
+      "defect": "other"
+    },
+    {
+      "id": "1E9",
+      "subject": "FjordStaking → IFjordPoints",
+      "text": "gọi onStaked khi stake và onUnstaked khi rút",
+      "sources": [
+        40,
+        42
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 42,
+          "line": 491
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E10",
+      "subject": "FjordStaking → ISablierV2Lockup",
+      "text": "gọi isStream, getAsset và transferFrom stream",
+      "sources": [
+        41,
+        44
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 41,
+          "line": 399
+        },
+        {
+          "card": 41,
+          "line": 406
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 44,
+          "line": 558
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "1E11",
+      "subject": "FjordStaking → ISablierV2LockupRecipient",
+      "text": "triển khai hook onStreamCanceled",
+      "sources": [
+        25,
+        52,
+        53,
+        54
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 52,
+          "line": 797
+        },
+        {
+          "card": 53,
+          "line": 809
+        },
+        {
+          "card": 54,
+          "line": 823
+        },
+        {
+          "card": 54,
+          "line": 828
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N1",
+      "subject": "AuctionFactory",
+      "text": "Factory tạo hợp đồng đấu giá mới, giới hạn bởi onlyOwner",
+      "sources": [
+        9,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 9,
+          "line": 34
+        },
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N2",
+      "subject": "FjordAuction",
+      "text": "Hợp đồng đấu giá nhận bid, kết thúc và phân phối token",
+      "sources": [
+        1,
+        3,
+        5,
+        6
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 6,
+          "line": 207
+        },
+        {
+          "card": 6,
+          "line": 220
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N3",
+      "subject": "FjordPoints",
+      "text": "Token FjordPoints được đấu giá nhận qua transferFrom và burn",
+      "sources": [
+        2,
+        3,
+        5,
+        12
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 2,
+          "line": 132
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N4",
+      "subject": "FjordStaking",
+      "text": "Hợp đồng staking FJO, quản lý deposit, phần thưởng và stream vesting",
+      "sources": [
+        25,
+        40,
+        41,
+        50
+      ],
+      "pick": "pending",
+      "anchors": [],
+      "defect": "other"
+    },
+    {
+      "id": "2N5",
+      "subject": "FjordToken",
+      "text": "Token FJO ERC20 với nguồn cung ban đầu gán cho người triển khai",
+      "sources": [
+        55,
+        56
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 55,
+          "line": 6
+        },
+        {
+          "card": 56,
+          "line": 7
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N6",
+      "subject": "IERC20",
+      "text": "Token đấu giá được factory và hợp đồng đấu giá gọi chuyển",
+      "sources": [
+        5,
+        6,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 5,
+          "line": 193
+        },
+        {
+          "card": 6,
+          "line": 220
+        },
+        {
+          "card": 11,
+          "line": 63
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2N7",
+      "subject": "IFjordPoints",
+      "text": "Giao diện IFjordPoints khai báo hàm onStaked và onUnstaked, FjordStaking gọi các hàm này để cập nhật điểm thưởng và FjordPoints hiện thực chúng. Chỉ quan sát được các khai báo và các lệnh gọi và hiện thực, không xác định được bên thứ ba nào khác gọi callback.",
+      "sources": [
+        12,
+        21,
+        22,
+        40,
+        41,
+        42,
+        44,
+        57
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 44,
+          "line": 561
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "2N8",
+      "subject": "ISablierV2Lockup",
+      "text": "Giao diện ISablierV2Lockup được FjordStaking dùng để đọc trạng thái stream và chuyển NFT vesting",
+      "sources": [
+        41,
+        44
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 41,
+          "line": 399
+        },
+        {
+          "card": 41,
+          "line": 406
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 44,
+          "line": 558
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E1",
+      "subject": "AuctionFactory → FjordAuction",
+      "text": "tạo hợp đồng đấu giá mới với tham số",
+      "sources": [
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E2",
+      "subject": "AuctionFactory → FjordPoints",
+      "text": "AuctionFactory truyền địa chỉ FjordPoints đang lưu làm tham số cho constructor của FjordAuction khi tạo hợp đồng đấu giá, factory không gọi trực tiếp FjordPoints.",
+      "sources": [
+        2,
+        7,
+        8,
+        11
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 8,
+          "line": 27
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "2E3",
+      "subject": "AuctionFactory → IERC20",
+      "text": "AuctionFactory gọi transferFrom để chuyển token đấu giá từ người gọi sang hợp đồng đấu giá mới",
+      "sources": [
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 63
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E4",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "FjordAuction gọi burn để đốt toàn bộ số dư FjordPoints của chính hợp đồng khi auctionEnd kết thúc đấu giá và totalBids khác 0.",
+      "sources": [
+        1,
+        5
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 5,
+          "line": 192
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "2E5",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "nhận FjordPoints từ người bid qua transferFrom",
+      "sources": [
+        3
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 3,
+          "line": 148
+        },
+        {
+          "card": 3,
+          "line": 149
+        },
+        {
+          "card": 3,
+          "line": 151
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E6",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "trả FjordPoints cho người bid khi unbid",
+      "sources": [
+        4
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 4,
+          "line": 164
+        },
+        {
+          "card": 4,
+          "line": 172
+        },
+        {
+          "card": 4,
+          "line": 173
+        },
+        {
+          "card": 4,
+          "line": 174
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E7",
+      "subject": "FjordAuction → IERC20",
+      "text": "chuyển token cho owner khi auctionEnd được gọi tại hoặc sau thời điểm kết thúc và totalBids bằng không.",
+      "sources": [
+        5
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 5,
+          "line": 182
+        },
+        {
+          "card": 5,
+          "line": 185
+        },
+        {
+          "card": 5,
+          "line": 189
+        },
+        {
+          "card": 5,
+          "line": 192
+        },
+        {
+          "card": 5,
+          "line": 193
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "2E8",
+      "subject": "FjordAuction → IERC20",
+      "text": "chuyển token theo claimable cho bidder khi đấu giá đã ended và bidder có bid khác không.",
+      "sources": [
+        6
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 6,
+          "line": 207
+        },
+        {
+          "card": 6,
+          "line": 208
+        },
+        {
+          "card": 6,
+          "line": 212
+        },
+        {
+          "card": 6,
+          "line": 217
+        },
+        {
+          "card": 6,
+          "line": 220
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "2E9",
+      "subject": "FjordPoints → FjordStaking",
+      "text": "onlyStaking giới hạn onStaked và onUnstaked",
+      "sources": [
+        15,
+        21,
+        22
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 15,
+          "line": 135
+        },
+        {
+          "card": 15,
+          "line": 136
+        },
+        {
+          "card": 15,
+          "line": 137
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 21,
+          "line": 199
+        },
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 22,
+          "line": 216
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E10",
+      "subject": "FjordStaking → FjordPoints",
+      "text": "FjordStaking gọi points.onStaked sau khi stake hợp lệ và trong stakeVested hợp lệ, đồng thời gọi points.onUnstaked trong các nhánh rút hợp lệ của unstake, unstakeVested và unstakeAll.",
+      "sources": [
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 397
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 42,
+          "line": 449
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 43,
+          "line": 502
+        },
+        {
+          "card": 44,
+          "line": 561
+        },
+        {
+          "card": 45,
+          "line": 570
+        },
+        {
+          "card": 45,
+          "line": 600
+        },
+        {
+          "card": 45,
+          "line": 601
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "2E11",
+      "subject": "FjordStaking → FjordToken",
+      "text": "chuyển FJO trả về khi unstake và claim",
+      "sources": [
+        42,
+        46,
+        47
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 684
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E12",
+      "subject": "FjordStaking → FjordToken",
+      "text": "FjordStaking nhận FJO từ người gọi qua safeTransferFrom sau khi stake hợp lệ và trước khi gọi points.onStaked.",
+      "sources": [
+        40
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 370
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 40,
+          "line": 388
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "2E13",
+      "subject": "FjordStaking → FjordToken",
+      "text": "nhận FJO thưởng qua addReward",
+      "sources": [
+        50
+      ],
+      "pick": "pending",
+      "anchors": [],
+      "defect": "other"
+    },
+    {
+      "id": "2E14",
+      "subject": "FjordStaking → IFjordPoints",
+      "text": "khai báo points theo giao diện IFjordPoints",
+      "sources": [
+        25,
+        26,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 197
+        },
+        {
+          "card": 26,
+          "line": 299
+        },
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 57,
+          "line": 6
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E15",
+      "subject": "FjordStaking → ISablierV2Lockup",
+      "text": "đọc trạng thái stream và chuyển NFT vesting",
+      "sources": [
+        25,
+        26,
+        41,
+        44
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 194
+        },
+        {
+          "card": 26,
+          "line": 298
+        },
+        {
+          "card": 41,
+          "line": 399
+        },
+        {
+          "card": 41,
+          "line": 408
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 44,
+          "line": 557
+        },
+        {
+          "card": 44,
+          "line": 558
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "2E16",
+      "subject": "IFjordPoints → FjordPoints",
+      "text": "FjordPoints kế thừa giao diện IFjordPoints",
+      "sources": [
+        12,
+        57
+      ],
+      "pick": "pending",
+      "anchors": [],
+      "defect": "other"
+    },
+    {
+      "id": "2E17",
+      "subject": "ISablierV2Lockup → FjordStaking",
+      "text": "Hook onStreamCanceled của FjordStaking giới hạn gọi bởi onlySablier, chỉ cho phép msg.sender là địa chỉ sablier",
+      "sources": [
+        25,
+        30,
+        31,
+        54
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 30,
+          "line": 322
+        },
+        {
+          "card": 31,
+          "line": 325
+        },
+        {
+          "card": 31,
+          "line": 326
+        },
+        {
+          "card": 54,
+          "line": 823
+        },
+        {
+          "card": 54,
+          "line": 828
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N1",
+      "subject": "AuctionFactory",
+      "text": "Hợp đồng tạo đấu giá mới, chỉ chủ sở hữu được gọi",
+      "sources": [
+        7,
+        8,
+        9,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 7,
+          "line": 11
+        },
+        {
+          "card": 8,
+          "line": 24
+        },
+        {
+          "card": 8,
+          "line": 28
+        },
+        {
+          "card": 9,
+          "line": 34
+        },
+        {
+          "card": 9,
+          "line": 35
+        },
+        {
+          "card": 9,
+          "line": 36
+        },
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N2",
+      "subject": "FjordAuction",
+      "text": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+      "sources": [
+        2,
+        3,
+        5,
+        6
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 2,
+          "line": 120
+        },
+        {
+          "card": 2,
+          "line": 126
+        },
+        {
+          "card": 2,
+          "line": 132
+        },
+        {
+          "card": 2,
+          "line": 133
+        },
+        {
+          "card": 2,
+          "line": 136
+        },
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 6,
+          "line": 207
+        },
+        {
+          "card": 6,
+          "line": 220
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N3",
+      "subject": "FjordPoints",
+      "text": "Token điểm thưởng, tích lũy điểm đang chờ theo tuần cho người stake và mint điểm khi claimPoints",
+      "sources": [
+        12,
+        16,
+        21,
+        23,
+        24
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 12,
+          "line": 54
+        },
+        {
+          "card": 12,
+          "line": 63
+        },
+        {
+          "card": 16,
+          "line": 146
+        },
+        {
+          "card": 16,
+          "line": 150
+        },
+        {
+          "card": 23,
+          "line": 232
+        },
+        {
+          "card": 23,
+          "line": 233
+        },
+        {
+          "card": 23,
+          "line": 237
+        },
+        {
+          "card": 23,
+          "line": 242
+        },
+        {
+          "card": 24,
+          "line": 253
+        },
+        {
+          "card": 24,
+          "line": 258
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "3N4",
+      "subject": "FjordStaking",
+      "text": "Hợp đồng quản lý stake FJO, phân phối phần thưởng và stake stream Sablier bằng cách tiếp nhận NFT stream",
+      "sources": [
+        25,
+        40,
+        41,
+        48,
+        50
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 25,
+          "line": 191
+        },
+        {
+          "card": 25,
+          "line": 194
+        },
+        {
+          "card": 25,
+          "line": 197
+        },
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 397
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 48,
+          "line": 698
+        },
+        {
+          "card": 48,
+          "line": 717
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "3N5",
+      "subject": "FjordToken",
+      "text": "Token FJO, mint 100000000 token cho người triển khai trong constructor",
+      "sources": [
+        55,
+        56
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 55,
+          "line": 6
+        },
+        {
+          "card": 56,
+          "line": 7
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N6",
+      "subject": "IFjordPoints",
+      "text": "Giao diện khai báo hàm onStaked và onUnstaked, FjordPoints hiện thực giao diện này còn FjordStaking gọi để cập nhật stake và unstake",
+      "sources": [
+        12,
+        21,
+        22,
+        40,
+        41,
+        42,
+        44,
+        45,
+        57
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 57,
+          "line": 6
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 44,
+          "line": 561
+        },
+        {
+          "card": 45,
+          "line": 601
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "3N7",
+      "subject": "ISablierRecipient",
+      "text": "Giao diện ISablierV2LockupRecipient mà FjordStaking hiện thực",
+      "sources": [
+        25,
+        52,
+        54
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 52,
+          "line": 792
+        },
+        {
+          "card": 52,
+          "line": 797
+        },
+        {
+          "card": 54,
+          "line": 823
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N8",
+      "subject": "OwnerAccount",
+      "text": "Owner riêng của FjordPoints và FjordStaking gọi các hàm cấu hình tương ứng.",
+      "sources": [
+        13,
+        14,
+        18,
+        19,
+        26,
+        27,
+        36,
+        37
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 13,
+          "line": 119
+        },
+        {
+          "card": 14,
+          "line": 127
+        },
+        {
+          "card": 18,
+          "line": 163
+        },
+        {
+          "card": 18,
+          "line": 165
+        },
+        {
+          "card": 26,
+          "line": 294
+        },
+        {
+          "card": 27,
+          "line": 305
+        },
+        {
+          "card": 36,
+          "line": 347
+        },
+        {
+          "card": 37,
+          "line": 352
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "3N9",
+      "subject": "RewardAdmin",
+      "text": "Địa chỉ quản trị phần thưởng, được phép gọi addReward",
+      "sources": [
+        26,
+        27,
+        28,
+        50
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 26,
+          "line": 297
+        },
+        {
+          "card": 27,
+          "line": 307
+        },
+        {
+          "card": 28,
+          "line": 311
+        },
+        {
+          "card": 50,
+          "line": 755
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N10",
+      "subject": "SablierLockup",
+      "text": "Dịch vụ Sablier mà FjordStaking dùng để đọc và chuyển stream",
+      "sources": [
+        26,
+        41,
+        44
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 26,
+          "line": 298
+        },
+        {
+          "card": 41,
+          "line": 399
+        },
+        {
+          "card": 41,
+          "line": 400
+        },
+        {
+          "card": 41,
+          "line": 408
+        },
+        {
+          "card": 41,
+          "line": 409
+        },
+        {
+          "card": 41,
+          "line": 410
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 44,
+          "line": 558
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3N11",
+      "subject": "User",
+      "text": "Người dùng stake, unstake, nhận thưởng và đặt giá",
+      "sources": [
+        3,
+        40,
+        42,
+        46,
+        47
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 148
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 42,
+          "line": 449
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 46,
+          "line": 616
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 662
+        },
+        {
+          "card": 47,
+          "line": 684
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E1",
+      "subject": "AuctionFactory → FjordAuction",
+      "text": "tạo mới bằng lệnh new với salt",
+      "sources": [
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E2",
+      "subject": "AuctionFactory → FjordPoints",
+      "text": "truyền địa chỉ FjordPoints khi tạo đấu giá",
+      "sources": [
+        8,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 8,
+          "line": 27
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E3",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "FjordAuction nhận FjordPoints khi đặt giá qua transferFrom và đốt số dư FjordPoints khi kết thúc đấu giá, chỉ khi totalBids khác 0.",
+      "sources": [
+        3,
+        5
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 5,
+          "line": 192
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "3E4",
+      "subject": "FjordPoints → FjordStaking",
+      "text": "chỉ địa chỉ staking được gọi onStaked",
+      "sources": [
+        15,
+        19,
+        21
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 15,
+          "line": 135
+        },
+        {
+          "card": 15,
+          "line": 136
+        },
+        {
+          "card": 15,
+          "line": 137
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 21,
+          "line": 199
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E5",
+      "subject": "FjordPoints → IFjordPoints",
+      "text": "hiện thực giao diện IFjordPoints",
+      "sources": [
+        12,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 57,
+          "line": 6
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E6",
+      "subject": "FjordStaking → FjordToken",
+      "text": "dùng địa chỉ token FJO được truyền vào",
+      "sources": [
+        26,
+        40
+      ],
+      "pick": "pending",
+      "anchors": [],
+      "defect": "other"
+    },
+    {
+      "id": "3E7",
+      "subject": "FjordStaking → IFjordPoints",
+      "text": "FjordStaking gọi onStaked khi stake và onUnstaked khi unstake, unstakeVested, unstakeAll",
+      "sources": [
+        40,
+        42,
+        43,
+        44,
+        45
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 42,
+          "line": 449
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 43,
+          "line": 502
+        },
+        {
+          "card": 43,
+          "line": 517
+        },
+        {
+          "card": 44,
+          "line": 561
+        },
+        {
+          "card": 45,
+          "line": 570
+        },
+        {
+          "card": 45,
+          "line": 601
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E8",
+      "subject": "FjordStaking → ISablierRecipient",
+      "text": "hiện thực hook ISablierV2LockupRecipient",
+      "sources": [
+        25,
+        52,
+        54
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 52,
+          "line": 792
+        },
+        {
+          "card": 52,
+          "line": 797
+        },
+        {
+          "card": 54,
+          "line": 823
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E9",
+      "subject": "FjordStaking → SablierLockup",
+      "text": "gọi isStream, getAsset và transferFrom",
+      "sources": [
+        41,
+        44
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 41,
+          "line": 399
+        },
+        {
+          "card": 41,
+          "line": 406
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 44,
+          "line": 558
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E10",
+      "subject": "OwnerAccount → AuctionFactory",
+      "text": "đổi owner và gọi createAuction",
+      "sources": [
+        10,
+        11
+      ],
+      "pick": "pending",
+      "anchors": [],
+      "defect": "other"
+    },
+    {
+      "id": "3E11",
+      "subject": "OwnerAccount → FjordPoints",
+      "text": "đặt staking và setPointsPerEpoch",
+      "sources": [
+        19,
+        20
+      ],
+      "pick": "pending",
+      "anchors": [],
+      "defect": "other"
+    },
+    {
+      "id": "3E12",
+      "subject": "OwnerAccount → FjordStaking",
+      "text": "đặt rewardAdmin và thêm hoặc xóa người gửi Sablier được ủy quyền",
+      "sources": [
+        27,
+        37,
+        38,
+        39
+      ],
+      "pick": "pending",
+      "anchors": [],
+      "defect": "other"
+    },
+    {
+      "id": "3E13",
+      "subject": "RewardAdmin → FjordStaking",
+      "text": "gọi addReward với quyền rewardAdmin",
+      "sources": [
+        28,
+        50
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 28,
+          "line": 310
+        },
+        {
+          "card": 28,
+          "line": 311
+        },
+        {
+          "card": 50,
+          "line": 755
+        },
+        {
+          "card": 50,
+          "line": 765
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E14",
+      "subject": "RewardAdmin → FjordToken",
+      "text": "RewardAdmin gọi addReward, FjordStaking sử dụng safeTransferFrom trên token FJO được cấu hình để chuyển tài sản từ rewardAdmin sang FjordStaking.",
+      "sources": [
+        25,
+        26,
+        50
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 262
+        },
+        {
+          "card": 26,
+          "line": 295
+        },
+        {
+          "card": 50,
+          "line": 755
+        },
+        {
+          "card": 50,
+          "line": 765
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "3E15",
+      "subject": "SablierLockup → FjordStaking",
+      "text": "FjordStaking triển khai hook onStreamCanceled, hook này chỉ chấp nhận gọi khi msg.sender là địa chỉ sablier theo modifier onlySablier. Mã nguồn chỉ thể hiện phía nhận, không thể hiện việc SablierLockup thực sự gọi hook.",
+      "sources": [
+        2,
+        4,
+        25,
+        26,
+        30,
+        31,
+        53,
+        54
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 30,
+          "line": 322
+        },
+        {
+          "card": 31,
+          "line": 327
+        },
+        {
+          "card": 54,
+          "line": 823
+        },
+        {
+          "card": 54,
+          "line": 840
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "3E16",
+      "subject": "SablierLockup → ISablierRecipient",
+      "text": "FjordStaking triển khai các hook onStreamWithdrawn, onStreamRenounced và onStreamCanceled của ISablierV2LockupRecipient, các hook này chỉ chấp nhận gọi khi msg.sender là địa chỉ sablier. Mã nguồn chỉ thể hiện phía nhận, không thể hiện việc SablierLockup thực sự gọi các hook.",
+      "sources": [
+        2,
+        4,
+        25,
+        26,
+        30,
+        31,
+        52,
+        53,
+        54
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 30,
+          "line": 322
+        },
+        {
+          "card": 31,
+          "line": 327
+        },
+        {
+          "card": 52,
+          "line": 792
+        },
+        {
+          "card": 54,
+          "line": 828
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "3E17",
+      "subject": "User → FjordAuction",
+      "text": "gọi bid và unbid trên đấu giá",
+      "sources": [
+        3,
+        4
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 144
+        },
+        {
+          "card": 3,
+          "line": 148
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 4,
+          "line": 159
+        },
+        {
+          "card": 4,
+          "line": 160
+        },
+        {
+          "card": 4,
+          "line": 164
+        },
+        {
+          "card": 4,
+          "line": 168
+        },
+        {
+          "card": 4,
+          "line": 172
+        },
+        {
+          "card": 4,
+          "line": 174
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E18",
+      "subject": "User → FjordPoints",
+      "text": "gọi claimPoints để nhận điểm",
+      "sources": [
+        24
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 24,
+          "line": 253
+        },
+        {
+          "card": 24,
+          "line": 254
+        },
+        {
+          "card": 24,
+          "line": 255
+        },
+        {
+          "card": 24,
+          "line": 257
+        },
+        {
+          "card": 24,
+          "line": 258
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "3E19",
+      "subject": "User → FjordStaking",
+      "text": "gọi stake, unstake và claimReward",
+      "sources": [
+        40,
+        42,
+        46
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 42,
+          "line": 449
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 46,
+          "line": 616
+        },
+        {
+          "card": 46,
+          "line": 632
+        },
+        {
+          "card": 46,
+          "line": 654
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4N1",
+      "subject": "AuctionFactory",
+      "text": "Factory chỉ owner gọi để tạo hợp đồng đấu giá mới và gọi transferFrom để chuyển token đấu giá từ owner sang hợp đồng đấu giá mới",
+      "sources": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 9,
+          "line": 34
+        },
+        {
+          "card": 9,
+          "line": 35
+        },
+        {
+          "card": 10,
+          "line": 41
+        },
+        {
+          "card": 11,
+          "line": 52
+        },
+        {
+          "card": 11,
+          "line": 57
+        },
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        },
+        {
+          "card": 11,
+          "line": 63
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "4N2",
+      "subject": "FjordAuction",
+      "text": "Đấu giá dùng điểm thưởng để đặt giá và đốt số dư điểm tại đấu giá khi kết thúc nếu có tổng giá đặt khác không.",
+      "sources": [
+        2,
+        3,
+        5
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 2,
+          "line": 132
+        },
+        {
+          "card": 2,
+          "line": 133
+        },
+        {
+          "card": 3,
+          "line": 143
+        },
+        {
+          "card": 3,
+          "line": 148
+        },
+        {
+          "card": 3,
+          "line": 151
+        },
+        {
+          "card": 5,
+          "line": 189
+        },
+        {
+          "card": 5,
+          "line": 192
+        },
+        {
+          "card": 5,
+          "line": 197
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "4N3",
+      "subject": "FjordPoints",
+      "text": "Token điểm thưởng cập nhật điểm theo kỳ khi hàm distributePoints được thực thi qua modifier checkDistribution trong onStaked, onUnstaked, claimPoints và setPointsPerEpoch, không phân phối khi chưa đủ một kỳ hoặc chưa có số lượng stake, và chỉ nhận lệnh gọi onStaked và onUnstaked từ địa chỉ staking",
+      "sources": [
+        12,
+        14,
+        15,
+        16,
+        17,
+        18,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 16,
+          "line": 146
+        },
+        {
+          "card": 16,
+          "line": 148
+        },
+        {
+          "card": 16,
+          "line": 150
+        },
+        {
+          "card": 17,
+          "line": 158
+        },
+        {
+          "card": 17,
+          "line": 159
+        },
+        {
+          "card": 20,
+          "line": 184
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 21,
+          "line": 199
+        },
+        {
+          "card": 21,
+          "line": 200
+        },
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 22,
+          "line": 216
+        },
+        {
+          "card": 22,
+          "line": 217
+        },
+        {
+          "card": 23,
+          "line": 232
+        },
+        {
+          "card": 23,
+          "line": 233
+        },
+        {
+          "card": 23,
+          "line": 237
+        },
+        {
+          "card": 23,
+          "line": 241
+        },
+        {
+          "card": 23,
+          "line": 242
+        },
+        {
+          "card": 23,
+          "line": 244
+        },
+        {
+          "card": 23,
+          "line": 245
+        },
+        {
+          "card": 24,
+          "line": 253
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "4N4",
+      "subject": "FjordStaking",
+      "text": "Hợp đồng staking gọi onStaked và onUnstaked của FjordPoints trong stake, stakeVested, unstake, unstakeVested và unstakeAll, và chỉ khi đi qua các nhánh điều kiện tương ứng",
+      "sources": [
+        25,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 40,
+          "line": 368
+        },
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 397
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 42,
+          "line": 449
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 43,
+          "line": 502
+        },
+        {
+          "card": 43,
+          "line": 517
+        },
+        {
+          "card": 44,
+          "line": 561
+        },
+        {
+          "card": 45,
+          "line": 570
+        },
+        {
+          "card": 45,
+          "line": 600
+        },
+        {
+          "card": 45,
+          "line": 601
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "4N5",
+      "subject": "FjordToken",
+      "text": "Token FJO được mint 100 triệu cho người triển khai khi khởi tạo",
+      "sources": [
+        56
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 56,
+          "line": 7
+        },
+        {
+          "card": 56,
+          "line": 8
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4N6",
+      "subject": "IFjordPoints",
+      "text": "Giao dien cho staking cap nhat diem cua nguoi dung",
+      "sources": [
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 57,
+          "line": 4
+        },
+        {
+          "card": 57,
+          "line": 5
+        },
+        {
+          "card": 57,
+          "line": 6
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4N7",
+      "subject": "ISablierV2Lockup",
+      "text": "Hợp đồng Sablier được FjordStaking gọi để đọc stream và chuyển NFT",
+      "sources": [
+        41,
+        44
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 41,
+          "line": 399
+        },
+        {
+          "card": 41,
+          "line": 406
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 44,
+          "line": 558
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4N8",
+      "subject": "ISablierV2LockupRecipient",
+      "text": "FjordStaking triển khai các hook nhận thông báo stream từ Sablier, nhưng mã nguồn chỉ cho thấy khai báo và kiểm tra người gọi là sablier, chưa cho thấy Sablier thực tế gọi các hook.",
+      "sources": [
+        2,
+        25,
+        30,
+        31,
+        52,
+        54
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 31,
+          "line": 325
+        },
+        {
+          "card": 31,
+          "line": 327
+        },
+        {
+          "card": 52,
+          "line": 792
+        },
+        {
+          "card": 52,
+          "line": 797
+        },
+        {
+          "card": 54,
+          "line": 823
+        },
+        {
+          "card": 54,
+          "line": 828
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "4E1",
+      "subject": "AuctionFactory → FjordAuction",
+      "text": "tạo hợp đồng đấu giá mới bằng new với salt",
+      "sources": [
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 11,
+          "line": 58
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4E2",
+      "subject": "AuctionFactory → FjordPoints",
+      "text": "truyền địa chỉ FjordPoints khi tạo đấu giá",
+      "sources": [
+        8,
+        11
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 8,
+          "line": 27
+        },
+        {
+          "card": 11,
+          "line": 59
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4E3",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "Hợp đồng đấu giá đốt toàn bộ số dư FjordPoints của chính nó khi auctionEnd được gọi sau thời điểm kết thúc, lần đầu tiên và totalBids khác 0.",
+      "sources": [
+        5
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 5,
+          "line": 181
+        },
+        {
+          "card": 5,
+          "line": 182
+        },
+        {
+          "card": 5,
+          "line": 185
+        },
+        {
+          "card": 5,
+          "line": 189
+        },
+        {
+          "card": 5,
+          "line": 192
+        },
+        {
+          "card": 5,
+          "line": 197
+        },
+        {
+          "card": 5,
+          "line": 200
+        },
+        {
+          "card": 5,
+          "line": 201
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "4E4",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "FjordAuction gọi FjordPoints transferFrom để chuyển điểm đặt giá từ người bid vào chính hợp đồng đấu giá.",
+      "sources": [
+        1,
+        2,
+        3
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 2,
+          "line": 132
+        },
+        {
+          "card": 3,
+          "line": 148
+        },
+        {
+          "card": 3,
+          "line": 151
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "4E5",
+      "subject": "FjordAuction → FjordPoints",
+      "text": "tra lai diem khi unbid",
+      "sources": [
+        4
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 4,
+          "line": 159
+        },
+        {
+          "card": 4,
+          "line": 172
+        },
+        {
+          "card": 4,
+          "line": 174
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4E6",
+      "subject": "FjordPoints → FjordStaking",
+      "text": "chi cho phep staking goi qua onlyStaking",
+      "sources": [
+        15,
+        19,
+        21,
+        22
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 15,
+          "line": 135
+        },
+        {
+          "card": 15,
+          "line": 136
+        },
+        {
+          "card": 15,
+          "line": 137
+        },
+        {
+          "card": 21,
+          "line": 197
+        },
+        {
+          "card": 21,
+          "line": 199
+        },
+        {
+          "card": 22,
+          "line": 214
+        },
+        {
+          "card": 22,
+          "line": 216
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4E7",
+      "subject": "FjordStaking → FjordPoints",
+      "text": "luu tham chieu diem qua constructor",
+      "sources": [
+        25,
+        26
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 26,
+          "line": 293
+        },
+        {
+          "card": 26,
+          "line": 299
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4E8",
+      "subject": "FjordStaking → FjordToken",
+      "text": "chuyển FJO khi stake, unstake và nhận thưởng qua claim",
+      "sources": [
+        40,
+        42,
+        45,
+        46,
+        47
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 42,
+          "line": 490
+        },
+        {
+          "card": 45,
+          "line": 600
+        },
+        {
+          "card": 46,
+          "line": 654
+        },
+        {
+          "card": 47,
+          "line": 684
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4E9",
+      "subject": "FjordStaking → IFjordPoints",
+      "text": "FjordStaking gọi onStaked khi stake và stakeVested, gọi onUnstaked khi unstake và unstakeAll, và qua _unstakeVested từ unstakeVested hoặc onStreamCanceled",
+      "sources": [
+        40,
+        41,
+        42,
+        44,
+        45,
+        54,
+        57
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 40,
+          "line": 387
+        },
+        {
+          "card": 40,
+          "line": 388
+        },
+        {
+          "card": 41,
+          "line": 436
+        },
+        {
+          "card": 42,
+          "line": 491
+        },
+        {
+          "card": 44,
+          "line": 561
+        },
+        {
+          "card": 54,
+          "line": 840
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "4E10",
+      "subject": "FjordStaking → ISablierV2Lockup",
+      "text": "kiểm tra stream lấy tài sản và chuyển NFT",
+      "sources": [
+        41,
+        44
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 41,
+          "line": 399
+        },
+        {
+          "card": 41,
+          "line": 406
+        },
+        {
+          "card": 41,
+          "line": 435
+        },
+        {
+          "card": 44,
+          "line": 558
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4E11",
+      "subject": "FjordStaking → ISablierV2LockupRecipient",
+      "text": "FjordStaking triển khai các hook onStreamWithdrawn, onStreamRenounced và onStreamCanceled của ISablierV2LockupRecipient, nhưng mã chỉ cho thấy khai báo triển khai ở phía nhận và không cho thấy việc bên thứ ba thực sự gọi các hook này.",
+      "sources": [
+        25,
+        52,
+        54
+      ],
+      "pick": "edit",
+      "anchors": [
+        {
+          "card": 25,
+          "line": 35
+        },
+        {
+          "card": 52,
+          "line": 792
+        },
+        {
+          "card": 52,
+          "line": 797
+        },
+        {
+          "card": 54,
+          "line": 823
+        },
+        {
+          "card": 54,
+          "line": 828
+        }
+      ],
+      "defect": "other"
+    },
+    {
+      "id": "4E12",
+      "subject": "IFjordPoints → FjordPoints",
+      "text": "FjordPoints ke thua giao dien",
+      "sources": [
+        12,
+        57
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 12,
+          "line": 14
+        },
+        {
+          "card": 57,
+          "line": 4
+        }
+      ],
+      "defect": "none"
+    },
+    {
+      "id": "4E13",
+      "subject": "ISablierV2Lockup → ISablierV2LockupRecipient",
+      "text": "hook của FjordStaking chỉ chấp nhận gọi khi msg.sender là địa chỉ sablier qua onlySablier",
+      "sources": [
+        31,
+        52,
+        54
+      ],
+      "pick": "original",
+      "anchors": [
+        {
+          "card": 31,
+          "line": 325
+        },
+        {
+          "card": 31,
+          "line": 326
+        },
+        {
+          "card": 52,
+          "line": 792
+        },
+        {
+          "card": 52,
+          "line": 797
+        },
+        {
+          "card": 54,
+          "line": 828
+        }
+      ],
+      "defect": "none"
+    }
+  ],
+  "attempts": [
+    {
+      "phase": "edit",
+      "step": 0,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 13570,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20237,
+        "completionTokens": 2814,
+        "totalTokens": 23051,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 1,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 5722,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11197,
+        "completionTokens": 409,
+        "totalTokens": 11606,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 1,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7626,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11200,
+        "completionTokens": 623,
+        "totalTokens": 11823,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 2,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7717,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8215,
+        "completionTokens": 609,
+        "totalTokens": 8824,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 3,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 20841,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20236,
+        "completionTokens": 4726,
+        "totalTokens": 24962,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 4,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9474,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11236,
+        "completionTokens": 712,
+        "totalTokens": 11948,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 5,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7317,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8230,
+        "completionTokens": 544,
+        "totalTokens": 8774,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 6,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 14063,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20258,
+        "completionTokens": 3136,
+        "totalTokens": 23394,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 7,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10636,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11235,
+        "completionTokens": 1001,
+        "totalTokens": 12236,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 8,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9501,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8267,
+        "completionTokens": 764,
+        "totalTokens": 9031,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 9,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 16320,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20281,
+        "completionTokens": 3806,
+        "totalTokens": 24087,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 10,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9022,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11259,
+        "completionTokens": 714,
+        "totalTokens": 11973,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 11,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9670,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8304,
+        "completionTokens": 787,
+        "totalTokens": 9091,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 12,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 15963,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20204,
+        "completionTokens": 3770,
+        "totalTokens": 23974,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 13,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 14084,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11276,
+        "completionTokens": 1300,
+        "totalTokens": 12576,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 14,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 11398,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8333,
+        "completionTokens": 904,
+        "totalTokens": 9237,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 15,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 17626,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20293,
+        "completionTokens": 4005,
+        "totalTokens": 24298,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 15,
+      "retry": 1,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 15891,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20301,
+        "completionTokens": 3477,
+        "totalTokens": 23778,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 16,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7295,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11308,
+        "completionTokens": 548,
+        "totalTokens": 11856,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 17,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8249,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8235,
+        "completionTokens": 668,
+        "totalTokens": 8903,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 18,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 16605,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20245,
+        "completionTokens": 3763,
+        "totalTokens": 24008,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 19,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10629,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11193,
+        "completionTokens": 820,
+        "totalTokens": 12013,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 20,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9191,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8255,
+        "completionTokens": 683,
+        "totalTokens": 8938,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 21,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 17572,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20257,
+        "completionTokens": 3785,
+        "totalTokens": 24042,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 22,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 11080,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11285,
+        "completionTokens": 886,
+        "totalTokens": 12171,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 23,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9062,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8276,
+        "completionTokens": 647,
+        "totalTokens": 8923,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 24,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 17136,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20236,
+        "completionTokens": 3973,
+        "totalTokens": 24209,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 25,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 12219,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11314,
+        "completionTokens": 1106,
+        "totalTokens": 12420,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 25,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8539,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11325,
+        "completionTokens": 690,
+        "totalTokens": 12015,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 26,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8158,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8330,
+        "completionTokens": 655,
+        "totalTokens": 8985,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 27,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 27142,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20214,
+        "completionTokens": 6381,
+        "totalTokens": 26595,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 28,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9741,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11320,
+        "completionTokens": 802,
+        "totalTokens": 12122,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 29,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10078,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8312,
+        "completionTokens": 944,
+        "totalTokens": 9256,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 30,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 14320,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20226,
+        "completionTokens": 2993,
+        "totalTokens": 23219,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 31,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10618,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11172,
+        "completionTokens": 934,
+        "totalTokens": 12106,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 31,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7988,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11176,
+        "completionTokens": 576,
+        "totalTokens": 11752,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 32,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8102,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8218,
+        "completionTokens": 629,
+        "totalTokens": 8847,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "edit",
+      "step": 33,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 22389,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 20282,
+        "completionTokens": 4788,
+        "totalTokens": 25070,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "review",
+      "step": 34,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 13606,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 11315,
+        "completionTokens": 1196,
+        "totalTokens": 12511,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "choose",
+      "step": 35,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 11237,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 8439,
+        "completionTokens": 907,
+        "totalTokens": 9346,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 36,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10428,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9101,
+        "completionTokens": 807,
+        "totalTokens": 9908,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 37,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7522,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9172,
+        "completionTokens": 559,
+        "totalTokens": 9731,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 38,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 6429,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9171,
+        "completionTokens": 512,
+        "totalTokens": 9683,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 39,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8074,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9257,
+        "completionTokens": 612,
+        "totalTokens": 9869,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 40,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10000,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9314,
+        "completionTokens": 784,
+        "totalTokens": 10098,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 41,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7262,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9206,
+        "completionTokens": 587,
+        "totalTokens": 9793,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 42,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7586,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9119,
+        "completionTokens": 588,
+        "totalTokens": 9707,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 43,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7494,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9238,
+        "completionTokens": 608,
+        "totalTokens": 9846,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 44,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7816,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9328,
+        "completionTokens": 595,
+        "totalTokens": 9923,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 45,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7746,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9329,
+        "completionTokens": 579,
+        "totalTokens": 9908,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 46,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8400,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9101,
+        "completionTokens": 731,
+        "totalTokens": 9832,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "arbitrate",
+      "step": 47,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8875,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9389,
+        "completionTokens": 658,
+        "totalTokens": 10047,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 48,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 6519,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15339,
+        "completionTokens": 1373,
+        "totalTokens": 16712,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 49,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 8034,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15348,
+        "completionTokens": 1773,
+        "totalTokens": 17121,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 50,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 7613,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15360,
+        "completionTokens": 1572,
+        "totalTokens": 16932,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 51,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 7973,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15399,
+        "completionTokens": 1688,
+        "totalTokens": 17087,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 52,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 7753,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15322,
+        "completionTokens": 1532,
+        "totalTokens": 16854,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 53,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 8058,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15395,
+        "completionTokens": 1744,
+        "totalTokens": 17139,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 54,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 8115,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15345,
+        "completionTokens": 1791,
+        "totalTokens": 17136,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 55,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 7833,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15367,
+        "completionTokens": 1743,
+        "totalTokens": 17110,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 56,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 11138,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15342,
+        "completionTokens": 2437,
+        "totalTokens": 17779,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 57,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 9566,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15318,
+        "completionTokens": 1932,
+        "totalTokens": 17250,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 58,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 9378,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15344,
+        "completionTokens": 1978,
+        "totalTokens": 17322,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "original",
+      "step": 59,
+      "retry": 0,
+      "model": "claude-haiku-5-5",
+      "latencyMs": 10918,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 15380,
+        "completionTokens": 2655,
+        "totalTokens": 18035,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "conflict",
+      "step": 60,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10817,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9478,
+        "completionTokens": 826,
+        "totalTokens": 10304,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "conflict",
+      "step": 68,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9054,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9618,
+        "completionTokens": 671,
+        "totalTokens": 10289,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "conflict",
+      "step": 76,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9941,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9590,
+        "completionTokens": 765,
+        "totalTokens": 10355,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 84,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9047,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9294,
+        "completionTokens": 736,
+        "totalTokens": 10030,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 85,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7754,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9268,
+        "completionTokens": 596,
+        "totalTokens": 9864,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 86,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 6224,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9239,
+        "completionTokens": 444,
+        "totalTokens": 9683,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 87,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7871,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9347,
+        "completionTokens": 571,
+        "totalTokens": 9918,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 88,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8944,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9307,
+        "completionTokens": 697,
+        "totalTokens": 10004,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 89,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9833,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9317,
+        "completionTokens": 795,
+        "totalTokens": 10112,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 90,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7502,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9307,
+        "completionTokens": 579,
+        "totalTokens": 9886,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 91,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10542,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9260,
+        "completionTokens": 677,
+        "totalTokens": 9937,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 92,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8630,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9374,
+        "completionTokens": 660,
+        "totalTokens": 10034,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 93,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8880,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9349,
+        "completionTokens": 751,
+        "totalTokens": 10100,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 94,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7912,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9275,
+        "completionTokens": 607,
+        "totalTokens": 9882,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "final",
+      "step": 95,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8812,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9374,
+        "completionTokens": 701,
+        "totalTokens": 10075,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 96,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10516,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9118,
+        "completionTokens": 818,
+        "totalTokens": 9936,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 96,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 5985,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9123,
+        "completionTokens": 425,
+        "totalTokens": 9548,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 96,
+      "retry": 2,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 10723,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9123,
+        "completionTokens": 779,
+        "totalTokens": 9902,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 97,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8030,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9129,
+        "completionTokens": 589,
+        "totalTokens": 9718,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 98,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 5668,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9100,
+        "completionTokens": 379,
+        "totalTokens": 9479,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 99,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 11631,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9208,
+        "completionTokens": 814,
+        "totalTokens": 10022,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 99,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9780,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9219,
+        "completionTokens": 749,
+        "totalTokens": 9968,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 100,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9136,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9144,
+        "completionTokens": 680,
+        "totalTokens": 9824,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 101,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 5823,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9178,
+        "completionTokens": 432,
+        "totalTokens": 9610,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 102,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8833,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9149,
+        "completionTokens": 639,
+        "totalTokens": 9788,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 103,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 6500,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9121,
+        "completionTokens": 493,
+        "totalTokens": 9614,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 104,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9983,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9201,
+        "completionTokens": 850,
+        "totalTokens": 10051,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 104,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8717,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9212,
+        "completionTokens": 696,
+        "totalTokens": 9908,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 105,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 9062,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9182,
+        "completionTokens": 633,
+        "totalTokens": 9815,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 106,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 6154,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9136,
+        "completionTokens": 383,
+        "totalTokens": 9519,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 107,
+      "retry": 0,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 7523,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9192,
+        "completionTokens": 603,
+        "totalTokens": 9795,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    },
+    {
+      "phase": "refine",
+      "step": 107,
+      "retry": 1,
+      "model": "gpt-5.6-luna",
+      "latencyMs": 8792,
+      "finish": "stop",
+      "usage": {
+        "promptTokens": 9203,
+        "completionTokens": 653,
+        "totalTokens": 9856,
+        "costUsd": 0,
+        "pricing": "unpriced"
+      }
+    }
+  ],
+  "usage": {
+    "promptTokens": 1122614,
+    "completionTokens": 123004,
+    "totalTokens": 1245618,
+    "costUsd": null
+  }
+}

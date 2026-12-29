@@ -26,8 +26,10 @@ export type {
   BundleBuilderResult,
   GraphRankDiagnostic,
 } from "./bundle-builder"
+export { checkGraphs } from "./graph/graph-check"
 export { buildCards } from "./cards/card-builder"
 export type { BuildCardsOptions, BuildCardsResult, CardCoverage } from "./cards/card-builder"
 export { CardBuildError } from "./cards/errors"
 export type { CardRepoConfig } from "./cards/repo-config"
 export { ingestCardSnapshot } from "./cards/snapshot"
+export * from "./goal/index"

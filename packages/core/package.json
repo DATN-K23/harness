@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./execution": "./src/execution/index.ts",
     "./verification": "./src/verification/index.ts",
+    "./architecture-docs/*": "./src/architecture-docs/*.ts",
     "./testing": "./src/testing/index.ts"
   },
   "scripts": {
@@ -19,11 +20,13 @@
     "poc:survey": "bun run src/verification/poc-harness-survey.ts",
     "cards:prepare": "bun run src/audit/cards/prepare.ts",
     "cards:build": "bun run src/audit/cards/build-cards.ts",
+    "graphs:check": "bun run src/audit/graph/check-files.ts",
     "cards:survey": "bun run src/audit/cards/survey.ts"
   },
   "dependencies": {
     "@harness/protocol": "workspace:*",
-    "js-tiktoken": "1.0.21"
+    "js-tiktoken": "1.0.21",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@tsconfig/bun": "catalog:",

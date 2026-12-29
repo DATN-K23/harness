@@ -39,3 +39,6 @@ zinn/
 .env.*
 !.env.example
 contest-dataset/
+# Local architecture verification checkpoints
+/docs/architecture/**/*.partial/
+/docs/architecture/**/graphify-out/cache/

@@ -427,3 +427,19 @@ describe("RealModelGateway", () => {
     expect(response.error?.message).toContain("User cancelled request")
   })
 })
+
+test("Go sends per-run routing metadata only to the official endpoint", async () => {
+  for (const go of [true, false]) {
+    let session: string | undefined
+    const client = { chat: { completions: {
+      async create(_: unknown, options: { headers?: Record<string, string> }) {
+        session = options.headers?.["x-opencode-session"]
+        throw new Error("end fixture")
+      },
+    } } } as unknown as OpenAI
+    const gateway = new RealModelGateway({ client, baseURL: go ? "https://opencode.ai/inference/go/openai/v1" : undefined })
+    await gateway.executeAttempt({ runId: "fixture-1", stepIndex: 0, attemptIndex: 0, items: [], profileId: "test" })
+    expect(session).toBe(go ? "fixture-1" : undefined)
+  }
+  expect(redactSecrets("oc_sk_" + "x".repeat(40))).not.toContain("oc_sk_")
+})

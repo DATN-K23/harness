@@ -1,0 +1,7 @@
+{
+  "0": "INFERRED · SystemArchitecture",
+  "1": "INFERRED · AuctionFlow",
+  "2": "INFERRED · StakingPointsFlow",
+  "3": "INFERRED · TokenDependencies",
+  "4": "EXTRACTED · Slither"
+}

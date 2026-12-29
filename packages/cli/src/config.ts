@@ -57,7 +57,7 @@ export function applyEnvFile(content: string, target: Record<string, string | un
   }
 }
 
-export const SupportedProviders = ["openai", "anthropic", "google", "openrouter"] as const
+export const SupportedProviders = ["openai", "anthropic", "google", "openrouter", "opencode-go"] as const
 export type SupportedProvider = (typeof SupportedProviders)[number]
 
 export const DefaultModelTimeoutMs = 30_000
@@ -179,19 +179,23 @@ export function loadRuntimeConfig(env: Record<string, string | undefined> = proc
     ensureRootEnvLoaded()
   }
   const repoRoot = findRepositoryRoot(process.cwd())
+  const go = env.PROVIDER_NAME === "opencode-go"
+  if (go && !env.OPENCODE_GO_API_KEY?.trim()) {
+    throw new ConfigValidationError("Missing OPENCODE_GO_API_KEY", ["OPENCODE_GO_API_KEY"])
+  }
   const rawInput = {
     databaseUrl: env.DATABASE_URL,
     providerName: env.PROVIDER_NAME,
-    modelName: env.MODEL_NAME,
-    modelApiKey: env.MODEL_API_KEY,
-    modelBaseUrl: env.MODEL_BASE_URL ?? env.OPENAI_BASE_URL,
+    modelName: go ? env.OPENCODE_GO_MODEL ?? "claude-haiku-5-5" : env.MODEL_NAME,
+    modelApiKey: go ? env.OPENCODE_GO_API_KEY : env.MODEL_API_KEY,
+    modelBaseUrl: go ? "https://opencode.ai/inference/go/openai/v1" : env.MODEL_BASE_URL ?? env.OPENAI_BASE_URL,
     modelTimeoutMs: env.MODEL_TIMEOUT_MS,
     modelMaxOutputTokens: env.MODEL_MAX_OUTPUT_TOKENS,
     modelMaxContextTokens: env.MODEL_MAX_CONTEXT_TOKENS,
     modelOutputTokensField: env.MODEL_OUTPUT_TOKENS_FIELD,
     modelReasoningEffort: env.MODEL_REASONING_EFFORT,
-    modelInputCostPerMTok: env.MODEL_INPUT_COST_PER_MTOK,
-    modelOutputCostPerMTok: env.MODEL_OUTPUT_COST_PER_MTOK,
+    modelInputCostPerMTok: go ? undefined : env.MODEL_INPUT_COST_PER_MTOK,
+    modelOutputCostPerMTok: go ? undefined : env.MODEL_OUTPUT_COST_PER_MTOK,
     snapshotDir: env.HARNESS_SNAPSHOT_DIR?.trim() || resolve(repoRoot, "data", "snapshots"),
     maxSteps: env.HARNESS_MAX_STEPS,
     maxToolCalls: env.HARNESS_MAX_TOOL_CALLS,

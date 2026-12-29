@@ -1,0 +1,1748 @@
+{
+  "schemaVersion": 1,
+  "runId": "sample-fjord",
+  "snapshotId": "snaps_f5746984ab8afd46",
+  "repo": "2024-08-fjord",
+  "producer": {
+    "stage": "card",
+    "flags": {
+      "method:.": "slither",
+      "textFallback": false,
+      "textFallbackAllowed": true,
+      "scopeSource": "inferred",
+      "scopeRuleVersion": 1,
+      "scopeDigest": "sha256:20521a8e4374004c386b6b03b7cd248b96a00596f15577df3e6c6d48c858d3dd",
+      "scopeOverrideDigest": null,
+      "snapshotTreeDigest": "sha256:271f14dbac0bb8ec34a19ae4653c0e8051369c4658c0053c4bea1c9990643bcd",
+      "snapshotGapsVerified": true,
+      "scopeFilesExpected": 6,
+      "scopeFilesCovered": 6,
+      "functionsExpected": 51,
+      "functionsCovered": 51,
+      "interfacesExpected": 1,
+      "interfacesCovered": 1,
+      "dependencyDeclared": null,
+      "dependencyUsed": null,
+      "dependencyLockDigest": null,
+      "dependencySourceDigest": null
+    },
+    "tools": {
+      "slither": "0.11.6",
+      "solc:.": "0.8.21"
+    }
+  },
+  "method": "slither",
+  "warnings": [
+    "scope: suy đoán theo luật v1 vì không có scope.txt, 6 file, bỏ 0 file test/mock/script, 0 file thư viện chép vào repo"
+  ],
+  "cards": [
+    {
+      "id": "src/FjordAuction.sol:FjordAuction#header",
+      "kind": "header",
+      "contract": "FjordAuction",
+      "file": "src/FjordAuction.sol",
+      "startLine": 13,
+      "endLine": 119,
+      "code": "contract FjordAuction {\n    using SafeMath for uint256;\n\n    /**\n     * @notice Thrown when the provided FjordPoints address is invalid (zero address).\n     */\n    error InvalidFjordPointsAddress();\n\n    /**\n     * @notice Thrown when the provided auction token address is invalid (zero address).\n     */\n    error InvalidAuctionTokenAddress();\n\n    /**\n     * @notice Thrown when a bid is placed after the auction has already ended.\n     */\n    error AuctionAlreadyEnded();\n\n    /**\n     * @notice Thrown when an attempt is made to end the auction before the auction end time.\n     */\n    error AuctionNotYetEnded();\n\n    /**\n     * @notice Thrown when an attempt is made to end the auction after it has already been ended.\n     */\n    error AuctionEndAlreadyCalled();\n\n    /**\n     * @notice Thrown when a user attempts to claim tokens but has no tokens to claim.\n     */\n    error NoTokensToClaim();\n\n    /**\n     * @notice Thrown when a user attempts to withdraw bids but has no bids placed.\n     */\n    error NoBidsToWithdraw();\n\n    /**\n     * @notice Thrown when a user attempts to withdraw an amount greater than their current bid.\n     */\n    error InvalidUnbidAmount();\n\n    /// @notice The FjordPoints token contract.\n    ERC20Burnable public fjordPoints;\n\n    /// @notice The auction token contract, which will be distributed to bidders.\n    IERC20 public auctionToken;\n\n    /// @notice The owner of the auction contract.\n    address public owner;\n\n    /// @notice The timestamp when the auction ends.\n    uint256 public auctionEndTime;\n\n    /// @notice The total amount of FjordPoints bid in the auction.\n    uint256 public totalBids;\n\n    /// @notice The total number of tokens available for distribution in the auction.\n    uint256 public totalTokens;\n\n    /// @notice The multiplier used to calculate the amount of auction tokens claimable per FjordPoint bid.\n    uint256 public multiplier;\n\n    /// @notice A flag indicating whether the auction has ended.\n    bool public ended;\n\n    /// @notice A mapping of addresses to the amount of FjordPoints each has bid.\n    mapping(address => uint256) public bids;\n\n    /// @notice Constant\n    uint256 public constant PRECISION_18 = 1e18;\n\n    /**\n     * @notice Emitted when the auction ends.\n     * @param totalBids The total amount of FjordPoints bid in the auction.\n     * @param totalTokens The total number of auction tokens available for distribution.\n     */\n    event AuctionEnded(uint256 totalBids, uint256 totalTokens);\n\n    /**\n     * @notice Emitted when a user claims their auction tokens.\n     * @param bidder The address of the user claiming tokens.\n     * @param amount The amount of auction tokens claimed.\n     */\n    event TokensClaimed(address indexed bidder, uint256 amount);\n\n    /**\n     * @notice Emitted when a user bids before the auction ends.\n     * @param bidder The address of the user bidding.\n     * @param amount The amount of FjordPoints that the user bid.\n     */\n    event BidAdded(address indexed bidder, uint256 amount);\n\n    /**\n     * @notice Emitted when a user withdraws their bid before the auction ends.\n     * @param bidder The address of the user withdrawing their bid.\n     * @param amount The amount of FjordPoints withdrawn.\n     */\n    event BidWithdrawn(address indexed bidder, uint256 amount);\n\n    /**\n     * @dev Sets the token contract address and auction duration.\n     * @param _fjordPoints The address of the FjordPoints token contract.\n     * @param _biddingTime The duration of the auction in seconds.\n     * @param _totalTokens The total number of tokens to be auctioned.\n     */",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [
+        "FjordAuction.fjordPoints",
+        "FjordAuction.auctionToken",
+        "FjordAuction.owner",
+        "FjordAuction.auctionEndTime",
+        "FjordAuction.totalBids",
+        "FjordAuction.totalTokens",
+        "FjordAuction.multiplier",
+        "FjordAuction.ended",
+        "FjordAuction.bids",
+        "FjordAuction.PRECISION_18"
+      ],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 901
+    },
+    {
+      "id": "src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256)",
+      "kind": "function",
+      "symbol": "FjordAuction.constructor",
+      "contract": "FjordAuction",
+      "file": "src/FjordAuction.sol",
+      "startLine": 120,
+      "endLine": 137,
+      "code": "    constructor(\n        address _fjordPoints,\n        address _auctionToken,\n        uint256 _biddingTime,\n        uint256 _totalTokens\n    ) {\n        if (_fjordPoints == address(0)) {\n            revert InvalidFjordPointsAddress();\n        }\n        if (_auctionToken == address(0)) {\n            revert InvalidAuctionTokenAddress();\n        }\n        fjordPoints = ERC20Burnable(_fjordPoints);\n        auctionToken = IERC20(_auctionToken);\n        owner = msg.sender;\n        auctionEndTime = block.timestamp.add(_biddingTime);\n        totalTokens = _totalTokens;\n    }",
+      "visibility": "public",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [
+        "FjordAuction.auctionEndTime",
+        "FjordAuction.auctionToken",
+        "FjordAuction.fjordPoints",
+        "FjordAuction.owner",
+        "FjordAuction.totalTokens"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "SafeMath.add"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 144
+    },
+    {
+      "id": "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+      "kind": "function",
+      "symbol": "FjordAuction.bid",
+      "contract": "FjordAuction",
+      "file": "src/FjordAuction.sol",
+      "startLine": 143,
+      "endLine": 153,
+      "code": "    function bid(uint256 amount) external {\n        if (block.timestamp > auctionEndTime) {\n            revert AuctionAlreadyEnded();\n        }\n\n        bids[msg.sender] = bids[msg.sender].add(amount);\n        totalBids = totalBids.add(amount);\n\n        fjordPoints.transferFrom(msg.sender, address(this), amount);\n        emit BidAdded(msg.sender, amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordAuction.auctionEndTime",
+        "FjordAuction.bids",
+        "FjordAuction.fjordPoints",
+        "FjordAuction.totalBids"
+      ],
+      "writesState": [
+        "FjordAuction.bids",
+        "FjordAuction.totalBids"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "ERC20.transferFrom",
+        "SafeMath.add"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 91
+    },
+    {
+      "id": "src/FjordAuction.sol:FjordAuction.unbid(uint256)",
+      "kind": "function",
+      "symbol": "FjordAuction.unbid",
+      "contract": "FjordAuction",
+      "file": "src/FjordAuction.sol",
+      "startLine": 159,
+      "endLine": 176,
+      "code": "    function unbid(uint256 amount) external {\n        if (block.timestamp > auctionEndTime) {\n            revert AuctionAlreadyEnded();\n        }\n\n        uint256 userBids = bids[msg.sender];\n        if (userBids == 0) {\n            revert NoBidsToWithdraw();\n        }\n        if (amount > userBids) {\n            revert InvalidUnbidAmount();\n        }\n\n        bids[msg.sender] = bids[msg.sender].sub(amount);\n        totalBids = totalBids.sub(amount);\n        fjordPoints.transfer(msg.sender, amount);\n        emit BidWithdrawn(msg.sender, amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordAuction.auctionEndTime",
+        "FjordAuction.bids",
+        "FjordAuction.fjordPoints",
+        "FjordAuction.totalBids"
+      ],
+      "writesState": [
+        "FjordAuction.bids",
+        "FjordAuction.totalBids"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "ERC20.transfer",
+        "SafeMath.sub"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 140
+    },
+    {
+      "id": "src/FjordAuction.sol:FjordAuction.auctionEnd()",
+      "kind": "function",
+      "symbol": "FjordAuction.auctionEnd",
+      "contract": "FjordAuction",
+      "file": "src/FjordAuction.sol",
+      "startLine": 181,
+      "endLine": 202,
+      "code": "    function auctionEnd() external {\n        if (block.timestamp < auctionEndTime) {\n            revert AuctionNotYetEnded();\n        }\n        if (ended) {\n            revert AuctionEndAlreadyCalled();\n        }\n\n        ended = true;\n        emit AuctionEnded(totalBids, totalTokens);\n\n        if (totalBids == 0) {\n            auctionToken.transfer(owner, totalTokens);\n            return;\n        }\n\n        multiplier = totalTokens.mul(PRECISION_18).div(totalBids);\n\n        // Burn the FjordPoints held by the contract\n        uint256 pointsToBurn = fjordPoints.balanceOf(address(this));\n        fjordPoints.burn(pointsToBurn);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordAuction.PRECISION_18",
+        "FjordAuction.auctionEndTime",
+        "FjordAuction.auctionToken",
+        "FjordAuction.ended",
+        "FjordAuction.fjordPoints",
+        "FjordAuction.owner",
+        "FjordAuction.totalBids",
+        "FjordAuction.totalTokens"
+      ],
+      "writesState": [
+        "FjordAuction.ended",
+        "FjordAuction.multiplier"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "ERC20.balanceOf",
+        "ERC20Burnable.burn",
+        "IERC20.transfer",
+        "SafeMath.div",
+        "SafeMath.mul"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 160
+    },
+    {
+      "id": "src/FjordAuction.sol:FjordAuction.claimTokens()",
+      "kind": "function",
+      "symbol": "FjordAuction.claimTokens",
+      "contract": "FjordAuction",
+      "file": "src/FjordAuction.sol",
+      "startLine": 207,
+      "endLine": 222,
+      "code": "    function claimTokens() external {\n        if (!ended) {\n            revert AuctionNotYetEnded();\n        }\n\n        uint256 userBids = bids[msg.sender];\n        if (userBids == 0) {\n            revert NoTokensToClaim();\n        }\n\n        uint256 claimable = userBids.mul(multiplier).div(PRECISION_18);\n        bids[msg.sender] = 0;\n\n        auctionToken.transfer(msg.sender, claimable);\n        emit TokensClaimed(msg.sender, claimable);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordAuction.PRECISION_18",
+        "FjordAuction.auctionToken",
+        "FjordAuction.bids",
+        "FjordAuction.ended",
+        "FjordAuction.multiplier"
+      ],
+      "writesState": [
+        "FjordAuction.bids"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "IERC20.transfer",
+        "SafeMath.div",
+        "SafeMath.mul"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 112
+    },
+    {
+      "id": "src/FjordAuctionFactory.sol:AuctionFactory#header",
+      "kind": "header",
+      "contract": "AuctionFactory",
+      "file": "src/FjordAuctionFactory.sol",
+      "startLine": 11,
+      "endLine": 23,
+      "code": "contract AuctionFactory {\n    address public fjordPoints;\n    address public owner;\n\n    event AuctionCreated(address indexed auctionAddress);\n\n    error NotOwner();\n    error InvalidAddress();\n\n    /**\n     * @dev Sets the FjordPoints token contract address.\n     * @param _fjordPoints The address of the FjordPoints token contract.\n     */",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [
+        "AuctionFactory.fjordPoints",
+        "AuctionFactory.owner"
+      ],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 86
+    },
+    {
+      "id": "src/FjordAuctionFactory.sol:AuctionFactory.constructor(address)",
+      "kind": "function",
+      "symbol": "AuctionFactory.constructor",
+      "contract": "AuctionFactory",
+      "file": "src/FjordAuctionFactory.sol",
+      "startLine": 24,
+      "endLine": 29,
+      "code": "    constructor(address _fjordPoints) {\n        if (_fjordPoints == address(0)) revert InvalidAddress();\n\n        fjordPoints = _fjordPoints;\n        owner = msg.sender;\n    }",
+      "visibility": "public",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [
+        "AuctionFactory.fjordPoints",
+        "AuctionFactory.owner"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 44
+    },
+    {
+      "id": "src/FjordAuctionFactory.sol:AuctionFactory.onlyOwner",
+      "kind": "modifier",
+      "symbol": "AuctionFactory.onlyOwner",
+      "contract": "AuctionFactory",
+      "file": "src/FjordAuctionFactory.sol",
+      "startLine": 34,
+      "endLine": 39,
+      "code": "    modifier onlyOwner() {\n        if (msg.sender != owner) {\n            revert NotOwner();\n        }\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "AuctionFactory.owner"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 30
+    },
+    {
+      "id": "src/FjordAuctionFactory.sol:AuctionFactory.setOwner(address)",
+      "kind": "function",
+      "symbol": "AuctionFactory.setOwner",
+      "contract": "AuctionFactory",
+      "file": "src/FjordAuctionFactory.sol",
+      "startLine": 41,
+      "endLine": 44,
+      "code": "    function setOwner(address _newOwner) external onlyOwner {\n        if (_newOwner == address(0)) revert InvalidAddress();\n        owner = _newOwner;\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordAuctionFactory.sol:AuctionFactory.onlyOwner"
+      ],
+      "modifierNames": [
+        "onlyOwner"
+      ],
+      "readsState": [],
+      "writesState": [
+        "AuctionFactory.owner"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 39
+    },
+    {
+      "id": "src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32)",
+      "kind": "function",
+      "symbol": "AuctionFactory.createAuction",
+      "contract": "AuctionFactory",
+      "file": "src/FjordAuctionFactory.sol",
+      "startLine": 52,
+      "endLine": 66,
+      "code": "    function createAuction(\n        address auctionToken,\n        uint256 biddingTime,\n        uint256 totalTokens,\n        bytes32 salt\n    ) external onlyOwner {\n        address auctionAddress = address(\n            new FjordAuction{ salt: salt }(fjordPoints, auctionToken, biddingTime, totalTokens)\n        );\n\n        // Transfer the auction tokens from the msg.sender to the new auction contract\n        IERC20(auctionToken).transferFrom(msg.sender, auctionAddress, totalTokens);\n\n        emit AuctionCreated(auctionAddress);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordAuctionFactory.sol:AuctionFactory.onlyOwner"
+      ],
+      "modifierNames": [
+        "onlyOwner"
+      ],
+      "readsState": [
+        "AuctionFactory.fjordPoints"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "IERC20.transferFrom"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 134
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints#header",
+      "kind": "header",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 14,
+      "endLine": 117,
+      "code": "contract FjordPoints is ERC20, ERC20Burnable, IFjordPoints {\n    using SafeMath for uint256;\n\n    /**\n     * @notice Thrown when an invalid address (e.g., zero address) is provided to a function or during initialization.\n     */\n    error InvalidAddress();\n\n    /**\n     * @notice Thrown when a distribution attempt is made before the allowed time (e.g., before the epoch duration has passed).\n     */\n    error DistributionNotAllowedYet();\n\n    /**\n     * @notice Thrown when an unauthorized caller attempts to execute a restricted function.\n     */\n    error NotAuthorized();\n\n    /**\n     * @notice Thrown when a user attempts to unstake an amount that exceeds their currently staked balance.\n     */\n    error UnstakingAmountExceedsStakedAmount();\n\n    /**\n     * @notice Thrown when an operation requires a non-zero total staked amount, but the total staked amount is zero.\n     */\n    error TotalStakedAmountZero();\n\n    /**\n     * @notice Thrown when a disallowed caller attempts to execute a function that is restricted to specific addresses.\n     */\n    error CallerDisallowed();\n\n    /// @notice The owner of the contract\n    address public owner;\n\n    /// @notice The staking contract address\n    address public staking;\n\n    /// @notice Duration of each epoch for points distribution\n    uint256 public constant EPOCH_DURATION = 1 weeks;\n\n    /// @notice Timestamp of the last points distribution\n    uint256 public lastDistribution;\n\n    /// @notice Total amount of tokens staked in the contract\n    uint256 public totalStaked;\n\n    /// @notice Points distributed per token staked\n    uint256 public pointsPerToken;\n\n    /// @notice Total points distributed by the contract\n    uint256 public totalPoints;\n\n    /// @notice Points to be distributed per epoch\n    uint256 public pointsPerEpoch;\n\n    /// @notice Structure to hold user-specific information\n    struct UserInfo {\n        /// @notice Amount of tokens staked by the user\n        uint256 stakedAmount;\n        /// @notice Points accumulated and pending for the user\n        uint256 pendingPoints;\n        /// @notice Last recorded points per token for the user\n        uint256 lastPointsPerToken;\n    }\n\n    /// @notice Mapping of user addresses to their information\n    mapping(address => UserInfo) public users;\n\n    /// @notice Constant\n    uint256 public constant PRECISION_18 = 1e18;\n\n    /**\n     * @notice Emitted when a user stakes tokens.\n     * @param user The address of the user staking tokens.\n     * @param amount The amount of tokens staked.\n     */\n    event Staked(address indexed user, uint256 amount);\n\n    /**\n     * @notice Emitted when a user unstakes tokens.\n     * @param user The address of the user unstaking tokens.\n     * @param amount The amount of tokens unstaked.\n     */\n    event Unstaked(address indexed user, uint256 amount);\n\n    /**\n     * @notice Emitted when points are distributed to stakers.\n     * @param points The total number of points distributed.\n     * @param pointsPerToken The amount of points distributed per token staked.\n     */\n    event PointsDistributed(uint256 points, uint256 pointsPerToken);\n\n    /**\n     * @notice Emitted when a user claims their accumulated points.\n     * @param user The address of the user claiming points.\n     * @param amount The amount of points claimed.\n     */\n    event PointsClaimed(address indexed user, uint256 amount);\n\n    /**\n     * @dev Sets the staking contract address and initializes the ERC20 token.\n     */",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [
+        "FjordPoints.owner",
+        "FjordPoints.staking",
+        "FjordPoints.EPOCH_DURATION",
+        "FjordPoints.lastDistribution",
+        "FjordPoints.totalStaked",
+        "FjordPoints.pointsPerToken",
+        "FjordPoints.totalPoints",
+        "FjordPoints.pointsPerEpoch",
+        "FjordPoints.users",
+        "FjordPoints.PRECISION_18"
+      ],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 870
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.constructor()",
+      "kind": "function",
+      "symbol": "FjordPoints.constructor",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 118,
+      "endLine": 122,
+      "code": "    constructor() ERC20(\"BjordBoint\", \"BJB\") {\n        owner = msg.sender;\n        lastDistribution = block.timestamp;\n        pointsPerEpoch = 100 ether;\n    }",
+      "visibility": "public",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [
+        "FjordPoints.lastDistribution",
+        "FjordPoints.owner",
+        "FjordPoints.pointsPerEpoch"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "ERC20.constructor"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 40
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.onlyOwner",
+      "kind": "modifier",
+      "symbol": "FjordPoints.onlyOwner",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 127,
+      "endLine": 130,
+      "code": "    modifier onlyOwner() {\n        if (msg.sender != owner) revert CallerDisallowed();\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordPoints.owner"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 26
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.onlyStaking",
+      "kind": "modifier",
+      "symbol": "FjordPoints.onlyStaking",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 135,
+      "endLine": 140,
+      "code": "    modifier onlyStaking() {\n        if (msg.sender != staking) {\n            revert NotAuthorized();\n        }\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordPoints.staking"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 32
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.updatePendingPoints",
+      "kind": "modifier",
+      "symbol": "FjordPoints.updatePendingPoints",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 146,
+      "endLine": 153,
+      "code": "    modifier updatePendingPoints(address user) {\n        UserInfo storage userInfo = users[user];\n        uint256 owed = userInfo.stakedAmount.mul(pointsPerToken.sub(userInfo.lastPointsPerToken))\n            .div(PRECISION_18);\n        userInfo.pendingPoints = userInfo.pendingPoints.add(owed);\n        userInfo.lastPointsPerToken = pointsPerToken;\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordPoints.PRECISION_18",
+        "FjordPoints.pointsPerToken",
+        "FjordPoints.users"
+      ],
+      "writesState": [
+        "FjordPoints.users"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "SafeMath.add",
+        "SafeMath.div",
+        "SafeMath.mul",
+        "SafeMath.sub"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 92
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.checkDistribution",
+      "kind": "modifier",
+      "symbol": "FjordPoints.checkDistribution",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 158,
+      "endLine": 161,
+      "code": "    modifier checkDistribution() {\n        distributePoints();\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [
+        "src/FjordPoints.sol:FjordPoints.distributePoints()"
+      ],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 20
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.setOwner(address)",
+      "kind": "function",
+      "symbol": "FjordPoints.setOwner",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 163,
+      "endLine": 166,
+      "code": "    function setOwner(address _newOwner) external onlyOwner {\n        if (_newOwner == address(0)) revert InvalidAddress();\n        owner = _newOwner;\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordPoints.sol:FjordPoints.onlyOwner"
+      ],
+      "modifierNames": [
+        "onlyOwner"
+      ],
+      "readsState": [],
+      "writesState": [
+        "FjordPoints.owner"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 39
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.setStakingContract(address)",
+      "kind": "function",
+      "symbol": "FjordPoints.setStakingContract",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 172,
+      "endLine": 178,
+      "code": "    function setStakingContract(address _staking) external onlyOwner {\n        if (_staking == address(0)) {\n            revert InvalidAddress();\n        }\n\n        staking = _staking;\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordPoints.sol:FjordPoints.onlyOwner"
+      ],
+      "modifierNames": [
+        "onlyOwner"
+      ],
+      "readsState": [],
+      "writesState": [
+        "FjordPoints.staking"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 48
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.setPointsPerEpoch(uint256)",
+      "kind": "function",
+      "symbol": "FjordPoints.setPointsPerEpoch",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 184,
+      "endLine": 190,
+      "code": "    function setPointsPerEpoch(uint256 _points) external onlyOwner checkDistribution {\n        if (_points == 0) {\n            revert();\n        }\n\n        pointsPerEpoch = _points;\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordPoints.sol:FjordPoints.onlyOwner",
+        "src/FjordPoints.sol:FjordPoints.checkDistribution"
+      ],
+      "modifierNames": [
+        "onlyOwner",
+        "checkDistribution"
+      ],
+      "readsState": [],
+      "writesState": [
+        "FjordPoints.pointsPerEpoch"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 47
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.onStaked(address,uint256)",
+      "kind": "function",
+      "symbol": "FjordPoints.onStaked",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 197,
+      "endLine": 207,
+      "code": "    function onStaked(address user, uint256 amount)\n        external\n        onlyStaking\n        checkDistribution\n        updatePendingPoints(user)\n    {\n        UserInfo storage userInfo = users[user];\n        userInfo.stakedAmount = userInfo.stakedAmount.add(amount);\n        totalStaked = totalStaked.add(amount);\n        emit Staked(user, amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordPoints.sol:FjordPoints.onlyStaking",
+        "src/FjordPoints.sol:FjordPoints.checkDistribution",
+        "src/FjordPoints.sol:FjordPoints.updatePendingPoints"
+      ],
+      "modifierNames": [
+        "onlyStaking",
+        "checkDistribution",
+        "updatePendingPoints"
+      ],
+      "readsState": [
+        "FjordPoints.totalStaked",
+        "FjordPoints.users"
+      ],
+      "writesState": [
+        "FjordPoints.totalStaked",
+        "FjordPoints.users"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "SafeMath.add"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 90
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256)",
+      "kind": "function",
+      "symbol": "FjordPoints.onUnstaked",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 214,
+      "endLine": 227,
+      "code": "    function onUnstaked(address user, uint256 amount)\n        external\n        onlyStaking\n        checkDistribution\n        updatePendingPoints(user)\n    {\n        UserInfo storage userInfo = users[user];\n        if (amount > userInfo.stakedAmount) {\n            revert UnstakingAmountExceedsStakedAmount();\n        }\n        userInfo.stakedAmount = userInfo.stakedAmount.sub(amount);\n        totalStaked = totalStaked.sub(amount);\n        emit Unstaked(user, amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordPoints.sol:FjordPoints.onlyStaking",
+        "src/FjordPoints.sol:FjordPoints.checkDistribution",
+        "src/FjordPoints.sol:FjordPoints.updatePendingPoints"
+      ],
+      "modifierNames": [
+        "onlyStaking",
+        "checkDistribution",
+        "updatePendingPoints"
+      ],
+      "readsState": [
+        "FjordPoints.totalStaked",
+        "FjordPoints.users"
+      ],
+      "writesState": [
+        "FjordPoints.totalStaked",
+        "FjordPoints.users"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "SafeMath.sub"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 119
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.distributePoints()",
+      "kind": "function",
+      "symbol": "FjordPoints.distributePoints",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 232,
+      "endLine": 248,
+      "code": "    function distributePoints() public {\n        if (block.timestamp < lastDistribution + EPOCH_DURATION) {\n            return;\n        }\n\n        if (totalStaked == 0) {\n            return;\n        }\n\n        uint256 weeksPending = (block.timestamp - lastDistribution) / EPOCH_DURATION;\n        pointsPerToken =\n            pointsPerToken.add(weeksPending * (pointsPerEpoch.mul(PRECISION_18).div(totalStaked)));\n        totalPoints = totalPoints.add(pointsPerEpoch * weeksPending);\n        lastDistribution = lastDistribution + (weeksPending * 1 weeks);\n\n        emit PointsDistributed(pointsPerEpoch, pointsPerToken);\n    }",
+      "visibility": "public",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordPoints.EPOCH_DURATION",
+        "FjordPoints.PRECISION_18",
+        "FjordPoints.lastDistribution",
+        "FjordPoints.pointsPerEpoch",
+        "FjordPoints.pointsPerToken",
+        "FjordPoints.totalPoints",
+        "FjordPoints.totalStaked"
+      ],
+      "writesState": [
+        "FjordPoints.lastDistribution",
+        "FjordPoints.pointsPerToken",
+        "FjordPoints.totalPoints"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "SafeMath.add",
+        "SafeMath.div",
+        "SafeMath.mul"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 157
+    },
+    {
+      "id": "src/FjordPoints.sol:FjordPoints.claimPoints()",
+      "kind": "function",
+      "symbol": "FjordPoints.claimPoints",
+      "contract": "FjordPoints",
+      "file": "src/FjordPoints.sol",
+      "startLine": 253,
+      "endLine": 261,
+      "code": "    function claimPoints() external checkDistribution updatePendingPoints(msg.sender) {\n        UserInfo storage userInfo = users[msg.sender];\n        uint256 pointsToClaim = userInfo.pendingPoints;\n        if (pointsToClaim > 0) {\n            userInfo.pendingPoints = 0;\n            _mint(msg.sender, pointsToClaim);\n            emit PointsClaimed(msg.sender, pointsToClaim);\n        }\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordPoints.sol:FjordPoints.checkDistribution",
+        "src/FjordPoints.sol:FjordPoints.updatePendingPoints"
+      ],
+      "modifierNames": [
+        "checkDistribution",
+        "updatePendingPoints"
+      ],
+      "readsState": [
+        "FjordPoints.users"
+      ],
+      "writesState": [
+        "FjordPoints.users"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "ERC20._mint"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 98
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking#header",
+      "kind": "header",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 35,
+      "endLine": 280,
+      "code": "contract FjordStaking is ISablierV2LockupRecipient {\n    /// -----------------------------------------------------------------------\n    /// Dependencies\n    /// -----------------------------------------------------------------------\n\n    using EnumerableSet for EnumerableSet.UintSet;\n    using SafeTransferLib for ERC20;\n\n    /// -----------------------------------------------------------------------\n    /// Events\n    /// -----------------------------------------------------------------------\n\n    /// @dev Emitted when tokens are staked in the contract.\n    /// @param user The address of the caller initiating the stake.\n    /// @param epoch The current epoch cycle.\n    /// @param amount The amount of tokens received in the stake.\n    event Staked(address indexed user, uint16 indexed epoch, uint256 amount);\n\n    /// @dev Emitted when vested FJORD tokens are staked in the contract.\n    /// @param user The address of the caller initiating the stake.\n    /// @param epoch The current epoch cycle.\n    /// @param amount The amount of tokens received in the stake.\n    /// @param streamID The stream id of the NFT.\n    event VestedStaked(\n        address indexed user, uint16 indexed epoch, uint256 indexed streamID, uint256 amount\n    );\n\n    /// @dev Emitted when rewards are added in the contract.\n    /// @param epoch The current epoch cycle.\n    /// @param amount The amount of tokens added as rewards.\n    event RewardAdded(uint16 indexed epoch, address rewardAdmin, uint256 amount);\n\n    /// @dev Emitted when rewards are claimed by the user.\n    /// @param user The address of the caller initiating the claim.\n    /// @param amount The amount of rewards given.\n    event RewardClaimed(address indexed user, uint256 amount);\n\n    /// @dev Emitted when rewards are claimed by the user before cooldown.\n    /// @param user The address of the caller initiating the claim.\n    /// @param rewardAmount The amount of rewards given.\n    /// @param penaltyAmount The amount of tokens deducted as penalty.\n    event EarlyRewardClaimed(address indexed user, uint256 rewardAmount, uint256 penaltyAmount);\n\n    /// @dev Emitted when user claims rewards from all epoch cycles.\n    /// @param user The address of the caller initiating the claim.\n    /// @param totalRewardAmount The total reward amount given.\n    /// @param totalPenaltyAmount The total amount penalised for early claim.\n    event ClaimedAll(address indexed user, uint256 totalRewardAmount, uint256 totalPenaltyAmount);\n\n    /// @dev Emitted when user unstakes the deposit.\n    /// @param user The address of the caller initiating the unstake.\n    /// @param epoch The epoch cycle for which unstake is initiated.\n    /// @param stakedAmount The staked amount for the user.\n    event Unstaked(address indexed user, uint16 indexed epoch, uint256 stakedAmount);\n\n    /// @dev Emitted when user unstakes the vested FJO.\n    /// @param user The address of the caller initiating the unstake.\n    /// @param epoch The epoch cycle for which unstake is initiated.\n    /// @param stakedAmount The staked amount for the user.\n    /// @param streamID The stream id of the NFT.\n    event VestedUnstaked(\n        address indexed user, uint16 indexed epoch, uint256 stakedAmount, uint256 streamID\n    );\n\n    /// @dev Emitted when user unstakes the deposit from all epoch cycles.\n    /// @param user The address of the caller initiating the unstake.\n    /// @param totalStakedAmount The total staked amount for the user.\n    /// @param activeDepositsBefore The epochs with active deposit in which user staked before unstake.\n    /// @param activeDepositsAfter The epochs with active deposit in which user staked after unstake.\n    event UnstakedAll(\n        address indexed user,\n        uint256 totalStakedAmount,\n        uint256[] activeDepositsBefore,\n        uint256[] activeDepositsAfter\n    );\n\n    /// @dev Emitted when user create a claim receipt.\n    /// @param user The address of the caller initiating the claim receipt.\n    /// @param requestEpoch The epoch of claim receipt.\n    event ClaimReceiptCreated(address indexed user, uint16 requestEpoch);\n\n    /// @dev Emitted when user claims reward from the claim receipt.\n    /// @param epoch The epoch cycle for which reward is changed.\n    /// @param rewardPerToken The amount of reward for given epoch.\n    event RewardPerTokenChanged(uint16 epoch, uint256 rewardPerToken);\n\n    /// @dev Emitted when sablier withdrawn hook is invoked.\n    /// @param user The owner that stake stream id.\n    /// @param streamID The stream id of the NFT.\n    /// @param caller The stream sender that withdrawn the stream.\n    /// @param amount The amount of tokens withdrawn.\n    event SablierWithdrawn(address indexed user, uint256 streamID, address caller, uint256 amount);\n\n    /// @dev Emitted when sablier withdrawn hook is invoked.\n    /// @param user The owner that stake stream id.\n    /// @param streamID The stream id of the NFT.\n    /// @param caller The stream sender that withdrawn the stream.\n    /// @param amount The amount of tokens unstake.\n    event SablierCanceled(address indexed user, uint256 streamID, address caller, uint256 amount);\n    /// -----------------------------------------------------------------------\n    /// Errors\n    /// -----------------------------------------------------------------------\n\n    /// @dev Error thrown when an address is not allowed to call a function.\n    error CallerDisallowed();\n\n    /// @dev Error thrown when a given amount is not in valid range.\n    error InvalidAmount();\n\n    /// @dev Error thrown when unstake a deposit too early.\n    error UnstakeEarly();\n\n    /// @dev Error thrown when claim reward too early.\n    error ClaimTooEarly();\n\n    /// @dev Error thrown when a deposit is not found.\n    error DepositNotFound();\n\n    /// @dev Error thrown when a claim receipt is not found.\n    error ClaimReceiptNotFound();\n\n    /// @dev Error thrown when a user have no active deposit.\n    error NoActiveDeposit();\n\n    /// @dev Error thrown when try to unstake more amount than the given deposit available.\n    error UnstakeMoreThanDeposit();\n\n    /// @dev Error thrown when user tries to stake an NFT that doesn't exists.\n    error NotAStream();\n\n    /// @dev Error thrown when user tries to stake an NFT that is not supported.\n    error StreamNotSupported();\n\n    /// @dev Error thrown when user tries to stake an NFT a cold stream.\n    error NotAWarmStream();\n\n    /// @dev Error thrown sablier vesting NFT is not of FJO token.\n    error InvalidAsset();\n\n    /// @dev Error thrown when there is nothing to claim.\n    error NothingToClaim();\n\n    /// @dev Error thrown when stream owner not found.\n    error StreamOwnerNotFound();\n\n    /// @dev Error thrown when address is zero.\n    error InvalidZeroAddress();\n\n    /// @dev Error thrown when complete claim request too early.\n    error CompleteRequestTooEarly();\n\n    /// -----------------------------------------------------------------------\n    /// Mutable Storage\n    /// -----------------------------------------------------------------------\n\n    /// @notice The owner of the staking contract.\n    address public owner;\n\n    /// @notice The address of the sablier vesting contrat.\n    ISablierV2Lockup public sablier;\n\n    /// @notice The address of the fjord points contract.\n    IFjordPoints public points;\n\n    /// @notice Deposit receipts for staking, user => epoch => deposit receipt\n    mapping(address user => mapping(uint16 epoch => DepositReceipt)) public deposits;\n\n    /// @notice Claim receipt receipts for reawrds, user => epoch => claim receipt\n    mapping(address user => ClaimReceipt) public claimReceipts;\n\n    /// @notice Active deposits by the user, user => set of epoch\n    mapping(address user => EnumerableSet.UintSet epochIds) private _activeDeposits;\n\n    /// @notice StreamIDs of the vested FJO staked, user => streamID => NFTData\n    mapping(address user => mapping(uint256 streamID => NFTData)) private _streamIDs;\n\n    /// @notice Owners of staked streams\n    mapping(uint256 streamID => address user) private _streamIDOwners;\n\n    /// @notice User stakes and rewards data\n    mapping(address user => UserData) public userData;\n\n    /// @notice Rewards distributed accumulated up to the epoch\n    ///  rewardPerToken in each epoch will be updated one and only one, epoch => rewardPerToken\n    mapping(uint16 epoch => uint256) public rewardPerToken;\n\n    /// @notice Total staked\n    uint256 public totalStaked;\n\n    /// @notice Total vested staked\n    uint256 public totalVestedStaked;\n\n    /// @notice New staked\n    uint256 public newStaked;\n\n    /// @notice New vested staked\n    uint256 public newVestedStaked;\n\n    /// @notice Total rerwards\n    uint256 public totalRewards;\n\n    /// @notice Current epoch cycle number.\n    uint16 public currentEpoch;\n\n    /// @notice Last epoch when rewards were distributed.\n    uint16 public lastEpochRewarded;\n\n    /// @notice Mapping of authorized Sablier stream senders.\n    mapping(address authorizedSablierSender => bool) public authorizedSablierSenders;\n\n    /// -----------------------------------------------------------------------\n    /// Immutable Storage\n    /// -----------------------------------------------------------------------\n\n    /// @notice One epoch time in seconds.\n    uint256 public constant epochDuration = 86_400 * 7; // 7 days;\n\n    /// @notice Lock duration in epoch cycles.\n    uint8 public constant lockCycle = 6;\n\n    /// @notice Constant\n    uint256 public constant PRECISION_18 = 1e18;\n\n    /// @notice Claim cooldown duration in epoch cycles.\n    uint8 public constant claimCycle = 3;\n\n    /// @notice Address of FJORD token.\n    ERC20 public immutable fjordToken;\n\n    /// @notice Start time of the staking contract.\n    uint256 public immutable startTime;\n\n    /// @notice Reward admin.\n    address public rewardAdmin;\n\n    /**\n     *\n     *  CONSTRUCTOR & INITIALIZATION\n     *\n     */\n\n    /**\n     * @notice Initializes the contract with starting variables\n     * @param _fjordToken is the FJORD token contract\n     * @param _rewardAdmin is the Fee distributor contract\n     */",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [
+        "FjordStaking.owner",
+        "FjordStaking.sablier",
+        "FjordStaking.points",
+        "FjordStaking.deposits",
+        "FjordStaking.claimReceipts",
+        "FjordStaking._activeDeposits",
+        "FjordStaking._streamIDs",
+        "FjordStaking._streamIDOwners",
+        "FjordStaking.userData",
+        "FjordStaking.rewardPerToken",
+        "FjordStaking.totalStaked",
+        "FjordStaking.totalVestedStaked",
+        "FjordStaking.newStaked",
+        "FjordStaking.newVestedStaked",
+        "FjordStaking.totalRewards",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.lastEpochRewarded",
+        "FjordStaking.authorizedSablierSenders",
+        "FjordStaking.epochDuration",
+        "FjordStaking.lockCycle",
+        "FjordStaking.PRECISION_18",
+        "FjordStaking.claimCycle",
+        "FjordStaking.fjordToken",
+        "FjordStaking.startTime",
+        "FjordStaking.rewardAdmin"
+      ],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 2529
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.constructor(address,address,address,address,address)",
+      "kind": "function",
+      "symbol": "FjordStaking.constructor",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 281,
+      "endLine": 303,
+      "code": "    constructor(\n        address _fjordToken,\n        address _rewardAdmin,\n        address _sablier,\n        address _authorizedSablierSender,\n        address _fjordPoints\n    ) {\n        if (\n            _rewardAdmin == address(0) || _sablier == address(0) || _fjordToken == address(0)\n                || _fjordPoints == address(0)\n        ) revert InvalidZeroAddress();\n\n        startTime = block.timestamp;\n        owner = msg.sender;\n        fjordToken = ERC20(_fjordToken);\n        currentEpoch = 1;\n        rewardAdmin = _rewardAdmin;\n        sablier = ISablierV2Lockup(_sablier);\n        points = IFjordPoints(_fjordPoints);\n        if (_authorizedSablierSender != address(0)) {\n            authorizedSablierSenders[_authorizedSablierSender] = true;\n        }\n    }",
+      "visibility": "public",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [
+        "FjordStaking.authorizedSablierSenders",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.fjordToken",
+        "FjordStaking.owner",
+        "FjordStaking.points",
+        "FjordStaking.rewardAdmin",
+        "FjordStaking.sablier",
+        "FjordStaking.startTime"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 194
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.onlyOwner",
+      "kind": "modifier",
+      "symbol": "FjordStaking.onlyOwner",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 305,
+      "endLine": 308,
+      "code": "    modifier onlyOwner() {\n        if (msg.sender != owner) revert CallerDisallowed();\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking.owner"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 26
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.onlyRewardAdmin",
+      "kind": "modifier",
+      "symbol": "FjordStaking.onlyRewardAdmin",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 310,
+      "endLine": 313,
+      "code": "    modifier onlyRewardAdmin() {\n        if (msg.sender != rewardAdmin) revert CallerDisallowed();\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking.rewardAdmin"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 29
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.checkEpochRollover",
+      "kind": "modifier",
+      "symbol": "FjordStaking.checkEpochRollover",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 315,
+      "endLine": 318,
+      "code": "    modifier checkEpochRollover() {\n        _checkEpochRollover();\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [
+        "src/FjordStaking.sol:FjordStaking._checkEpochRollover()"
+      ],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 21
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.redeemPendingRewards",
+      "kind": "modifier",
+      "symbol": "FjordStaking.redeemPendingRewards",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 320,
+      "endLine": 323,
+      "code": "    modifier redeemPendingRewards() {\n        _redeem(msg.sender);\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [
+        "src/FjordStaking.sol:FjordStaking._redeem(address)"
+      ],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 21
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.onlySablier",
+      "kind": "modifier",
+      "symbol": "FjordStaking.onlySablier",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 325,
+      "endLine": 328,
+      "code": "    modifier onlySablier() {\n        if (msg.sender != address(sablier)) revert CallerDisallowed();\n        _;\n    }",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking.sablier"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 29
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.getEpoch(uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking.getEpoch",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 330,
+      "endLine": 333,
+      "code": "    function getEpoch(uint256 _timestamp) public view returns (uint16) {\n        if (_timestamp < startTime) return 0;\n        return uint16((_timestamp - startTime) / epochDuration) + 1;\n    }",
+      "visibility": "public",
+      "mutability": "view",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking.epochDuration",
+        "FjordStaking.startTime"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 49
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.getActiveDeposits(address)",
+      "kind": "function",
+      "symbol": "FjordStaking.getActiveDeposits",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 335,
+      "endLine": 337,
+      "code": "    function getActiveDeposits(address _user) public view returns (uint256[] memory) {\n        return _activeDeposits[_user].values();\n    }",
+      "visibility": "public",
+      "mutability": "view",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking._activeDeposits"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "EnumerableSet.values"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 35
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.getStreamData(address,uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking.getStreamData",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 339,
+      "endLine": 341,
+      "code": "    function getStreamData(address _user, uint256 _streamID) public view returns (NFTData memory) {\n        return _streamIDs[_user][_streamID];\n    }",
+      "visibility": "public",
+      "mutability": "view",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking._streamIDs"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 38
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.getStreamOwner(uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking.getStreamOwner",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 343,
+      "endLine": 345,
+      "code": "    function getStreamOwner(uint256 _streamID) public view returns (address) {\n        return _streamIDOwners[_streamID];\n    }",
+      "visibility": "public",
+      "mutability": "view",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking._streamIDOwners"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 32
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.setOwner(address)",
+      "kind": "function",
+      "symbol": "FjordStaking.setOwner",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 347,
+      "endLine": 350,
+      "code": "    function setOwner(address _newOwner) external onlyOwner {\n        if (_newOwner == address(0)) revert InvalidZeroAddress();\n        owner = _newOwner;\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.onlyOwner"
+      ],
+      "modifierNames": [
+        "onlyOwner"
+      ],
+      "readsState": [],
+      "writesState": [
+        "FjordStaking.owner"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 40
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.setRewardAdmin(address)",
+      "kind": "function",
+      "symbol": "FjordStaking.setRewardAdmin",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 352,
+      "endLine": 355,
+      "code": "    function setRewardAdmin(address _rewardAdmin) external onlyOwner {\n        if (_rewardAdmin == address(0)) revert InvalidZeroAddress();\n        rewardAdmin = _rewardAdmin;\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.onlyOwner"
+      ],
+      "modifierNames": [
+        "onlyOwner"
+      ],
+      "readsState": [],
+      "writesState": [
+        "FjordStaking.rewardAdmin"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 46
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.addAuthorizedSablierSender(address)",
+      "kind": "function",
+      "symbol": "FjordStaking.addAuthorizedSablierSender",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 357,
+      "endLine": 359,
+      "code": "    function addAuthorizedSablierSender(address _address) external onlyOwner {\n        authorizedSablierSenders[_address] = true;\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.onlyOwner"
+      ],
+      "modifierNames": [
+        "onlyOwner"
+      ],
+      "readsState": [],
+      "writesState": [
+        "FjordStaking.authorizedSablierSenders"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 34
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.removeAuthorizedSablierSender(address)",
+      "kind": "function",
+      "symbol": "FjordStaking.removeAuthorizedSablierSender",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 361,
+      "endLine": 363,
+      "code": "    function removeAuthorizedSablierSender(address _address) external onlyOwner {\n        if (authorizedSablierSenders[_address]) authorizedSablierSenders[_address] = false;\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.onlyOwner"
+      ],
+      "modifierNames": [
+        "onlyOwner"
+      ],
+      "readsState": [
+        "FjordStaking.authorizedSablierSenders"
+      ],
+      "writesState": [
+        "FjordStaking.authorizedSablierSenders"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 45
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.stake(uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking.stake",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 368,
+      "endLine": 391,
+      "code": "    function stake(uint256 _amount) external checkEpochRollover redeemPendingRewards {\n        //CHECK\n        if (_amount == 0) revert InvalidAmount();\n\n        //EFFECT\n        userData[msg.sender].unredeemedEpoch = currentEpoch;\n\n        DepositReceipt storage dr = deposits[msg.sender][currentEpoch];\n        if (dr.epoch == 0) {\n            dr.staked = _amount;\n            dr.epoch = currentEpoch;\n            _activeDeposits[msg.sender].add(currentEpoch);\n        } else {\n            dr.staked += _amount;\n        }\n\n        newStaked += _amount;\n\n        //INTERACT\n        fjordToken.safeTransferFrom(msg.sender, address(this), _amount);\n        points.onStaked(msg.sender, _amount);\n\n        emit Staked(msg.sender, currentEpoch, _amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.checkEpochRollover",
+        "src/FjordStaking.sol:FjordStaking.redeemPendingRewards"
+      ],
+      "modifierNames": [
+        "checkEpochRollover",
+        "redeemPendingRewards"
+      ],
+      "readsState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.deposits",
+        "FjordStaking.fjordToken",
+        "FjordStaking.newStaked",
+        "FjordStaking.points",
+        "FjordStaking.userData"
+      ],
+      "writesState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking.deposits",
+        "FjordStaking.newStaked",
+        "FjordStaking.userData"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "EnumerableSet.add",
+        "IFjordPoints.onStaked",
+        "SafeTransferLib.safeTransferFrom"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 189
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.stakeVested(uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking.stakeVested",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 397,
+      "endLine": 439,
+      "code": "    function stakeVested(uint256 _streamID) external checkEpochRollover redeemPendingRewards {\n        //CHECK\n        if (!sablier.isStream(_streamID)) revert NotAStream();\n        if (sablier.isCold(_streamID)) revert NotAWarmStream();\n\n        // only allow authorized stream sender to stake cancelable stream\n        if (!authorizedSablierSenders[sablier.getSender(_streamID)]) {\n            revert StreamNotSupported();\n        }\n        if (address(sablier.getAsset(_streamID)) != address(fjordToken)) revert InvalidAsset();\n\n        uint128 depositedAmount = sablier.getDepositedAmount(_streamID);\n        uint128 withdrawnAmount = sablier.getWithdrawnAmount(_streamID);\n        uint128 refundedAmount = sablier.getRefundedAmount(_streamID);\n\n        if (depositedAmount - (withdrawnAmount + refundedAmount) <= 0) revert InvalidAmount();\n\n        uint256 _amount = depositedAmount - (withdrawnAmount + refundedAmount);\n\n        //EFFECT\n        userData[msg.sender].unredeemedEpoch = currentEpoch;\n\n        DepositReceipt storage dr = deposits[msg.sender][currentEpoch];\n        if (dr.epoch == 0) {\n            dr.vestedStaked = _amount;\n            dr.epoch = currentEpoch;\n\n            _activeDeposits[msg.sender].add(currentEpoch);\n        } else {\n            dr.vestedStaked += _amount;\n        }\n\n        _streamIDs[msg.sender][_streamID] = NFTData({ epoch: currentEpoch, amount: _amount });\n        _streamIDOwners[_streamID] = msg.sender;\n        newStaked += _amount;\n        newVestedStaked += _amount;\n\n        //INTERACT\n        sablier.transferFrom({ from: msg.sender, to: address(this), tokenId: _streamID });\n        points.onStaked(msg.sender, _amount);\n\n        emit VestedStaked(msg.sender, currentEpoch, _streamID, _amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.checkEpochRollover",
+        "src/FjordStaking.sol:FjordStaking.redeemPendingRewards"
+      ],
+      "modifierNames": [
+        "checkEpochRollover",
+        "redeemPendingRewards"
+      ],
+      "readsState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking._streamIDs",
+        "FjordStaking.authorizedSablierSenders",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.deposits",
+        "FjordStaking.fjordToken",
+        "FjordStaking.newStaked",
+        "FjordStaking.newVestedStaked",
+        "FjordStaking.points",
+        "FjordStaking.sablier",
+        "FjordStaking.userData"
+      ],
+      "writesState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking._streamIDOwners",
+        "FjordStaking._streamIDs",
+        "FjordStaking.deposits",
+        "FjordStaking.newStaked",
+        "FjordStaking.newVestedStaked",
+        "FjordStaking.userData"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "EnumerableSet.add",
+        "IERC721.transferFrom",
+        "IFjordPoints.onStaked",
+        "ISablierV2Lockup.getAsset",
+        "ISablierV2Lockup.getDepositedAmount",
+        "ISablierV2Lockup.getRefundedAmount",
+        "ISablierV2Lockup.getSender",
+        "ISablierV2Lockup.getWithdrawnAmount",
+        "ISablierV2Lockup.isCold",
+        "ISablierV2Lockup.isStream"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 440
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking.unstake",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 449,
+      "endLine": 494,
+      "code": "    function unstake(uint16 _epoch, uint256 _amount)\n        external\n        checkEpochRollover\n        redeemPendingRewards\n        returns (uint256 total)\n    {\n        if (_amount == 0) revert InvalidAmount();\n\n        DepositReceipt storage dr = deposits[msg.sender][_epoch];\n\n        if (dr.epoch == 0) revert DepositNotFound();\n        if (dr.staked < _amount) revert UnstakeMoreThanDeposit();\n\n        // _epoch is same as current epoch then user can unstake immediately\n        if (currentEpoch != _epoch) {\n            // _epoch less than current epoch then user can unstake after at complete lockCycle\n            if (currentEpoch - _epoch <= lockCycle) revert UnstakeEarly();\n        }\n\n        //EFFECT\n        dr.staked -= _amount;\n        if (currentEpoch != _epoch) {\n            totalStaked -= _amount;\n            userData[msg.sender].totalStaked -= _amount;\n        } else {\n            // unstake immediately\n            newStaked -= _amount;\n        }\n\n        if (dr.staked == 0 && dr.vestedStaked == 0) {\n            // no longer a valid unredeemed epoch\n            if (userData[msg.sender].unredeemedEpoch == currentEpoch) {\n                userData[msg.sender].unredeemedEpoch = 0;\n            }\n            delete deposits[msg.sender][_epoch];\n            _activeDeposits[msg.sender].remove(_epoch);\n        }\n\n        total = _amount;\n\n        //INTERACT\n        fjordToken.safeTransfer(msg.sender, total);\n        points.onUnstaked(msg.sender, _amount);\n\n        emit Unstaked(msg.sender, _epoch, _amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.checkEpochRollover",
+        "src/FjordStaking.sol:FjordStaking.redeemPendingRewards"
+      ],
+      "modifierNames": [
+        "checkEpochRollover",
+        "redeemPendingRewards"
+      ],
+      "readsState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.deposits",
+        "FjordStaking.fjordToken",
+        "FjordStaking.lockCycle",
+        "FjordStaking.newStaked",
+        "FjordStaking.points",
+        "FjordStaking.totalStaked",
+        "FjordStaking.userData"
+      ],
+      "writesState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking.deposits",
+        "FjordStaking.newStaked",
+        "FjordStaking.totalStaked",
+        "FjordStaking.userData"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "EnumerableSet.remove",
+        "IFjordPoints.onUnstaked",
+        "SafeTransferLib.safeTransfer"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 386
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.unstakeVested(uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking.unstakeVested",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 502,
+      "endLine": 518,
+      "code": "    function unstakeVested(uint256 _streamID) external checkEpochRollover redeemPendingRewards {\n        //CHECK\n        NFTData memory data = _streamIDs[msg.sender][_streamID];\n        DepositReceipt memory dr = deposits[msg.sender][data.epoch];\n\n        if (data.epoch == 0 || data.amount == 0 || dr.vestedStaked == 0 || dr.epoch == 0) {\n            revert DepositNotFound();\n        }\n\n        // If epoch is same as current epoch then user can unstake immediately\n        if (currentEpoch != data.epoch) {\n            // If epoch less than current epoch then user can unstake after at complete lockCycle\n            if (currentEpoch - data.epoch <= lockCycle) revert UnstakeEarly();\n        }\n\n        _unstakeVested(msg.sender, _streamID, data.amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.checkEpochRollover",
+        "src/FjordStaking.sol:FjordStaking.redeemPendingRewards"
+      ],
+      "modifierNames": [
+        "checkEpochRollover",
+        "redeemPendingRewards"
+      ],
+      "readsState": [
+        "FjordStaking._streamIDs",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.deposits",
+        "FjordStaking.lockCycle"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [
+        "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)"
+      ],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 191
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking._unstakeVested",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 521,
+      "endLine": 564,
+      "code": "    function _unstakeVested(address streamOwner, uint256 _streamID, uint256 amount) internal {\n        NFTData storage data = _streamIDs[streamOwner][_streamID];\n        DepositReceipt storage dr = deposits[streamOwner][data.epoch];\n        if (amount > data.amount) revert InvalidAmount();\n\n        bool isFullUnstaked = data.amount == amount;\n        uint16 epoch = data.epoch;\n\n        dr.vestedStaked -= amount;\n        if (currentEpoch != data.epoch) {\n            totalStaked -= amount;\n            totalVestedStaked -= amount;\n            userData[streamOwner].totalStaked -= amount;\n        } else {\n            // unstake immediately\n            newStaked -= amount;\n            newVestedStaked -= amount;\n        }\n\n        if (dr.vestedStaked == 0 && dr.staked == 0) {\n            // instant unstake\n            if (userData[streamOwner].unredeemedEpoch == currentEpoch) {\n                userData[streamOwner].unredeemedEpoch = 0;\n            }\n            delete deposits[streamOwner][data.epoch];\n            _activeDeposits[streamOwner].remove(data.epoch);\n        }\n        // fully unstake\n        if (isFullUnstaked) {\n            delete _streamIDs[streamOwner][_streamID];\n            delete _streamIDOwners[_streamID];\n        } else {\n            data.amount -= amount;\n        }\n\n        //INTERACT\n        if (isFullUnstaked) {\n            sablier.transferFrom({ from: address(this), to: streamOwner, tokenId: _streamID });\n        }\n\n        points.onUnstaked(msg.sender, amount);\n\n        emit VestedUnstaked(streamOwner, epoch, amount, _streamID);\n    }",
+      "visibility": "internal",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking._streamIDOwners",
+        "FjordStaking._streamIDs",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.deposits",
+        "FjordStaking.newStaked",
+        "FjordStaking.newVestedStaked",
+        "FjordStaking.points",
+        "FjordStaking.sablier",
+        "FjordStaking.totalStaked",
+        "FjordStaking.totalVestedStaked",
+        "FjordStaking.userData"
+      ],
+      "writesState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking._streamIDOwners",
+        "FjordStaking._streamIDs",
+        "FjordStaking.deposits",
+        "FjordStaking.newStaked",
+        "FjordStaking.newVestedStaked",
+        "FjordStaking.totalStaked",
+        "FjordStaking.totalVestedStaked",
+        "FjordStaking.userData"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "EnumerableSet.remove",
+        "IERC721.transferFrom",
+        "IFjordPoints.onUnstaked"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 395
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.unstakeAll()",
+      "kind": "function",
+      "symbol": "FjordStaking.unstakeAll",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 570,
+      "endLine": 607,
+      "code": "    function unstakeAll()\n        external\n        checkEpochRollover\n        redeemPendingRewards\n        returns (uint256 totalStakedAmount)\n    {\n        uint256[] memory activeDeposits = getActiveDeposits(msg.sender);\n        if (activeDeposits.length == 0) revert NoActiveDeposit();\n\n        for (uint16 i = 0; i < activeDeposits.length; i++) {\n            uint16 epoch = uint16(activeDeposits[i]);\n            DepositReceipt storage dr = deposits[msg.sender][epoch];\n\n            if (dr.epoch == 0 || currentEpoch - epoch <= lockCycle) continue;\n\n            totalStakedAmount += dr.staked;\n\n            // no vested staked and stake is 0 then delete the deposit\n            if (dr.vestedStaked == 0) {\n                delete deposits[msg.sender][epoch];\n                _activeDeposits[msg.sender].remove(epoch);\n            } else {\n                // still have vested staked, then only delete the staked\n                dr.staked = 0;\n            }\n        }\n\n        totalStaked -= totalStakedAmount;\n        userData[msg.sender].totalStaked -= totalStakedAmount;\n\n        fjordToken.transfer(msg.sender, totalStakedAmount);\n        points.onUnstaked(msg.sender, totalStakedAmount);\n\n        // emit event\n        emit UnstakedAll(\n            msg.sender, totalStakedAmount, activeDeposits, getActiveDeposits(msg.sender)\n        );\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.checkEpochRollover",
+        "src/FjordStaking.sol:FjordStaking.redeemPendingRewards"
+      ],
+      "modifierNames": [
+        "checkEpochRollover",
+        "redeemPendingRewards"
+      ],
+      "readsState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.deposits",
+        "FjordStaking.fjordToken",
+        "FjordStaking.lockCycle",
+        "FjordStaking.points",
+        "FjordStaking.totalStaked",
+        "FjordStaking.userData"
+      ],
+      "writesState": [
+        "FjordStaking._activeDeposits",
+        "FjordStaking.deposits",
+        "FjordStaking.totalStaked",
+        "FjordStaking.userData"
+      ],
+      "declaresState": [],
+      "calls": [
+        "src/FjordStaking.sol:FjordStaking.getActiveDeposits(address)"
+      ],
+      "externalCalls": [
+        "ERC20.transfer",
+        "EnumerableSet.remove",
+        "IFjordPoints.onUnstaked"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 337
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.claimReward(bool)",
+      "kind": "function",
+      "symbol": "FjordStaking.claimReward",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 616,
+      "endLine": 657,
+      "code": "    function claimReward(bool _isClaimEarly)\n        external\n        checkEpochRollover\n        redeemPendingRewards\n        returns (uint256 rewardAmount, uint256 penaltyAmount)\n    {\n        //CHECK\n        UserData storage ud = userData[msg.sender];\n\n        // do not allow to claimReward while user have pending claimReceipt\n        // or user have claimed from the last epoch\n        if (\n            claimReceipts[msg.sender].requestEpoch > 0\n                || claimReceipts[msg.sender].requestEpoch >= currentEpoch - 1\n        ) revert ClaimTooEarly();\n\n        if (ud.unclaimedRewards == 0) revert NothingToClaim();\n\n        //EFFECT\n        if (!_isClaimEarly) {\n            claimReceipts[msg.sender] =\n                ClaimReceipt({ requestEpoch: currentEpoch, amount: ud.unclaimedRewards });\n\n            emit ClaimReceiptCreated(msg.sender, currentEpoch);\n\n            return (0, 0);\n        }\n\n        rewardAmount = ud.unclaimedRewards;\n        penaltyAmount = rewardAmount / 2;\n        rewardAmount -= penaltyAmount;\n\n        if (rewardAmount == 0) return (0, 0);\n\n        totalRewards -= (rewardAmount + penaltyAmount);\n        userData[msg.sender].unclaimedRewards -= (rewardAmount + penaltyAmount);\n\n        //INTERACT\n        fjordToken.safeTransfer(msg.sender, rewardAmount);\n\n        emit EarlyRewardClaimed(msg.sender, rewardAmount, penaltyAmount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.checkEpochRollover",
+        "src/FjordStaking.sol:FjordStaking.redeemPendingRewards"
+      ],
+      "modifierNames": [
+        "checkEpochRollover",
+        "redeemPendingRewards"
+      ],
+      "readsState": [
+        "FjordStaking.claimReceipts",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.fjordToken",
+        "FjordStaking.totalRewards",
+        "FjordStaking.userData"
+      ],
+      "writesState": [
+        "FjordStaking.claimReceipts",
+        "FjordStaking.totalRewards",
+        "FjordStaking.userData"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "SafeTransferLib.safeTransfer"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 345
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.completeClaimRequest()",
+      "kind": "function",
+      "symbol": "FjordStaking.completeClaimRequest",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 662,
+      "endLine": 687,
+      "code": "    function completeClaimRequest()\n        external\n        checkEpochRollover\n        redeemPendingRewards\n        returns (uint256 rewardAmount)\n    {\n        ClaimReceipt memory cr = claimReceipts[msg.sender];\n\n        //CHECK\n        if (cr.requestEpoch < 1) revert ClaimReceiptNotFound();\n        // to complete claim receipt, user must wait for at least 3 epochs\n        if (currentEpoch - cr.requestEpoch <= claimCycle) revert CompleteRequestTooEarly();\n\n        //EFFECT\n        rewardAmount = cr.amount;\n\n        userData[msg.sender].unclaimedRewards -= rewardAmount;\n\n        totalRewards -= rewardAmount;\n        delete claimReceipts[msg.sender];\n\n        //INTERACT\n        fjordToken.safeTransfer(msg.sender, rewardAmount);\n\n        emit RewardClaimed(msg.sender, rewardAmount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.checkEpochRollover",
+        "src/FjordStaking.sol:FjordStaking.redeemPendingRewards"
+      ],
+      "modifierNames": [
+        "checkEpochRollover",
+        "redeemPendingRewards"
+      ],
+      "readsState": [
+        "FjordStaking.claimCycle",
+        "FjordStaking.claimReceipts",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.fjordToken",
+        "FjordStaking.totalRewards",
+        "FjordStaking.userData"
+      ],
+      "writesState": [
+        "FjordStaking.claimReceipts",
+        "FjordStaking.totalRewards",
+        "FjordStaking.userData"
+      ],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "SafeTransferLib.safeTransfer"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 200
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking._checkEpochRollover()",
+      "kind": "function",
+      "symbol": "FjordStaking._checkEpochRollover",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 691,
+      "endLine": 724,
+      "code": "    function _checkEpochRollover() internal {\n        uint16 latestEpoch = getEpoch(block.timestamp);\n\n        if (latestEpoch > currentEpoch) {\n            //Time to rollover\n            currentEpoch = latestEpoch;\n\n            if (totalStaked > 0) {\n                uint256 currentBalance = fjordToken.balanceOf(address(this));\n\n                // no distribute the rewards to the users coming in the current epoch\n                uint256 pendingRewards = (currentBalance + totalVestedStaked + newVestedStaked)\n                    - totalStaked - newStaked - totalRewards;\n                uint256 pendingRewardsPerToken = (pendingRewards * PRECISION_18) / totalStaked;\n                totalRewards += pendingRewards;\n                for (uint16 i = lastEpochRewarded + 1; i < currentEpoch; i++) {\n                    rewardPerToken[i] = rewardPerToken[lastEpochRewarded] + pendingRewardsPerToken;\n                    emit RewardPerTokenChanged(i, rewardPerToken[i]);\n                }\n            } else {\n                for (uint16 i = lastEpochRewarded + 1; i < currentEpoch; i++) {\n                    rewardPerToken[i] = rewardPerToken[lastEpochRewarded];\n                    emit RewardPerTokenChanged(i, rewardPerToken[i]);\n                }\n            }\n\n            totalStaked += newStaked;\n            totalVestedStaked += newVestedStaked;\n            newStaked = 0;\n            newVestedStaked = 0;\n\n            lastEpochRewarded = currentEpoch - 1;\n        }\n    }",
+      "visibility": "internal",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking.PRECISION_18",
+        "FjordStaking.currentEpoch",
+        "FjordStaking.fjordToken",
+        "FjordStaking.lastEpochRewarded",
+        "FjordStaking.newStaked",
+        "FjordStaking.newVestedStaked",
+        "FjordStaking.rewardPerToken",
+        "FjordStaking.totalRewards",
+        "FjordStaking.totalStaked",
+        "FjordStaking.totalVestedStaked"
+      ],
+      "writesState": [
+        "FjordStaking.currentEpoch",
+        "FjordStaking.lastEpochRewarded",
+        "FjordStaking.newStaked",
+        "FjordStaking.newVestedStaked",
+        "FjordStaking.rewardPerToken",
+        "FjordStaking.totalRewards",
+        "FjordStaking.totalStaked",
+        "FjordStaking.totalVestedStaked"
+      ],
+      "declaresState": [],
+      "calls": [
+        "src/FjordStaking.sol:FjordStaking.getEpoch(uint256)"
+      ],
+      "externalCalls": [
+        "ERC20.balanceOf"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 370
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking._redeem(address)",
+      "kind": "function",
+      "symbol": "FjordStaking._redeem",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 729,
+      "endLine": 749,
+      "code": "    function _redeem(address sender) internal {\n        //1. Get user data\n        UserData storage ud = userData[sender];\n\n        ud.unclaimedRewards +=\n            calculateReward(ud.totalStaked, ud.lastClaimedEpoch, currentEpoch - 1);\n        ud.lastClaimedEpoch = currentEpoch - 1;\n\n        if (ud.unredeemedEpoch > 0 && ud.unredeemedEpoch < currentEpoch) {\n            // 2. Calculate rewards for all deposits since last redeemed, there will be only 1 pending unredeemed epoch\n            DepositReceipt memory deposit = deposits[sender][ud.unredeemedEpoch];\n\n            // 3. Update last redeemed and pending rewards\n            ud.unclaimedRewards += calculateReward(\n                deposit.staked + deposit.vestedStaked, ud.unredeemedEpoch, currentEpoch - 1\n            );\n\n            ud.unredeemedEpoch = 0;\n            ud.totalStaked += (deposit.staked + deposit.vestedStaked);\n        }\n    }",
+      "visibility": "internal",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking.currentEpoch",
+        "FjordStaking.deposits",
+        "FjordStaking.userData"
+      ],
+      "writesState": [
+        "FjordStaking.userData"
+      ],
+      "declaresState": [],
+      "calls": [
+        "src/FjordStaking.sol:FjordStaking.calculateReward(uint256,uint16,uint16)"
+      ],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 227
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.addReward(uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking.addReward",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 755,
+      "endLine": 768,
+      "code": "    function addReward(uint256 _amount) external onlyRewardAdmin {\n        //CHECK\n        if (_amount == 0) revert InvalidAmount();\n\n        //EFFECT\n        uint16 previousEpoch = currentEpoch;\n\n        //INTERACT\n        fjordToken.safeTransferFrom(msg.sender, address(this), _amount);\n\n        _checkEpochRollover();\n\n        emit RewardAdded(previousEpoch, msg.sender, _amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.onlyRewardAdmin"
+      ],
+      "modifierNames": [
+        "onlyRewardAdmin"
+      ],
+      "readsState": [
+        "FjordStaking.currentEpoch",
+        "FjordStaking.fjordToken"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [
+        "src/FjordStaking.sol:FjordStaking._checkEpochRollover()"
+      ],
+      "externalCalls": [
+        "SafeTransferLib.safeTransferFrom"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 98
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.calculateReward(uint256,uint16,uint16)",
+      "kind": "function",
+      "symbol": "FjordStaking.calculateReward",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 775,
+      "endLine": 782,
+      "code": "    function calculateReward(uint256 _amount, uint16 _fromEpoch, uint16 _toEpoch)\n        internal\n        view\n        returns (uint256 rewardAmount)\n    {\n        rewardAmount =\n            (_amount * (rewardPerToken[_toEpoch] - rewardPerToken[_fromEpoch])) / PRECISION_18;\n    }",
+      "visibility": "internal",
+      "mutability": "view",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [
+        "FjordStaking.PRECISION_18",
+        "FjordStaking.rewardPerToken"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 71
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.onStreamWithdrawn(uint256,address,address,uint128)",
+      "kind": "function",
+      "symbol": "FjordStaking.onStreamWithdrawn",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 792,
+      "endLine": 799,
+      "code": "    function onStreamWithdrawn(\n        uint256, /*streamId*/\n        address, /*caller*/\n        address, /*to*/\n        uint128 /*amount*/\n    ) external override onlySablier {\n        // Left blank intentionally\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.onlySablier"
+      ],
+      "modifierNames": [
+        "onlySablier"
+      ],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 55
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.onStreamRenounced(uint256)",
+      "kind": "function",
+      "symbol": "FjordStaking.onStreamRenounced",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 809,
+      "endLine": 811,
+      "code": "    function onStreamRenounced(uint256 /*streamId*/ ) external override onlySablier {\n        // Left blank intentionally\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.onlySablier"
+      ],
+      "modifierNames": [
+        "onlySablier"
+      ],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 32
+    },
+    {
+      "id": "src/FjordStaking.sol:FjordStaking.onStreamCanceled(uint256,address,uint128,uint128)",
+      "kind": "function",
+      "symbol": "FjordStaking.onStreamCanceled",
+      "contract": "FjordStaking",
+      "file": "src/FjordStaking.sol",
+      "startLine": 823,
+      "endLine": 843,
+      "code": "    function onStreamCanceled(\n        uint256 streamId,\n        address sender,\n        uint128 senderAmount,\n        uint128 /*recipientAmount*/\n    ) external override onlySablier checkEpochRollover {\n        address streamOwner = _streamIDOwners[streamId];\n\n        if (streamOwner == address(0)) revert StreamOwnerNotFound();\n\n        _redeem(streamOwner);\n\n        NFTData memory nftData = _streamIDs[streamOwner][streamId];\n\n        uint256 amount =\n            uint256(senderAmount) > nftData.amount ? nftData.amount : uint256(senderAmount);\n\n        _unstakeVested(streamOwner, streamId, amount);\n\n        emit SablierCanceled(streamOwner, streamId, sender, amount);\n    }",
+      "visibility": "external",
+      "mutability": "nonpayable",
+      "modifiers": [
+        "src/FjordStaking.sol:FjordStaking.onlySablier",
+        "src/FjordStaking.sol:FjordStaking.checkEpochRollover"
+      ],
+      "modifierNames": [
+        "onlySablier",
+        "checkEpochRollover"
+      ],
+      "readsState": [
+        "FjordStaking._streamIDOwners",
+        "FjordStaking._streamIDs"
+      ],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [
+        "src/FjordStaking.sol:FjordStaking._redeem(address)",
+        "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)"
+      ],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 171
+    },
+    {
+      "id": "src/FjordToken.sol:FjordToken#header",
+      "kind": "header",
+      "contract": "FjordToken",
+      "file": "src/FjordToken.sol",
+      "startLine": 6,
+      "endLine": 6,
+      "code": "contract FjordToken is ERC20 {",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [],
+      "tokenEstimate": 8
+    },
+    {
+      "id": "src/FjordToken.sol:FjordToken.constructor()",
+      "kind": "function",
+      "symbol": "FjordToken.constructor",
+      "contract": "FjordToken",
+      "file": "src/FjordToken.sol",
+      "startLine": 7,
+      "endLine": 9,
+      "code": "    constructor() ERC20(\"Fjord Foundry\", \"FJO\", 18) {\n        _mint(msg.sender, 100_000_000 ether);\n    }",
+      "visibility": "public",
+      "mutability": "nonpayable",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [
+        "ERC20._mint",
+        "ERC20.constructor"
+      ],
+      "inheritedBy": [],
+      "tokenEstimate": 27
+    },
+    {
+      "id": "src/interfaces/IFjordPoints.sol:IFjordPoints#header",
+      "kind": "header",
+      "contract": "IFjordPoints",
+      "file": "src/interfaces/IFjordPoints.sol",
+      "startLine": 4,
+      "endLine": 7,
+      "code": "interface IFjordPoints {\n    function onStaked(address user, uint256 amount) external;\n    function onUnstaked(address user, uint256 amount) external;\n}",
+      "modifiers": [],
+      "modifierNames": [],
+      "readsState": [],
+      "writesState": [],
+      "declaresState": [],
+      "calls": [],
+      "externalCalls": [],
+      "inheritedBy": [
+        "FjordPoints"
+      ],
+      "tokenEstimate": 38
+    }
+  ]
+}

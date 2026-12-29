@@ -32,7 +32,3 @@
 - `bun test packages/core/test/audit/bundle-builder.test.ts`: **30/30 pass** (114 `expect()`).
 - Chạy tích hợp thực tế trên `runs/sample-fjord`: **10/10 bundle**, **14/14 graph rank thành công**, **0 lỗi liên kết**.
 - File kết quả: `runs/sample-fjord/bundles.json` (446.635 byte).
-
-## 4. Các file smoke trước đó (28/12/2026)
-
-Các file trong thư mục `docs/audit/b2-handover/` (`run-smoke.ts`, `inputs/`, `output/sample-fjord/`) là bản chạy smoke với gateway mock từ trước khi có `goals.json` và model thật.

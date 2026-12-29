@@ -19,7 +19,8 @@
     "cli:graph": "bun run packages/cli/src/index.ts graph",
     "cli:judge": "bun run packages/cli/src/index.ts judge",
     "audit:findings": "bun run packages/cli/src/audit-findings.ts",
-    "audit:judge": "bun run packages/cli/src/audit-judge.ts"
+    "audit:judge": "bun run packages/cli/src/audit-judge.ts",
+    "audit:run": "bun run packages/cli/src/audit-run.ts"
   },
   "workspaces": {
     "packages": [

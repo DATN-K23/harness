@@ -7,14 +7,15 @@
  * Findings that already have a label are skipped, so a stopped run can be continued. The events of every Judge run are
  * kept in judge-<findingId>-<runId>.json.
  */
-import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 import { FindingsFileSchema, JudgeVerdictSchema, type TrajectoryEvent } from "@harness/protocol"
 import { InMemoryRunStore } from "@harness/core/testing"
-import { ensureRootEnvLoaded } from "./config"
-import { runCli } from "./index"
+import { abortable, writeWhole } from "./audit-io"
+import { ensureRootEnvLoaded, type RuntimeConfig } from "./config"
+import { createRealGateway, runCli } from "./index"
 
 /** Findings are stored strongest first, so the cap leaves out the weakest ones. */
 const MaxJudgedPerRun = 10
@@ -32,7 +33,7 @@ export interface AuditJudgeResult {
 }
 
 export const runAuditJudge = async (
-  options: { dir: string; store: string },
+  options: { dir: string; store: string; signal?: AbortSignal },
   env: Record<string, string | undefined>,
   print: (line: string) => void = () => {},
 ): Promise<AuditJudgeResult> => {
@@ -45,6 +46,7 @@ export const runAuditJudge = async (
   const temp = await mkdtemp(join(tmpdir(), "audit-judge-"))
   try {
     for (const finding of waiting.slice(0, MaxJudgedPerRun)) {
+      options.signal?.throwIfAborted()
       const report = join(temp, `${finding.findingId}.md`)
       // Without a claimed severity the Judge cannot conclude `valid` from its two directions when the last reply fails.
       await writeFile(report, `${finding.reportMarkdown}\nSeverity: ${finding.severity}\n`)
@@ -54,7 +56,12 @@ export const runAuditJudge = async (
       print(`== ${finding.findingId} ${finding.title}`)
       await runCli(
         ["run", "--snapshot", artifact.snapshotId, "--finding", report, "--timeout", AttemptTimeoutMs, "--max-output-tokens", MaxOutputTokens],
-        { env, snapshotDir: options.store, storeFactory: () => store, stdout: print, stderr: print },
+        {
+          env, snapshotDir: options.store, storeFactory: () => store, stdout: print, stderr: print,
+          ...(options.signal === undefined ? {} : {
+            gatewayFactory: (config: RuntimeConfig) => abortable(createRealGateway(config, [config.modelApiKey]), options.signal!),
+          }),
+        },
       )
       const runId = events[0]?.runId
       // Nothing started: the settings or the snapshot are wrong, and every other finding would fail the same way.
@@ -68,9 +75,8 @@ export const runAuditJudge = async (
         continue
       }
       finding.judge = { runId, verdict: verdict.validity, ...(verdict.severity === undefined ? {} : { severity: verdict.severity }) }
-      // Saved after every paid verdict, through a rename so a crash cannot leave half a file.
-      await writeFile(`${file}.tmp`, JSON.stringify(FindingsFileSchema.parse(artifact), null, 2) + "\n")
-      await rename(`${file}.tmp`, file)
+      // Saved after every paid verdict.
+      await writeWhole(file, FindingsFileSchema.parse(artifact))
       result.judged.push({ findingId: finding.findingId, verdict: verdict.validity, reason: verdict.summary })
     }
   } finally {

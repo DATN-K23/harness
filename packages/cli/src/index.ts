@@ -1117,7 +1117,7 @@ function resolveSnapshotStorageDir(env: Record<string, string | undefined>, over
   return configured || resolve(findRepositoryRoot(), "data", "snapshots")
 }
 
-function createRealGateway(config: RuntimeConfig, secrets: string[]): RealModelGateway {
+export function createRealGateway(config: RuntimeConfig, secrets: string[]): RealModelGateway {
   return new RealModelGateway({
     apiKey: config.modelApiKey,
     model: config.modelName,

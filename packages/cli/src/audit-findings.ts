@@ -9,7 +9,7 @@
  * findings.trace.json keeps every request, tool call and reply, also when the run stops halfway.
  */
 import { existsSync } from "node:fs"
-import { readFile, rename, writeFile } from "node:fs/promises"
+import { readFile, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 import { CardsFileSchema, ReasoningEfforts, type ReasoningEffort } from "@harness/protocol"
@@ -19,12 +19,13 @@ import {
 } from "@harness/core"
 import { InMemoryRunStore } from "@harness/core/testing"
 import { RealModelGateway } from "@harness/llm"
+import { writeWhole } from "./audit-io"
 import { ConfigValidationError, ensureRootEnvLoaded } from "./config"
 
 const AttemptTimeoutMs = 300_000
 const RunTimeoutMs = 900_000
 
-const modelFrom = (env: Record<string, string | undefined>) => {
+export const modelFrom = (env: Record<string, string | undefined>) => {
   const read = (key: string) => env[key]?.trim() ?? ""
   const missing = ["MODEL_BASE_URL", "MODEL_NAME", "MODEL_API_KEY"].filter((key) => read(key) === "")
   if (missing.length > 0) throw new ConfigValidationError(`Missing in .env: ${missing.join(", ")}`, missing)
@@ -48,12 +49,11 @@ const recordSettings = async (dir: string, { runId, snapshotId, repo }: RunIds, 
   const config = saved as Record<string, unknown>
   for (const [key, value] of Object.entries(ids))
     if (config[key] !== value) throw new Error(`config.json belongs to another run: ${key} is ${String(config[key])}, cards.json says ${value}`)
-  await writeFile(`${file}.tmp`, JSON.stringify({ ...config, hypo }, null, 2) + "\n")
-  await rename(`${file}.tmp`, file)
+  await writeWhole(file, { ...config, hypo })
 }
 
 export const runAuditFindings = async (
-  options: { dir: string; store: string; maxTokens?: number },
+  options: { dir: string; store: string; maxTokens?: number; signal?: AbortSignal },
   env: Record<string, string | undefined>,
 ): Promise<FindingBuilderResult> => {
   const model = modelFrom(env)
@@ -102,9 +102,10 @@ export const runAuditFindings = async (
           ...(model.reasoningEffort === undefined ? {} : { reasoningEffort: model.reasoningEffort }),
         },
         limits: { wallClockTimeoutMs: RunTimeoutMs },
+        signal: options.signal,
       },
     })
-    await writeFile(out, JSON.stringify(result.artifact, null, 2) + "\n")
+    await writeWhole(out, result.artifact)
     return result
   } finally {
     if (finished.length > 0) {

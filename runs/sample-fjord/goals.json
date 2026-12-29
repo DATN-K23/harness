@@ -1,0 +1,1734 @@
+{
+  "schemaVersion": 1,
+  "runId": "sample-fjord",
+  "snapshotId": "snaps_f5746984ab8afd46",
+  "repo": "2024-08-fjord",
+  "producer": {
+    "stage": "goal",
+    "model": "ocg/deepseek-v4.1-flash",
+    "flags": {
+      "maxEntries": 8,
+      "maxGoalsPerEntry": 3,
+      "maxGoalsTotal": 10,
+      "includeConstructors": false,
+      "deprioritizeAdminOnly": true,
+      "calleeDepth": 1,
+      "calleeTokenCap": 6000,
+      "neighborCap": 30,
+      "useGraphs": true,
+      "knowledgeGrounding": "none",
+      "maxFlows": 3,
+      "flowTokenCap": 12000,
+      "flowGoalShare": 0.3,
+      "neutralLint": true,
+      "maxRepairAttempts": 1,
+      "maxOutputTokens": 8192,
+      "maxStageTokens": 300000,
+      "goalLanguage": "en",
+      "temperature": 0,
+      "concurrency": 2,
+      "targeting": "function,coverage,flow",
+      "stepsPromptDigest": "sha256:c34a754a1f9ffae57d8a529cf073a35e3737d90878c4bce8bbefea098d45422d",
+      "synthesisPromptDigest": "sha256:4a4f09dff03debaf38ee59b99ccdef49d0eb18fed7a8ca7c0508e85d199857b7",
+      "inputTextFallback": false,
+      "graphsProvided": true,
+      "entriesConsidered": 26,
+      "entriesSelected": 8,
+      "flowsSelected": 3,
+      "targetsSkipped": 0,
+      "modelCalls": 24,
+      "totalTokens": 189103,
+      "truncated": false
+    }
+  },
+  "goals": [
+    {
+      "id": "G-01",
+      "entryCardId": "src/FjordStaking.sol:FjordStaking.stakeVested(uint256)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 397,
+          "endLine": 397,
+          "action": "Run the epoch rollover check before executing the function body.",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover"
+          ]
+        },
+        {
+          "n": 2,
+          "startLine": 397,
+          "endLine": 397,
+          "action": "Process pending reward redemption for the caller before executing the function body.",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking.userData"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 3,
+          "startLine": 399,
+          "endLine": 400,
+          "action": "Query the lockup contract to confirm the stream exists and is warm; revert if either check fails.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "ISablierV2Lockup.isStream",
+            "ISablierV2Lockup.isCold"
+          ],
+          "guards": [
+            "NotAStream",
+            "NotAWarmStream"
+          ]
+        },
+        {
+          "n": 4,
+          "startLine": 403,
+          "endLine": 405,
+          "action": "Query the stream sender and check that it is an authorized sender; revert if not.",
+          "kind": "AccessControl",
+          "stateReads": [
+            "FjordStaking.sablier",
+            "FjordStaking.authorizedSablierSenders"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "ISablierV2Lockup.getSender"
+          ],
+          "guards": [
+            "StreamNotSupported"
+          ]
+        },
+        {
+          "n": 5,
+          "startLine": 406,
+          "endLine": 406,
+          "action": "Query the stream asset and require it to match the configured staking token.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.sablier",
+            "FjordStaking.fjordToken"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "ISablierV2Lockup.getAsset"
+          ],
+          "guards": [
+            "InvalidAsset"
+          ]
+        },
+        {
+          "n": 6,
+          "startLine": 408,
+          "endLine": 414,
+          "action": "Read deposited, withdrawn, and refunded amounts from the lockup contract, require the remaining amount to be positive, and compute the staked amount.",
+          "kind": "Arithmetic",
+          "stateReads": [
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "ISablierV2Lockup.getDepositedAmount",
+            "ISablierV2Lockup.getWithdrawnAmount",
+            "ISablierV2Lockup.getRefundedAmount"
+          ],
+          "guards": [
+            "InvalidAmount"
+          ]
+        },
+        {
+          "n": 7,
+          "startLine": 417,
+          "endLine": 427,
+          "action": "Set the caller's unredeemed epoch and add the staked amount to the current epoch deposit receipt, creating the receipt and registering the epoch if new.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.currentEpoch",
+            "FjordStaking.deposits",
+            "FjordStaking._activeDeposits"
+          ],
+          "stateWrites": [
+            "FjordStaking.userData",
+            "FjordStaking.deposits",
+            "FjordStaking._activeDeposits"
+          ],
+          "calls": [
+            "EnumerableSet.add"
+          ],
+          "guards": []
+        },
+        {
+          "n": 8,
+          "startLine": 429,
+          "endLine": 432,
+          "action": "Record the stream epoch/amount data and stream owner, then increment the new staked and new vested-staked totals.",
+          "kind": "StateWrite",
+          "stateReads": [],
+          "stateWrites": [
+            "FjordStaking._streamIDs",
+            "FjordStaking._streamIDOwners",
+            "FjordStaking.newStaked",
+            "FjordStaking.newVestedStaked"
+          ],
+          "calls": [],
+          "guards": []
+        },
+        {
+          "n": 9,
+          "startLine": 435,
+          "endLine": 435,
+          "action": "Transfer the stream NFT from the caller to this contract.",
+          "kind": "TokenTransfer",
+          "stateReads": [
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "IERC721.transferFrom"
+          ],
+          "guards": []
+        },
+        {
+          "n": 10,
+          "startLine": 436,
+          "endLine": 438,
+          "action": "Notify the points contract of the staked amount and emit the staked event.",
+          "kind": "ExternalCall",
+          "stateReads": [
+            "FjordStaking.points"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "IFjordPoints.onStaked"
+          ],
+          "guards": []
+        }
+      ],
+      "question": "After _unstakeVested returns a stream NFT, are _streamIDs[msg.sender][_streamID] and _streamIDOwners[_streamID] cleared or otherwise guarded so a later call to stakeVested cannot record and credit the same stream amount again (steps 8-9), and does the recorded amount match the stream's remaining claimable tokens?",
+      "targetSteps": [
+        8,
+        9
+      ],
+      "focusCardIds": [
+        "src/FjordStaking.sol:FjordStaking.stakeVested(uint256)",
+        "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)",
+        "src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256)"
+      ],
+      "graphNames": [
+        "StakingSubsystem"
+      ],
+      "priors": []
+    },
+    {
+      "id": "G-02",
+      "entryCardId": "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 144,
+          "endLine": 146,
+          "action": "Reverts if the current block timestamp is greater than the auction end time.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordAuction.auctionEndTime"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "block.timestamp > auctionEndTime"
+          ]
+        },
+        {
+          "n": 2,
+          "startLine": 148,
+          "endLine": 148,
+          "action": "Adds the incoming amount to the caller's existing recorded bid using checked arithmetic.",
+          "kind": "Arithmetic",
+          "stateReads": [
+            "FjordAuction.bids"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "SafeMath.add"
+          ],
+          "guards": []
+        },
+        {
+          "n": 3,
+          "startLine": 148,
+          "endLine": 148,
+          "action": "Stores the updated bid amount for the caller.",
+          "kind": "StateWrite",
+          "stateReads": [],
+          "stateWrites": [
+            "FjordAuction.bids"
+          ],
+          "calls": [],
+          "guards": []
+        },
+        {
+          "n": 4,
+          "startLine": 149,
+          "endLine": 149,
+          "action": "Adds the incoming amount to the total bid amount using checked arithmetic.",
+          "kind": "Arithmetic",
+          "stateReads": [
+            "FjordAuction.totalBids"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "SafeMath.add"
+          ],
+          "guards": []
+        },
+        {
+          "n": 5,
+          "startLine": 149,
+          "endLine": 149,
+          "action": "Stores the updated total bid amount.",
+          "kind": "StateWrite",
+          "stateReads": [],
+          "stateWrites": [
+            "FjordAuction.totalBids"
+          ],
+          "calls": [],
+          "guards": []
+        },
+        {
+          "n": 6,
+          "startLine": 151,
+          "endLine": 151,
+          "action": "Transfers the bid amount of the token from the caller to the contract.",
+          "kind": "TokenTransfer",
+          "stateReads": [
+            "FjordAuction.fjordPoints"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "ERC20.transferFrom"
+          ],
+          "guards": []
+        },
+        {
+          "n": 7,
+          "startLine": 152,
+          "endLine": 152,
+          "action": "Emits an event recording the caller and the bid amount.",
+          "kind": "Other",
+          "stateReads": [],
+          "stateWrites": [],
+          "calls": [],
+          "guards": []
+        }
+      ],
+      "question": "Steps 2-5 write bids[msg.sender] and totalBids before step 6 calls fjordPoints.transferFrom; if the token transfer fails without reverting or reenters the auction, do the recorded bid and total bid still match the tokens actually received by the contract?",
+      "targetSteps": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "focusCardIds": [
+        "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+        "src/FjordAuction.sol:FjordAuction#header",
+        "src/FjordAuction.sol:FjordAuction.claimTokens()"
+      ],
+      "graphNames": [
+        "PointsSubsystem"
+      ],
+      "priors": []
+    },
+    {
+      "id": "G-03",
+      "entryCardId": "src/FjordPoints.sol:FjordPoints.distributePoints()",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 233,
+          "endLine": 235,
+          "action": "Check whether at least one full epoch has elapsed since the last distribution; if not, exit early without changes",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordPoints.lastDistribution",
+            "FjordPoints.EPOCH_DURATION"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "block.timestamp < lastDistribution + EPOCH_DURATION"
+          ]
+        },
+        {
+          "n": 2,
+          "startLine": 237,
+          "endLine": 239,
+          "action": "Check whether any tokens are staked; if total staked is zero, exit early without changes",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordPoints.totalStaked"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "totalStaked == 0"
+          ]
+        },
+        {
+          "n": 3,
+          "startLine": 241,
+          "endLine": 241,
+          "action": "Compute the number of whole epochs pending by dividing elapsed time since last distribution by the epoch duration",
+          "kind": "Arithmetic",
+          "stateReads": [
+            "FjordPoints.lastDistribution",
+            "FjordPoints.EPOCH_DURATION"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": []
+        },
+        {
+          "n": 4,
+          "startLine": 242,
+          "endLine": 243,
+          "action": "Scale the per-epoch points by the 1e18 precision factor, divide by total staked tokens to get points-per-token rate, multiply by pending epochs, and add to the stored rate",
+          "kind": "Arithmetic",
+          "stateReads": [
+            "FjordPoints.pointsPerToken",
+            "FjordPoints.pointsPerEpoch",
+            "FjordPoints.PRECISION_18",
+            "FjordPoints.totalStaked"
+          ],
+          "stateWrites": [
+            "FjordPoints.pointsPerToken"
+          ],
+          "calls": [
+            "SafeMath.add",
+            "SafeMath.div",
+            "SafeMath.mul"
+          ],
+          "guards": []
+        },
+        {
+          "n": 5,
+          "startLine": 244,
+          "endLine": 244,
+          "action": "Multiply per-epoch points by pending epochs and add the result to cumulative total points",
+          "kind": "Arithmetic",
+          "stateReads": [
+            "FjordPoints.totalPoints",
+            "FjordPoints.pointsPerEpoch"
+          ],
+          "stateWrites": [
+            "FjordPoints.totalPoints"
+          ],
+          "calls": [
+            "SafeMath.add",
+            "SafeMath.mul"
+          ],
+          "guards": []
+        },
+        {
+          "n": 6,
+          "startLine": 245,
+          "endLine": 245,
+          "action": "Advance the last distribution timestamp by the number of whole epochs processed",
+          "kind": "Arithmetic",
+          "stateReads": [
+            "FjordPoints.lastDistribution"
+          ],
+          "stateWrites": [
+            "FjordPoints.lastDistribution"
+          ],
+          "calls": [
+            "SafeMath.mul",
+            "SafeMath.add"
+          ],
+          "guards": []
+        },
+        {
+          "n": 7,
+          "startLine": 247,
+          "endLine": 247,
+          "action": "Emit an event recording the per-epoch points and the updated points-per-token rate",
+          "kind": "Other",
+          "stateReads": [
+            "FjordPoints.pointsPerEpoch",
+            "FjordPoints.pointsPerToken"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": []
+        }
+      ],
+      "question": "Since Step 4 divides by the current totalStaked for all weeksPending epochs, does a stake increase or decrease between distributions cause Steps 4-5 to allocate prior epochs' points to the new totalStaked rather than the stake that existed during those epochs, allowing late stakers to capture retroactive rewards?",
+      "targetSteps": [
+        3,
+        4,
+        5
+      ],
+      "focusCardIds": [
+        "src/FjordPoints.sol:FjordPoints.distributePoints()",
+        "src/FjordPoints.sol:FjordPoints#header",
+        "src/FjordPoints.sol:FjordPoints.constructor()"
+      ],
+      "graphNames": [
+        "PointsSubsystem",
+        "StakingSubsystem"
+      ],
+      "priors": []
+    },
+    {
+      "id": "G-04",
+      "entryCardId": "src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 57,
+          "endLine": 57,
+          "action": "Verify that the caller is the contract owner before executing the function body.",
+          "kind": "AccessControl",
+          "stateReads": [],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "onlyOwner"
+          ]
+        },
+        {
+          "n": 2,
+          "startLine": 58,
+          "endLine": 60,
+          "action": "Deploy a new child contract deterministically using the supplied salt and the stored points-token address together with the provided constructor arguments.",
+          "kind": "ExternalCall",
+          "stateReads": [
+            "AuctionFactory.fjordPoints"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": []
+        },
+        {
+          "n": 3,
+          "startLine": 62,
+          "endLine": 65,
+          "action": "Transfer the specified token amount from the caller to the newly deployed contract and emit an event containing the new contract address.",
+          "kind": "TokenTransfer",
+          "stateReads": [],
+          "stateWrites": [],
+          "calls": [
+            "IERC20.transferFrom"
+          ],
+          "guards": []
+        }
+      ],
+      "question": "At Step 3, does createAuction check the boolean return value from IERC20.transferFrom, and could a non-reverting false return still allow execution to proceed after Step 2 and emit AuctionCreated for a deployed auction that received no tokens?",
+      "targetSteps": [
+        2,
+        3
+      ],
+      "focusCardIds": [
+        "src/FjordAuctionFactory.sol:AuctionFactory.createAuction(address,uint256,uint256,bytes32)",
+        "src/FjordAuctionFactory.sol:AuctionFactory#header"
+      ],
+      "graphNames": [
+        "AuctionSubsystem"
+      ],
+      "priors": []
+    },
+    {
+      "id": "G-05",
+      "entryCardId": "src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 449,
+          "endLine": 451,
+          "action": "Run the epoch-rollover modifier before the unstake body, updating epoch stake bookkeeping as needed.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.currentEpoch",
+            "FjordStaking.newStaked",
+            "FjordStaking.totalStaked"
+          ],
+          "stateWrites": [
+            "FjordStaking.newStaked",
+            "FjordStaking.totalStaked"
+          ],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover"
+          ]
+        },
+        {
+          "n": 2,
+          "startLine": 452,
+          "endLine": 452,
+          "action": "Run the pending-rewards modifier for the caller before the unstake body.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.userData"
+          ],
+          "stateWrites": [
+            "FjordStaking.userData"
+          ],
+          "calls": [],
+          "guards": [
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 3,
+          "startLine": 455,
+          "endLine": 455,
+          "action": "Validate that the unstake amount is nonzero.",
+          "kind": "Validation",
+          "stateReads": [],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "_amount != 0"
+          ]
+        },
+        {
+          "n": 4,
+          "startLine": 457,
+          "endLine": 460,
+          "action": "Load the caller's deposit receipt for the specified epoch and validate that the deposit exists and has at least the requested staked amount.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.deposits"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "dr.epoch != 0",
+            "dr.staked >= _amount"
+          ]
+        },
+        {
+          "n": 5,
+          "startLine": 462,
+          "endLine": 466,
+          "action": "If unstaking from a prior epoch, validate that the required lock cycle has elapsed since that epoch.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.currentEpoch",
+            "FjordStaking.lockCycle"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "currentEpoch == _epoch || currentEpoch - _epoch > lockCycle"
+          ]
+        },
+        {
+          "n": 6,
+          "startLine": 468,
+          "endLine": 476,
+          "action": "Decrement the deposit receipt's staked amount and update the corresponding aggregate stake bookkeeping: prior-epoch unstakes reduce total and user total stake, while current-epoch unstakes reduce new stake.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.deposits",
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [
+            "FjordStaking.deposits",
+            "FjordStaking.totalStaked",
+            "FjordStaking.userData",
+            "FjordStaking.newStaked"
+          ],
+          "calls": [],
+          "guards": [
+            "currentEpoch == _epoch || currentEpoch - _epoch > lockCycle"
+          ]
+        },
+        {
+          "n": 7,
+          "startLine": 478,
+          "endLine": 485,
+          "action": "If the receipt has no remaining staked or vested balance, clear a matching unredeemed epoch, delete the deposit record, and remove the epoch from the caller's active deposit set.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.deposits",
+            "FjordStaking.userData",
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [
+            "FjordStaking.userData",
+            "FjordStaking.deposits",
+            "FjordStaking._activeDeposits"
+          ],
+          "calls": [
+            "EnumerableSet.remove"
+          ],
+          "guards": [
+            "dr.staked == 0 && dr.vestedStaked == 0",
+            "userData[msg.sender].unredeemedEpoch == currentEpoch"
+          ]
+        },
+        {
+          "n": 8,
+          "startLine": 487,
+          "endLine": 490,
+          "action": "Set the return total to the unstaked amount and transfer that amount of the staking token to the caller.",
+          "kind": "TokenTransfer",
+          "stateReads": [
+            "FjordStaking.fjordToken"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "SafeTransferLib.safeTransfer"
+          ],
+          "guards": []
+        },
+        {
+          "n": 9,
+          "startLine": 491,
+          "endLine": 493,
+          "action": "Notify the points contract of the unstaked amount and emit the unstake event.",
+          "kind": "ExternalCall",
+          "stateReads": [
+            "FjordStaking.points"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "IFjordPoints.onUnstaked"
+          ],
+          "guards": []
+        }
+      ],
+      "question": "In Steps 1 and 6, a current-epoch unstake decrements dr.staked and newStaked while leaving totalStaked and userData.totalStaked unchanged; compare this with stake/stakeVested and _checkEpochRollover to verify whether current-epoch deposits are already included in those aggregates and whether a full current-epoch unstake followed by rollover leaves stale or inflated total or per-user stake accounting that affects later rewards or withdrawals.",
+      "targetSteps": [
+        1,
+        6
+      ],
+      "focusCardIds": [
+        "src/FjordStaking.sol:FjordStaking.unstake(uint16,uint256)",
+        "src/FjordStaking.sol:FjordStaking.stake(uint256)",
+        "src/FjordStaking.sol:FjordStaking.stakeVested(uint256)",
+        "src/FjordStaking.sol:FjordStaking._checkEpochRollover()"
+      ],
+      "graphNames": [
+        "StakingSubsystem"
+      ],
+      "priors": []
+    },
+    {
+      "id": "G-06",
+      "entryCardId": "src/FjordStaking.sol:FjordStaking.unstakeVested(uint256)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 502,
+          "endLine": 502,
+          "action": "Run the epoch-rollover and pending-reward redemption modifiers before entering the function body.",
+          "kind": "Other",
+          "stateReads": [],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 2,
+          "startLine": 504,
+          "endLine": 505,
+          "action": "Read the caller's stream record and the corresponding deposit receipt into memory.",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking._streamIDs",
+            "FjordStaking.deposits"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": []
+        },
+        {
+          "n": 3,
+          "startLine": 507,
+          "endLine": 509,
+          "action": "Revert if the stream record or deposit receipt is missing or has no vested stake.",
+          "kind": "Validation",
+          "stateReads": [],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "data.epoch != 0",
+            "data.amount != 0",
+            "dr.vestedStaked != 0",
+            "dr.epoch != 0"
+          ]
+        },
+        {
+          "n": 4,
+          "startLine": 512,
+          "endLine": 515,
+          "action": "If the stream's epoch is not the current epoch, require that more than the lock cycle has elapsed since that epoch.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.currentEpoch",
+            "FjordStaking.lockCycle"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "currentEpoch == data.epoch || currentEpoch - data.epoch > lockCycle"
+          ]
+        },
+        {
+          "n": 5,
+          "startLine": 517,
+          "endLine": 517,
+          "action": "Call the internal unstake helper; inside it, load the storage records and revert if the unstake amount exceeds the stream's recorded amount.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking._streamIDs",
+            "FjordStaking.deposits"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)"
+          ],
+          "guards": [
+            "amount <= data.amount"
+          ]
+        },
+        {
+          "n": 6,
+          "startLine": 517,
+          "endLine": 517,
+          "action": "Subtract the unstaked amount from the deposit receipt's vested balance and, depending on whether the stream epoch is current, decrement the corresponding protocol and user staked totals or the new-epoch staked totals.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [
+            "FjordStaking.deposits",
+            "FjordStaking.totalStaked",
+            "FjordStaking.totalVestedStaked",
+            "FjordStaking.userData",
+            "FjordStaking.newStaked",
+            "FjordStaking.newVestedStaked"
+          ],
+          "calls": [
+            "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)"
+          ],
+          "guards": []
+        },
+        {
+          "n": 7,
+          "startLine": 517,
+          "endLine": 517,
+          "action": "If the deposit has no remaining vested or staked balance, clear the user's unredeemed epoch when it equals the current epoch, delete the deposit receipt, and remove the epoch from the user's active-deposit set.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.currentEpoch",
+            "FjordStaking.userData",
+            "FjordStaking.deposits"
+          ],
+          "stateWrites": [
+            "FjordStaking.userData",
+            "FjordStaking.deposits",
+            "FjordStaking._activeDeposits"
+          ],
+          "calls": [
+            "EnumerableSet.remove",
+            "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)"
+          ],
+          "guards": [
+            "dr.vestedStaked == 0 && dr.staked == 0",
+            "userData[streamOwner].unredeemedEpoch == currentEpoch"
+          ]
+        },
+        {
+          "n": 8,
+          "startLine": 517,
+          "endLine": 517,
+          "action": "If the unstake is full, delete the stream record and its owner mapping; otherwise reduce the stream's recorded amount.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking._streamIDs"
+          ],
+          "stateWrites": [
+            "FjordStaking._streamIDs",
+            "FjordStaking._streamIDOwners"
+          ],
+          "calls": [
+            "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)"
+          ],
+          "guards": [
+            "isFullUnstaked"
+          ]
+        },
+        {
+          "n": 9,
+          "startLine": 517,
+          "endLine": 517,
+          "action": "If the unstake is full, transfer the stream NFT from the staking contract to the stream owner.",
+          "kind": "TokenTransfer",
+          "stateReads": [
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "IERC721.transferFrom",
+            "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)"
+          ],
+          "guards": [
+            "isFullUnstaked"
+          ]
+        },
+        {
+          "n": 10,
+          "startLine": 517,
+          "endLine": 517,
+          "action": "Notify the points contract that the caller unstaked the given amount, then emit the vested-unstake event.",
+          "kind": "ExternalCall",
+          "stateReads": [
+            "FjordStaking.points"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "IFjordPoints.onUnstaked",
+            "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)"
+          ],
+          "guards": []
+        }
+      ],
+      "question": "After the epoch-rollover modifier (step 1) has possibly moved newStaked/newVestedStaked into totalStaked/totalVestedStaked, does the branch at L530-538 always subtract the unstaked amount from the bucket that actually holds that stake, and can either branch (L531-533 or L536-537) underflow or reduce a total the user's deposit never contributed to?",
+      "targetSteps": [
+        1,
+        4,
+        6
+      ],
+      "focusCardIds": [
+        "src/FjordStaking.sol:FjordStaking.unstakeVested(uint256)",
+        "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)",
+        "src/FjordStaking.sol:FjordStaking.checkEpochRollover",
+        "src/FjordStaking.sol:FjordStaking._checkEpochRollover()"
+      ],
+      "graphNames": [
+        "StakingSubsystem"
+      ],
+      "priors": []
+    },
+    {
+      "id": "G-07",
+      "entryCardId": "src/FjordStaking.sol:FjordStaking.claimReward(bool)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 618,
+          "endLine": 618,
+          "action": "Run the epoch-rollover modifier hook to validate or process the current epoch before entering the function body.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover"
+          ]
+        },
+        {
+          "n": 2,
+          "startLine": 619,
+          "endLine": 619,
+          "action": "Run the pending-rewards modifier hook, invoking the internal redemption routine for the caller before the function body executes.",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking.claimReceipts",
+            "FjordStaking.currentEpoch",
+            "FjordStaking.totalRewards",
+            "FjordStaking.userData"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 3,
+          "startLine": 627,
+          "endLine": 630,
+          "action": "Check that the caller has no existing claim receipt and has not claimed in the immediately preceding epoch; revert if either condition holds.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.claimReceipts",
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards",
+            "claimReceipts[msg.sender].requestEpoch == 0 && claimReceipts[msg.sender].requestEpoch < currentEpoch - 1"
+          ]
+        },
+        {
+          "n": 4,
+          "startLine": 632,
+          "endLine": 632,
+          "action": "Check that the caller has a nonzero unclaimed reward balance; revert if there is nothing to claim.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.userData"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards",
+            "userData[msg.sender].unclaimedRewards != 0"
+          ]
+        },
+        {
+          "n": 5,
+          "startLine": 635,
+          "endLine": 642,
+          "action": "When the claim is not early, record a claim receipt for the caller with the current epoch and unclaimed reward amount, emit an event, and return zero reward and penalty amounts.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.currentEpoch",
+            "FjordStaking.userData"
+          ],
+          "stateWrites": [
+            "FjordStaking.claimReceipts"
+          ],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 6,
+          "startLine": 644,
+          "endLine": 646,
+          "action": "Set the gross reward amount to the caller's unclaimed rewards, compute a penalty as half using integer division, and subtract the penalty from the reward amount.",
+          "kind": "Arithmetic",
+          "stateReads": [
+            "FjordStaking.userData"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 7,
+          "startLine": 648,
+          "endLine": 648,
+          "action": "If the net reward amount is zero, return zero reward and penalty amounts without updating state or transferring tokens.",
+          "kind": "Validation",
+          "stateReads": [],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards",
+            "rewardAmount != 0"
+          ]
+        },
+        {
+          "n": 8,
+          "startLine": 650,
+          "endLine": 650,
+          "action": "Decrease total rewards by the combined reward and penalty amount.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.totalRewards"
+          ],
+          "stateWrites": [
+            "FjordStaking.totalRewards"
+          ],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 9,
+          "startLine": 651,
+          "endLine": 651,
+          "action": "Decrease the caller's unclaimed rewards by the combined reward and penalty amount.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.userData"
+          ],
+          "stateWrites": [
+            "FjordStaking.userData"
+          ],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 10,
+          "startLine": 654,
+          "endLine": 656,
+          "action": "Transfer the net reward amount of the reward token from the contract to the caller and emit an early reward claim event.",
+          "kind": "TokenTransfer",
+          "stateReads": [
+            "FjordStaking.fjordToken"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "SafeTransferLib.safeTransfer"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        }
+      ],
+      "question": "Do Step 5's receipt creation (requestEpoch and amount set from userData.unclaimedRewards) and completeClaimRequest() agree on the same claim amount and accounting: can unclaimedRewards or totalRewards change between receipt creation and completion (through _redeem, a new epoch, or staking/unstaking) so that the completed payout is larger than the recorded receipt, smaller than the user's entitlement, or leaves totalRewards inconsistent with sum of user claims?",
+      "targetSteps": [
+        5
+      ],
+      "focusCardIds": [
+        "src/FjordStaking.sol:FjordStaking.claimReward(bool)",
+        "src/FjordStaking.sol:FjordStaking.completeClaimRequest()",
+        "src/FjordStaking.sol:FjordStaking.redeemPendingRewards",
+        "src/FjordStaking.sol:FjordStaking._redeem(address)"
+      ],
+      "graphNames": [
+        "StakingSubsystem"
+      ],
+      "priors": []
+    },
+    {
+      "id": "G-08",
+      "entryCardId": "src/FjordStaking.sol:FjordStaking.onStreamCanceled(uint256,address,uint128,uint128)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 828,
+          "endLine": 828,
+          "action": "Check that the caller is the authorized stream contract.",
+          "kind": "AccessControl",
+          "stateReads": [
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "onlySablier"
+          ]
+        },
+        {
+          "n": 2,
+          "startLine": 828,
+          "endLine": 828,
+          "action": "Run the epoch-rollover validation before continuing.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover"
+          ]
+        },
+        {
+          "n": 3,
+          "startLine": 829,
+          "endLine": 831,
+          "action": "Look up the stream owner and revert if no owner is recorded.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking._streamIDOwners"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "streamOwner != address(0)"
+          ]
+        },
+        {
+          "n": 4,
+          "startLine": 833,
+          "endLine": 833,
+          "action": "Invoke internal reward settlement for the stream owner.",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking.userData",
+            "FjordStaking.currentEpoch",
+            "FjordStaking.deposits",
+            "FjordStaking.rewardPerToken",
+            "FjordStaking.PRECISION_18"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "src/FjordStaking.sol:FjordStaking._redeem(address)"
+          ],
+          "guards": []
+        },
+        {
+          "n": 5,
+          "startLine": 833,
+          "endLine": 833,
+          "action": "Compute accrued reward using a ratio divided by the precision constant.",
+          "kind": "Arithmetic",
+          "stateReads": [
+            "FjordStaking.rewardPerToken",
+            "FjordStaking.PRECISION_18"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "src/FjordStaking.sol:FjordStaking.calculateReward(uint256,uint16,uint16)"
+          ],
+          "guards": []
+        },
+        {
+          "n": 6,
+          "startLine": 833,
+          "endLine": 833,
+          "action": "Update the owner's reward claim state and redeem any pending deposit balance.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.userData",
+            "FjordStaking.deposits",
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [
+            "FjordStaking.userData"
+          ],
+          "calls": [],
+          "guards": []
+        },
+        {
+          "n": 7,
+          "startLine": 835,
+          "endLine": 838,
+          "action": "Read the stream NFT data and select the smaller of the canceled amount and the recorded NFT amount.",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking._streamIDs"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": []
+        },
+        {
+          "n": 8,
+          "startLine": 840,
+          "endLine": 840,
+          "action": "Invoke vested-unstake accounting to reduce deposit and global staking balances, delete completed stream metadata, and remove the active deposit.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking._streamIDs",
+            "FjordStaking.deposits",
+            "FjordStaking.currentEpoch",
+            "FjordStaking.userData",
+            "FjordStaking._activeDeposits"
+          ],
+          "stateWrites": [
+            "FjordStaking.deposits",
+            "FjordStaking.totalStaked",
+            "FjordStaking.totalVestedStaked",
+            "FjordStaking.userData",
+            "FjordStaking._activeDeposits",
+            "FjordStaking._streamIDs",
+            "FjordStaking._streamIDOwners",
+            "FjordStaking.newStaked",
+            "FjordStaking.newVestedStaked"
+          ],
+          "calls": [
+            "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)",
+            "EnumerableSet.remove"
+          ],
+          "guards": [
+            "amount <= nftData.amount"
+          ]
+        },
+        {
+          "n": 9,
+          "startLine": 840,
+          "endLine": 840,
+          "action": "Transfer the stream NFT from the contract to the owner when the unstake is full.",
+          "kind": "TokenTransfer",
+          "stateReads": [
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "IERC721.transferFrom"
+          ],
+          "guards": []
+        },
+        {
+          "n": 10,
+          "startLine": 840,
+          "endLine": 842,
+          "action": "Call the points contract to reduce the owner's staked and total staked balances, then emit the cancellation event.",
+          "kind": "ExternalCall",
+          "stateReads": [
+            "FjordStaking.points",
+            "FjordPoints.users",
+            "FjordPoints.totalStaked"
+          ],
+          "stateWrites": [
+            "FjordPoints.users",
+            "FjordPoints.totalStaked"
+          ],
+          "calls": [
+            "src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256)",
+            "SafeMath.sub"
+          ],
+          "guards": [
+            "onlyStaking",
+            "checkDistribution",
+            "updatePendingPoints"
+          ]
+        }
+      ],
+      "question": "When onStreamCanceled is invoked by Sablier, does _unstakeVested pass the correct account to FjordPoints.onUnstaked, or does using msg.sender attribute the points reduction to Sablier instead of streamOwner and cause either a revert or an incorrect staked balance for streamOwner?",
+      "targetSteps": [
+        1,
+        8,
+        10
+      ],
+      "focusCardIds": [
+        "src/FjordStaking.sol:FjordStaking.onStreamCanceled(uint256,address,uint128,uint128)",
+        "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)",
+        "src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256)",
+        "src/FjordStaking.sol:FjordStaking.onlySablier"
+      ],
+      "graphNames": [
+        "StakingSubsystem",
+        "PointsSubsystem"
+      ],
+      "priors": []
+    },
+    {
+      "id": "G-09",
+      "entryCardId": "src/FjordStaking.sol:FjordStaking.unstakeVested(uint256)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 502,
+          "endLine": 502,
+          "action": "Run the epoch-rollover modifier, which settles any pending epoch state updates before the function body executes",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover"
+          ]
+        },
+        {
+          "n": 2,
+          "startLine": 502,
+          "endLine": 502,
+          "action": "Run the reward-redemption modifier, which settles the caller's accrued pending rewards before the body executes",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking.userData"
+          ],
+          "stateWrites": [
+            "FjordStaking.userData"
+          ],
+          "calls": [],
+          "guards": [
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 3,
+          "startLine": 504,
+          "endLine": 505,
+          "action": "Load the caller's stream record for the given stream id and the matching deposit receipt into memory",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking._streamIDs",
+            "FjordStaking.deposits"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 4,
+          "startLine": 507,
+          "endLine": 509,
+          "action": "Validate that the stream record and deposit receipt exist and have non-zero epoch and vesting amount, reverting otherwise",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking._streamIDs",
+            "FjordStaking.deposits"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 5,
+          "startLine": 512,
+          "endLine": 515,
+          "action": "Check timing eligibility: if the record's epoch differs from the current epoch, compute the epoch difference and require it to exceed the lock cycle length, reverting otherwise",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.currentEpoch",
+            "FjordStaking.lockCycle"
+          ],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 6,
+          "startLine": 517,
+          "endLine": 517,
+          "action": "Call the internal unstake routine, which validates the requested amount and updates the deposit receipt, per-epoch and global staked totals, per-user totals, active-epoch set and stream ownership/amount records",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking._streamIDs",
+            "FjordStaking.deposits",
+            "FjordStaking.currentEpoch",
+            "FjordStaking.userData",
+            "FjordStaking.totalStaked",
+            "FjordStaking.totalVestedStaked",
+            "FjordStaking.newStaked",
+            "FjordStaking.newVestedStaked"
+          ],
+          "stateWrites": [
+            "FjordStaking.deposits",
+            "FjordStaking._activeDeposits",
+            "FjordStaking._streamIDs",
+            "FjordStaking._streamIDOwners",
+            "FjordStaking.userData",
+            "FjordStaking.totalStaked",
+            "FjordStaking.totalVestedStaked",
+            "FjordStaking.newStaked",
+            "FjordStaking.newVestedStaked"
+          ],
+          "calls": [
+            "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 7,
+          "startLine": 517,
+          "endLine": 517,
+          "action": "When the whole stream is unstaked, transfer the vesting NFT position from the staking contract back to the stream owner",
+          "kind": "TokenTransfer",
+          "stateReads": [
+            "FjordStaking.sablier",
+            "FjordStaking._streamIDs"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "IERC721.transferFrom"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 8,
+          "startLine": 517,
+          "endLine": 517,
+          "action": "Notify the points contract of the unstaked amount, which decrements the user's staked balance and the global staked total",
+          "kind": "ExternalCall",
+          "stateReads": [
+            "FjordPoints.users",
+            "FjordPoints.totalStaked"
+          ],
+          "stateWrites": [
+            "FjordPoints.users",
+            "FjordPoints.totalStaked"
+          ],
+          "calls": [
+            "src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256)",
+            "IFjordPoints.onUnstaked"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        }
+      ],
+      "question": "Steps 1, 6 and 8: when currentEpoch == data.epoch, _unstakeVested decrements newStaked/newVestedStaked but leaves totalStaked, totalVestedStaked and userData[streamOwner].totalStaked untouched, while FjordPoints.onUnstaked unconditionally decrements the user's stakedAmount and FjordPoints.totalStaked. Does _checkEpochRollover later promote this already-withdrawn amount into epoch totals, and does claimReward/_redeem pay rewards based on the still-inflated userData.totalStaked, leaving the two contracts' staked accounting out of sync?",
+      "targetSteps": [
+        1,
+        6,
+        8
+      ],
+      "focusCardIds": [
+        "src/FjordStaking.sol:FjordStaking.unstakeVested(uint256)",
+        "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)",
+        "src/FjordPoints.sol:FjordPoints.onUnstaked(address,uint256)",
+        "src/FjordStaking.sol:FjordStaking._checkEpochRollover()",
+        "src/FjordStaking.sol:FjordStaking.claimReward(bool)"
+      ],
+      "graphNames": [
+        "StakingSubsystem",
+        "PointsSubsystem"
+      ],
+      "priors": []
+    },
+    {
+      "id": "G-10",
+      "entryCardId": "src/FjordStaking.sol:FjordStaking.stakeVested(uint256)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 397,
+          "endLine": 397,
+          "action": "Apply the entry modifiers to roll the epoch if needed and redeem the caller's pending rewards before entering the function body.",
+          "kind": "Other",
+          "stateReads": [
+            "FjordStaking.currentEpoch",
+            "FjordStaking.userData",
+            "FjordPoints.users",
+            "FjordPoints.totalStaked"
+          ],
+          "stateWrites": [
+            "FjordStaking.userData",
+            "FjordPoints.users",
+            "FjordPoints.totalStaked"
+          ],
+          "calls": [],
+          "guards": []
+        },
+        {
+          "n": 2,
+          "startLine": 399,
+          "endLine": 400,
+          "action": "Validate that the supplied stream exists and is a warm stream by querying the streaming contract.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "ISablierV2Lockup.isStream",
+            "ISablierV2Lockup.isCold"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 3,
+          "startLine": 403,
+          "endLine": 405,
+          "action": "Read the stream sender and verify that it is an authorized sender.",
+          "kind": "AccessControl",
+          "stateReads": [
+            "FjordStaking.authorizedSablierSenders",
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "ISablierV2Lockup.getSender"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 4,
+          "startLine": 406,
+          "endLine": 406,
+          "action": "Read the stream asset and verify that it matches the staking token.",
+          "kind": "Validation",
+          "stateReads": [
+            "FjordStaking.fjordToken",
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "ISablierV2Lockup.getAsset"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 5,
+          "startLine": 408,
+          "endLine": 410,
+          "action": "Read the stream's deposited, withdrawn, and refunded amounts from the streaming contract.",
+          "kind": "ExternalCall",
+          "stateReads": [
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "ISablierV2Lockup.getDepositedAmount",
+            "ISablierV2Lockup.getWithdrawnAmount",
+            "ISablierV2Lockup.getRefundedAmount"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 6,
+          "startLine": 412,
+          "endLine": 414,
+          "action": "Check that the remaining stream amount is positive and compute the staked amount by subtraction.",
+          "kind": "Arithmetic",
+          "stateReads": [],
+          "stateWrites": [],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 7,
+          "startLine": 417,
+          "endLine": 427,
+          "action": "Record the caller's unredeemed epoch and add the vested amount to the current epoch deposit receipt, creating and tracking the active deposit if this is the first entry for the epoch.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.currentEpoch",
+            "FjordStaking.deposits",
+            "FjordStaking._activeDeposits",
+            "FjordStaking.userData"
+          ],
+          "stateWrites": [
+            "FjordStaking.userData",
+            "FjordStaking.deposits",
+            "FjordStaking._activeDeposits"
+          ],
+          "calls": [
+            "EnumerableSet.add"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 8,
+          "startLine": 429,
+          "endLine": 432,
+          "action": "Record the stream data and ownership and increment the new staked and new vested-staked counters.",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordStaking.currentEpoch"
+          ],
+          "stateWrites": [
+            "FjordStaking._streamIDs",
+            "FjordStaking._streamIDOwners",
+            "FjordStaking.newStaked",
+            "FjordStaking.newVestedStaked"
+          ],
+          "calls": [],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 9,
+          "startLine": 435,
+          "endLine": 435,
+          "action": "Transfer the stream NFT from the caller to the staking contract.",
+          "kind": "TokenTransfer",
+          "stateReads": [
+            "FjordStaking.sablier"
+          ],
+          "stateWrites": [],
+          "calls": [
+            "IERC721.transferFrom"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        },
+        {
+          "n": 10,
+          "startLine": 436,
+          "endLine": 438,
+          "action": "Notify the points contract of the caller's staked amount so it updates staked balances and totals, then emit the staking event.",
+          "kind": "ExternalCall",
+          "stateReads": [],
+          "stateWrites": [
+            "FjordPoints.users",
+            "FjordPoints.totalStaked"
+          ],
+          "calls": [
+            "src/FjordPoints.sol:FjordPoints.onStaked(address,uint256)"
+          ],
+          "guards": [
+            "checkEpochRollover",
+            "redeemPendingRewards"
+          ]
+        }
+      ],
+      "question": "After Steps 6–8 credit `_amount` and Step 10 calls `points.onStaked`, can an authorized stream sender cancel, withdraw, or otherwise reduce the Sablier stream so that the deposit and points recorded by the staking contract exceed the stream value actually owned by the contract, and does `_unstakeVested` reconcile the credited amount against the stream's current deposited/withdrawn/refunded amounts?",
+      "targetSteps": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "focusCardIds": [
+        "src/FjordStaking.sol:FjordStaking.stakeVested(uint256)",
+        "src/FjordStaking.sol:FjordStaking._unstakeVested(address,uint256,uint256)",
+        "src/FjordPoints.sol:FjordPoints.onStaked(address,uint256)"
+      ],
+      "graphNames": [
+        "StakingSubsystem",
+        "PointsSubsystem"
+      ],
+      "priors": []
+    }
+  ]
+}

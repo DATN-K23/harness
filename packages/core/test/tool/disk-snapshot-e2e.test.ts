@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import * as fs from "node:fs/promises"
+import { tmpdir } from "node:os"
 import * as path from "node:path"
 import type { ToolCall } from "@harness/protocol"
 import { DiskSourceSnapshot } from "../../src/source/disk-source-snapshot"
@@ -14,7 +15,7 @@ const call = (toolName: string, args: Record<string, unknown>): ToolCall => ({
 })
 
 describe("End-to-End Tool Execution with DiskSourceSnapshot", () => {
-  const tmpRoot = path.join("/private/var/folders/j0/r3cygsgx3mv6s_gwj93k9rth0000gn/T/opencode", `test-tool-disk-${Date.now()}`)
+  const tmpRoot = path.join(tmpdir(), `test-tool-disk-${crypto.randomUUID()}`)
   const sourceRepoDir = path.join(tmpRoot, "source-repo")
   const storageDir = path.join(tmpRoot, "snapshots")
   let snapshotId: string

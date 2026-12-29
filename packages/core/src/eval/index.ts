@@ -42,3 +42,5 @@ export type {
   SnapshotContaminationResult,
   SnapshotFindingTitle,
 } from "./contamination"
+export { parseGoalEvalCases, scoreGoals } from "./audit-goal-score"
+export type { GoalEvalCase, GoalEvalCaseRow, GoalEvalReport } from "./audit-goal-score"

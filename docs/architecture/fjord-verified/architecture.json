@@ -1,0 +1,2370 @@
+{
+  "views": [
+    {
+      "name": "SystemArchitecture",
+      "focus": "Tong quan cac hop dong thong minh, vai tro va quan he cau truc giua chung",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Tạo hợp đồng đấu giá mới, chỉ chủ sở hữu được gọi",
+          "sources": [
+            9,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+          "sources": [
+            1,
+            3,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token điểm thưởng, phân phối theo epoch cho người stake",
+          "sources": [
+            12,
+            16,
+            23,
+            24
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Quản lý stake FJO, phần thưởng và stream Sablier",
+          "sources": [
+            40,
+            41,
+            46,
+            54
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO, mint 100 triệu khi triển khai",
+          "sources": [
+            56
+          ]
+        },
+        {
+          "id": "IERC20",
+          "title": "Giao diện token ERC20 được gọi để chuyển token đấu giá",
+          "sources": [
+            5,
+            6,
+            11
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện cập nhật điểm khi stake và unstake",
+          "sources": [
+            57
+          ]
+        },
+        {
+          "id": "ISablierV2Lockup",
+          "title": "Giao diện Sablier mà FjordStaking gọi để kiểm tra và chuyển stream",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "id": "ISablierV2LockupRecipient",
+          "title": "Giao diện hook Sablier mà FjordStaking triển khai",
+          "sources": [
+            25,
+            54
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "truyền địa chỉ FjordPoints và thông số đấu giá",
+          "sources": [
+            2,
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo hợp đồng đấu giá bằng new có salt",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "IERC20",
+          "relation": "transferFrom token đấu giá sang hợp đồng mới",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "nhận FjordPoints khi đặt giá, đốt khi kết thúc",
+          "sources": [
+            3,
+            5
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "IERC20",
+          "relation": "transfer token đấu giá khi kết thúc và claim",
+          "sources": [
+            5,
+            6
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "onlyStaking cho phép địa chỉ staking gọi",
+          "sources": [
+            15,
+            19,
+            21,
+            22
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "triển khai giao diện IFjordPoints",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "nhận địa chỉ token FJO làm tài sản stake",
+          "sources": [
+            26,
+            40
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "gọi onStaked khi stake và onUnstaked khi rút",
+          "sources": [
+            40,
+            42
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2Lockup",
+          "relation": "gọi isStream, getAsset và transferFrom stream",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2LockupRecipient",
+          "relation": "triển khai hook onStreamCanceled",
+          "sources": [
+            25,
+            54
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    },
+    {
+      "name": "AuctionSubsystem",
+      "focus": "Thanh phan dau gia va nha may tao dau gia, quyen so huu va luong goi token",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Factory tạo hợp đồng đấu giá mới, giới hạn bởi onlyOwner",
+          "sources": [
+            9,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Hợp đồng đấu giá nhận bid, kết thúc và phân phối token",
+          "sources": [
+            1,
+            3,
+            5,
+            6
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token FjordPoints được đấu giá nhận qua transferFrom và burn",
+          "sources": [
+            3,
+            5,
+            12
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Hợp đồng staking FJO, quản lý deposit, phần thưởng và stream vesting",
+          "sources": [
+            25,
+            40,
+            41,
+            50
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO ERC20 với nguồn cung ban đầu gán cho người triển khai",
+          "sources": [
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IERC20",
+          "title": "Token đấu giá được factory và hợp đồng đấu giá gọi chuyển",
+          "sources": [
+            5,
+            6,
+            11
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện callback onStaked và onUnstaked cho điểm thưởng",
+          "sources": [
+            57
+          ]
+        },
+        {
+          "id": "ISablierV2Lockup",
+          "title": "Giao diện ISablierV2Lockup được FjordStaking dùng để đọc trạng thái stream và chuyển NFT vesting",
+          "sources": [
+            41,
+            44
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo hợp đồng đấu giá mới với tham số",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordPoints",
+          "relation": "truyền địa chỉ FjordPoints khi khởi tạo",
+          "sources": [
+            8,
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "IERC20",
+          "relation": "AuctionFactory gọi transferFrom để chuyển token đấu giá từ người gọi sang hợp đồng đấu giá mới",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "burn số dư FjordPoints khi kết thúc đấu giá",
+          "sources": [
+            5
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "nhận FjordPoints từ người bid qua transferFrom",
+          "sources": [
+            3
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "trả FjordPoints cho người bid khi unbid",
+          "sources": [
+            4
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "IERC20",
+          "relation": "chuyển token cho owner khi không có bid",
+          "sources": [
+            5
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "IERC20",
+          "relation": "chuyển token theo claimable cho bidder",
+          "sources": [
+            6
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "onlyStaking giới hạn onStaked và onUnstaked",
+          "sources": [
+            15,
+            21,
+            22
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "gọi onStaked và onUnstaked khi stake và unstake",
+          "sources": [
+            40,
+            42
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "chuyển FJO trả về khi unstake và claim",
+          "sources": [
+            42,
+            46,
+            47
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "nhận FJO qua safeTransferFrom khi stake",
+          "sources": [
+            40
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "nhận FJO thưởng qua addReward",
+          "sources": [
+            50
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "khai báo points theo giao diện IFjordPoints",
+          "sources": [
+            25,
+            26,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2Lockup",
+          "relation": "đọc trạng thái stream và chuyển NFT vesting",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "from": "IFjordPoints",
+          "to": "FjordPoints",
+          "relation": "FjordPoints kế thừa giao diện IFjordPoints",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "ISablierV2Lockup",
+          "to": "FjordStaking",
+          "relation": "Hook onStreamCanceled của FjordStaking giới hạn gọi bởi onlySablier, chỉ cho phép msg.sender là địa chỉ sablier",
+          "sources": [
+            31,
+            54
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    },
+    {
+      "name": "StakingSubsystem",
+      "focus": "Thanh phan staking, phan thuong, giao dien Sablier va cac tuong tac ben ngoai",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Hợp đồng tạo đấu giá mới, chỉ chủ sở hữu được gọi",
+          "sources": [
+            7,
+            8,
+            9,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+          "sources": [
+            2,
+            3,
+            6
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token điểm thưởng, cộng dồn điểm theo tuần cho người stake",
+          "sources": [
+            12,
+            16,
+            21,
+            23
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Hợp đồng stake FJO, phân thưởng và nhận stream Sablier",
+          "sources": [
+            25,
+            40,
+            41,
+            48
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO, mint 100000000 token cho người triển khai trong constructor",
+          "sources": [
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện cập nhật stake và unstake cho FjordPoints",
+          "sources": [
+            57
+          ]
+        },
+        {
+          "id": "ISablierRecipient",
+          "title": "Giao diện ISablierV2LockupRecipient mà FjordStaking hiện thực",
+          "sources": [
+            25,
+            52,
+            54
+          ]
+        },
+        {
+          "id": "OwnerAccount",
+          "title": "Owner của FjordPoints và FjordStaking, gọi các hàm cấu hình",
+          "sources": [
+            18,
+            19,
+            36,
+            37
+          ]
+        },
+        {
+          "id": "RewardAdmin",
+          "title": "Địa chỉ quản trị phần thưởng, được phép gọi addReward",
+          "sources": [
+            28,
+            50
+          ]
+        },
+        {
+          "id": "SablierLockup",
+          "title": "Dịch vụ Sablier mà FjordStaking dùng để đọc và chuyển stream",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "id": "User",
+          "title": "Người dùng stake, unstake, nhận thưởng và đặt giá",
+          "sources": [
+            3,
+            40,
+            42,
+            46
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo mới bằng lệnh new với salt",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordPoints",
+          "relation": "truyền địa chỉ FjordPoints khi tạo đấu giá",
+          "sources": [
+            8,
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "nhận và đốt FjordPoints khi đặt giá và kết thúc",
+          "sources": [
+            3,
+            5
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "chỉ địa chỉ staking được gọi onStaked",
+          "sources": [
+            15,
+            19,
+            21
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "hiện thực giao diện IFjordPoints",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "dùng địa chỉ token FJO được truyền vào",
+          "sources": [
+            26,
+            40
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "FjordStaking gọi onStaked khi stake và onUnstaked khi unstake, unstakeVested, unstakeAll",
+          "sources": [
+            40,
+            42,
+            44,
+            45
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierRecipient",
+          "relation": "hiện thực hook ISablierV2LockupRecipient",
+          "sources": [
+            25
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "SablierLockup",
+          "relation": "gọi isStream, getAsset và transferFrom",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "from": "OwnerAccount",
+          "to": "AuctionFactory",
+          "relation": "đổi owner và gọi createAuction",
+          "sources": [
+            10,
+            11
+          ]
+        },
+        {
+          "from": "OwnerAccount",
+          "to": "FjordPoints",
+          "relation": "đặt staking và setPointsPerEpoch",
+          "sources": [
+            19,
+            20
+          ]
+        },
+        {
+          "from": "OwnerAccount",
+          "to": "FjordStaking",
+          "relation": "đặt rewardAdmin và thêm hoặc xóa người gửi Sablier được ủy quyền",
+          "sources": [
+            27,
+            37,
+            38,
+            39
+          ]
+        },
+        {
+          "from": "RewardAdmin",
+          "to": "FjordStaking",
+          "relation": "gọi addReward với quyền rewardAdmin",
+          "sources": [
+            28,
+            50
+          ]
+        },
+        {
+          "from": "RewardAdmin",
+          "to": "FjordToken",
+          "relation": "chuyển FJO qua transferFrom khi nạp thưởng",
+          "sources": [
+            50
+          ]
+        },
+        {
+          "from": "SablierLockup",
+          "to": "FjordStaking",
+          "relation": "gọi hook onStreamCanceled của FjordStaking",
+          "sources": [
+            31,
+            54
+          ]
+        },
+        {
+          "from": "SablierLockup",
+          "to": "ISablierRecipient",
+          "relation": "gọi các hook onStream của FjordStaking",
+          "sources": [
+            31,
+            52,
+            53,
+            54
+          ]
+        },
+        {
+          "from": "User",
+          "to": "FjordAuction",
+          "relation": "gọi bid và unbid trên đấu giá",
+          "sources": [
+            3,
+            4
+          ]
+        },
+        {
+          "from": "User",
+          "to": "FjordPoints",
+          "relation": "gọi claimPoints để nhận điểm",
+          "sources": [
+            24
+          ]
+        },
+        {
+          "from": "User",
+          "to": "FjordStaking",
+          "relation": "gọi stake, unstake và claimReward",
+          "sources": [
+            40,
+            42,
+            46
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    },
+    {
+      "name": "PointsSubsystem",
+      "focus": "Thanh phan diem thuong, cap nhat theo ky va lien ket voi staking qua giao dien",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Factory chỉ owner gọi để tạo hợp đồng đấu giá mới và chuyển token đấu giá",
+          "sources": [
+            8,
+            9,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Dau gia dung diem thuong de dat gia va dot diem khi ket thuc",
+          "sources": [
+            2,
+            3,
+            5
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token diem thuong cap nhat theo ky va nhan goi tu staking",
+          "sources": [
+            12,
+            15,
+            21,
+            23
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Hop dong staking goi diem thuong khi stake va unstake",
+          "sources": [
+            25,
+            40,
+            42
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO được mint 100 triệu cho người triển khai khi khởi tạo",
+          "sources": [
+            56
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao dien cho staking cap nhat diem cua nguoi dung",
+          "sources": [
+            57
+          ]
+        },
+        {
+          "id": "ISablierV2Lockup",
+          "title": "Hợp đồng Sablier được FjordStaking gọi để đọc stream và chuyển NFT",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "id": "ISablierV2LockupRecipient",
+          "title": "Giao diện hook nhận thông báo stream từ Sablier",
+          "sources": [
+            25,
+            52,
+            54
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo hợp đồng đấu giá mới bằng new với salt",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordPoints",
+          "relation": "truyền địa chỉ FjordPoints khi tạo đấu giá",
+          "sources": [
+            8,
+            11
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "dot diem con lai khi ket thuc dau gia",
+          "sources": [
+            5
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "nhan diem dat gia qua transferFrom",
+          "sources": [
+            1,
+            3
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "tra lai diem khi unbid",
+          "sources": [
+            4
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "chi cho phep staking goi qua onlyStaking",
+          "sources": [
+            15,
+            19,
+            21,
+            22
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "luu tham chieu diem qua constructor",
+          "sources": [
+            25,
+            26
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "chuyển FJO khi stake, unstake và nhận thưởng qua claim",
+          "sources": [
+            40,
+            42,
+            46,
+            47
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "goi onStaked va onUnstaked",
+          "sources": [
+            40,
+            42,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2Lockup",
+          "relation": "kiểm tra stream lấy tài sản và chuyển NFT",
+          "sources": [
+            41,
+            44
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ISablierV2LockupRecipient",
+          "relation": "triển khai hook onStreamCanceled và onStreamWithdrawn",
+          "sources": [
+            25,
+            52,
+            54
+          ]
+        },
+        {
+          "from": "IFjordPoints",
+          "to": "FjordPoints",
+          "relation": "FjordPoints ke thua giao dien",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "ISablierV2Lockup",
+          "to": "ISablierV2LockupRecipient",
+          "relation": "hook của FjordStaking chỉ chấp nhận gọi khi msg.sender là địa chỉ sablier qua onlySablier",
+          "sources": [
+            31,
+            52,
+            54
+          ]
+        }
+      ],
+      "provenance": "INFERRED"
+    }
+  ],
+  "attempts": [
+    {
+      "phase": "discovery",
+      "retry": 0,
+      "latencyMs": 4498,
+      "tokens": 5565,
+      "finish": "stop"
+    },
+    {
+      "phase": "SystemArchitecture/1",
+      "retry": 0,
+      "latencyMs": 13112,
+      "tokens": 25880,
+      "finish": "stop"
+    },
+    {
+      "phase": "SystemArchitecture/2",
+      "retry": 0,
+      "latencyMs": 8707,
+      "tokens": 25473,
+      "finish": "stop"
+    },
+    {
+      "phase": "SystemArchitecture/review",
+      "retry": 0,
+      "latencyMs": 14218,
+      "tokens": 25684,
+      "finish": "stop"
+    },
+    {
+      "phase": "AuctionSubsystem/1",
+      "retry": 0,
+      "latencyMs": 11384,
+      "tokens": 25296,
+      "finish": "stop"
+    },
+    {
+      "phase": "AuctionSubsystem/2",
+      "retry": 0,
+      "latencyMs": 11998,
+      "tokens": 26513,
+      "finish": "stop"
+    },
+    {
+      "phase": "AuctionSubsystem/review",
+      "retry": 0,
+      "latencyMs": 14347,
+      "tokens": 26001,
+      "finish": "stop"
+    },
+    {
+      "phase": "StakingSubsystem/1",
+      "retry": 0,
+      "latencyMs": 13805,
+      "tokens": 25910,
+      "finish": "stop"
+    },
+    {
+      "phase": "StakingSubsystem/2",
+      "retry": 0,
+      "latencyMs": 15283,
+      "tokens": 27010,
+      "finish": "stop"
+    },
+    {
+      "phase": "StakingSubsystem/review",
+      "retry": 0,
+      "latencyMs": 25315,
+      "tokens": 29072,
+      "finish": "stop"
+    },
+    {
+      "phase": "PointsSubsystem/1",
+      "retry": 0,
+      "latencyMs": 9087,
+      "tokens": 24993,
+      "finish": "stop"
+    },
+    {
+      "phase": "PointsSubsystem/2",
+      "retry": 0,
+      "latencyMs": 12478,
+      "tokens": 26267,
+      "finish": "stop"
+    },
+    {
+      "phase": "PointsSubsystem/review",
+      "retry": 0,
+      "latencyMs": 17745,
+      "tokens": 26657,
+      "finish": "stop"
+    }
+  ],
+  "usage": {
+    "promptTokens": 280175,
+    "completionTokens": 40146,
+    "totalTokens": 320321,
+    "costUsd": null
+  },
+  "extracted": {
+    "provenance": "EXTRACTED",
+    "links": [
+      {
+        "from": "FjordAuction",
+        "field": "declaresState",
+        "to": "FjordAuction",
+        "sources": [
+          1
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "SafeMath",
+        "sources": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "writesState",
+        "to": "FjordAuction",
+        "sources": [
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          3,
+          4,
+          5
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "readsState",
+        "to": "FjordAuction",
+        "sources": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "ERC20Burnable",
+        "sources": [
+          5
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordAuction",
+        "field": "externalCalls",
+        "to": "IERC20",
+        "sources": [
+          5,
+          6
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "declaresState",
+        "to": "AuctionFactory",
+        "sources": [
+          7
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "writesState",
+        "to": "AuctionFactory",
+        "sources": [
+          8,
+          10
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "readsState",
+        "to": "AuctionFactory",
+        "sources": [
+          9,
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "modifiers",
+        "to": "AuctionFactory",
+        "sources": [
+          10,
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "AuctionFactory",
+        "field": "externalCalls",
+        "to": "IERC20",
+        "sources": [
+          11
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "declaresState",
+        "to": "FjordPoints",
+        "sources": [
+          12
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          13,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "writesState",
+        "to": "FjordPoints",
+        "sources": [
+          13,
+          16,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "readsState",
+        "to": "FjordPoints",
+        "sources": [
+          14,
+          15,
+          16,
+          21,
+          22,
+          23,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "externalCalls",
+        "to": "SafeMath",
+        "sources": [
+          16,
+          21,
+          22,
+          23
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "calls",
+        "to": "FjordPoints",
+        "sources": [
+          17
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordPoints",
+        "field": "modifiers",
+        "to": "FjordPoints",
+        "sources": [
+          18,
+          19,
+          20,
+          21,
+          22,
+          24
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "declaresState",
+        "to": "FjordStaking",
+        "sources": [
+          25
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "writesState",
+        "to": "FjordStaking",
+        "sources": [
+          26,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "readsState",
+        "to": "FjordStaking",
+        "sources": [
+          27,
+          28,
+          31,
+          32,
+          33,
+          34,
+          35,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "calls",
+        "to": "FjordStaking",
+        "sources": [
+          29,
+          30,
+          43,
+          45,
+          48,
+          49,
+          50,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "EnumerableSet",
+        "sources": [
+          33,
+          40,
+          41,
+          42,
+          44,
+          45
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "modifiers",
+        "to": "FjordStaking",
+        "sources": [
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          45,
+          46,
+          47,
+          50,
+          52,
+          53,
+          54
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "IFjordPoints",
+        "sources": [
+          40,
+          41,
+          42,
+          44,
+          45
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "SafeTransferLib",
+        "sources": [
+          40,
+          42,
+          46,
+          47,
+          50
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "IERC721",
+        "sources": [
+          41,
+          44
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "ISablierV2Lockup",
+        "sources": [
+          41
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordStaking",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          45,
+          48
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "FjordToken",
+        "field": "externalCalls",
+        "to": "ERC20",
+        "sources": [
+          56
+        ],
+        "provenance": "EXTRACTED"
+      },
+      {
+        "from": "IFjordPoints",
+        "field": "inheritedBy",
+        "to": "FjordPoints",
+        "sources": [
+          57
+        ],
+        "provenance": "EXTRACTED"
+      }
+    ]
+  },
+  "coverage": {
+    "extracted": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      56,
+      57
+    ],
+    "inferred": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      15,
+      16,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      31,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      44,
+      45,
+      46,
+      47,
+      48,
+      50,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ],
+    "combined": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ]
+  },
+  "reviews": [
+    {
+      "name": "SystemArchitecture",
+      "checked": 20,
+      "changes": [
+        {
+          "issue": "missing",
+          "before": {
+            "i": 2,
+            "id": "FjordAuction",
+            "title": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+            "sources": [
+              1,
+              3,
+              5
+            ]
+          },
+          "after": {
+            "id": "FjordAuction",
+            "title": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+            "sources": [
+              1,
+              3,
+              5,
+              6
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 3,
+            "id": "FjordPoints",
+            "title": "Token điểm thưởng, phân phối theo epoch cho người stake",
+            "sources": [
+              12,
+              15,
+              23
+            ]
+          },
+          "after": {
+            "id": "FjordPoints",
+            "title": "Token điểm thưởng, phân phối theo epoch cho người stake",
+            "sources": [
+              12,
+              16,
+              23,
+              24
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 4,
+            "id": "FjordStaking",
+            "title": "Quản lý stake FJO, phần thưởng và stream Sablier",
+            "sources": [
+              25,
+              40,
+              42
+            ]
+          },
+          "after": {
+            "id": "FjordStaking",
+            "title": "Quản lý stake FJO, phần thưởng và stream Sablier",
+            "sources": [
+              40,
+              41,
+              46,
+              54
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 6,
+            "id": "IERC20",
+            "title": "Giao diện token ERC20 được gọi để chuyển token đấu giá",
+            "sources": [
+              5,
+              11
+            ]
+          },
+          "after": {
+            "id": "IERC20",
+            "title": "Giao diện token ERC20 được gọi để chuyển token đấu giá",
+            "sources": [
+              5,
+              6,
+              11
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 10,
+            "from": "AuctionFactory",
+            "to": "FjordAuction",
+            "relation": "truyền địa chỉ FjordPoints và thông số đấu giá",
+            "sources": [
+              8,
+              11
+            ]
+          },
+          "after": {
+            "from": "AuctionFactory",
+            "to": "FjordAuction",
+            "relation": "truyền địa chỉ FjordPoints và thông số đấu giá",
+            "sources": [
+              2,
+              11
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 15,
+            "from": "FjordPoints",
+            "to": "FjordStaking",
+            "relation": "onlyStaking cho phép địa chỉ staking gọi",
+            "sources": [
+              15,
+              19
+            ]
+          },
+          "after": {
+            "from": "FjordPoints",
+            "to": "FjordStaking",
+            "relation": "onlyStaking cho phép địa chỉ staking gọi",
+            "sources": [
+              15,
+              19,
+              21,
+              22
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AuctionSubsystem",
+      "checked": 25,
+      "changes": [
+        {
+          "issue": "missing",
+          "before": {
+            "i": 1,
+            "id": "AuctionFactory",
+            "title": "Factory tạo hợp đồng đấu giá mới, giới hạn bởi onlyOwner",
+            "sources": [
+              7,
+              8
+            ]
+          },
+          "after": {
+            "id": "AuctionFactory",
+            "title": "Factory tạo hợp đồng đấu giá mới, giới hạn bởi onlyOwner",
+            "sources": [
+              9,
+              11
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 2,
+            "id": "FjordAuction",
+            "title": "Hợp đồng đấu giá nhận bid, kết thúc và phân phối token",
+            "sources": [
+              1,
+              2
+            ]
+          },
+          "after": {
+            "id": "FjordAuction",
+            "title": "Hợp đồng đấu giá nhận bid, kết thúc và phân phối token",
+            "sources": [
+              1,
+              3,
+              5,
+              6
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 3,
+            "id": "FjordPoints",
+            "title": "Token FjordPoints được đấu giá nhận qua transferFrom và burn",
+            "sources": [
+              12
+            ]
+          },
+          "after": {
+            "id": "FjordPoints",
+            "title": "Token FjordPoints được đấu giá nhận qua transferFrom và burn",
+            "sources": [
+              3,
+              5,
+              12
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 4,
+            "id": "FjordStaking",
+            "title": "Hợp đồng staking FJO, quản lý deposit, phần thưởng và stream vesting",
+            "sources": [
+              25,
+              26
+            ]
+          },
+          "after": {
+            "id": "FjordStaking",
+            "title": "Hợp đồng staking FJO, quản lý deposit, phần thưởng và stream vesting",
+            "sources": [
+              25,
+              40,
+              41,
+              50
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 5,
+            "id": "FjordToken",
+            "title": "Token FJO ERC20 với nguồn cung ban đầu gán cho người triển khai",
+            "sources": [
+              56
+            ]
+          },
+          "after": {
+            "id": "FjordToken",
+            "title": "Token FJO ERC20 với nguồn cung ban đầu gán cho người triển khai",
+            "sources": [
+              55,
+              56
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 6,
+            "id": "IERC20",
+            "title": "Token đấu giá được factory và hợp đồng đấu giá gọi chuyển",
+            "sources": [
+              5
+            ]
+          },
+          "after": {
+            "id": "IERC20",
+            "title": "Token đấu giá được factory và hợp đồng đấu giá gọi chuyển",
+            "sources": [
+              5,
+              6,
+              11
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 8,
+            "id": "ISablierV2Lockup",
+            "title": "Hợp đồng Sablier dùng để đọc stream và chuyển NFT vesting",
+            "sources": [
+              41,
+              44
+            ]
+          },
+          "after": {
+            "id": "ISablierV2Lockup",
+            "title": "Giao diện ISablierV2Lockup được FjordStaking dùng để đọc trạng thái stream và chuyển NFT vesting",
+            "sources": [
+              41,
+              44
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 11,
+            "from": "AuctionFactory",
+            "to": "IERC20",
+            "relation": "transferFrom token đấu giá từ người gọi vào",
+            "sources": [
+              11
+            ]
+          },
+          "after": {
+            "from": "AuctionFactory",
+            "to": "IERC20",
+            "relation": "AuctionFactory gọi transferFrom để chuyển token đấu giá từ người gọi sang hợp đồng đấu giá mới",
+            "sources": [
+              11
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 17,
+            "from": "FjordPoints",
+            "to": "FjordStaking",
+            "relation": "onlyStaking giới hạn onStaked và onUnstaked",
+            "sources": [
+              15,
+              21
+            ]
+          },
+          "after": {
+            "from": "FjordPoints",
+            "to": "FjordStaking",
+            "relation": "onlyStaking giới hạn onStaked và onUnstaked",
+            "sources": [
+              15,
+              21,
+              22
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 19,
+            "from": "FjordStaking",
+            "to": "FjordToken",
+            "relation": "chuyển FJO trả về khi unstake và claim",
+            "sources": [
+              42,
+              46
+            ]
+          },
+          "after": {
+            "from": "FjordStaking",
+            "to": "FjordToken",
+            "relation": "chuyển FJO trả về khi unstake và claim",
+            "sources": [
+              42,
+              46,
+              47
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 22,
+            "from": "FjordStaking",
+            "to": "IFjordPoints",
+            "relation": "khai báo points theo giao diện IFjordPoints",
+            "sources": [
+              26,
+              57
+            ]
+          },
+          "after": {
+            "from": "FjordStaking",
+            "to": "IFjordPoints",
+            "relation": "khai báo points theo giao diện IFjordPoints",
+            "sources": [
+              25,
+              26,
+              57
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 25,
+            "from": "ISablierV2Lockup",
+            "to": "FjordStaking",
+            "relation": "gọi hook onStreamCanceled qua onlySablier",
+            "sources": [
+              31,
+              54
+            ]
+          },
+          "after": {
+            "from": "ISablierV2Lockup",
+            "to": "FjordStaking",
+            "relation": "Hook onStreamCanceled của FjordStaking giới hạn gọi bởi onlySablier, chỉ cho phép msg.sender là địa chỉ sablier",
+            "sources": [
+              31,
+              54
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "StakingSubsystem",
+      "checked": 30,
+      "changes": [
+        {
+          "issue": "missing",
+          "before": {
+            "i": 1,
+            "id": "AuctionFactory",
+            "title": "Hợp đồng tạo đấu giá mới, chỉ chủ sở hữu được gọi",
+            "sources": [
+              7,
+              8,
+              11
+            ]
+          },
+          "after": {
+            "id": "AuctionFactory",
+            "title": "Hợp đồng tạo đấu giá mới, chỉ chủ sở hữu được gọi",
+            "sources": [
+              7,
+              8,
+              9,
+              11
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 2,
+            "id": "FjordAuction",
+            "title": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+            "sources": [
+              1,
+              2,
+              3
+            ]
+          },
+          "after": {
+            "id": "FjordAuction",
+            "title": "Hợp đồng đấu giá nhận FjordPoints và phân phối token đấu giá",
+            "sources": [
+              2,
+              3,
+              6
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 3,
+            "id": "FjordPoints",
+            "title": "Token điểm thưởng, cộng dồn điểm theo tuần cho người stake",
+            "sources": [
+              12,
+              13,
+              21,
+              23
+            ]
+          },
+          "after": {
+            "id": "FjordPoints",
+            "title": "Token điểm thưởng, cộng dồn điểm theo tuần cho người stake",
+            "sources": [
+              12,
+              16,
+              21,
+              23
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 4,
+            "id": "FjordStaking",
+            "title": "Hợp đồng stake FJO, phân thưởng và nhận stream Sablier",
+            "sources": [
+              25,
+              26,
+              40
+            ]
+          },
+          "after": {
+            "id": "FjordStaking",
+            "title": "Hợp đồng stake FJO, phân thưởng và nhận stream Sablier",
+            "sources": [
+              25,
+              40,
+              41,
+              48
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 5,
+            "id": "FjordToken",
+            "title": "Token FJO, phát hành toàn bộ nguồn cung khi khởi tạo",
+            "sources": [
+              55,
+              56
+            ]
+          },
+          "after": {
+            "id": "FjordToken",
+            "title": "Token FJO, mint 100000000 token cho người triển khai trong constructor",
+            "sources": [
+              55,
+              56
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 7,
+            "id": "ISablierRecipient",
+            "title": "Giao diện hook nhận stream Sablier mà FjordStaking hiện thực",
+            "sources": [
+              25,
+              54
+            ]
+          },
+          "after": {
+            "id": "ISablierRecipient",
+            "title": "Giao diện ISablierV2LockupRecipient mà FjordStaking hiện thực",
+            "sources": [
+              25,
+              52,
+              54
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 8,
+            "id": "OwnerAccount",
+            "title": "Địa chỉ owner, gọi các hàm cấu hình của hợp đồng",
+            "sources": [
+              13,
+              18,
+              36
+            ]
+          },
+          "after": {
+            "id": "OwnerAccount",
+            "title": "Owner của FjordPoints và FjordStaking, gọi các hàm cấu hình",
+            "sources": [
+              18,
+              19,
+              36,
+              37
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 11,
+            "id": "User",
+            "title": "Người dùng stake, unstake, nhận thưởng và đặt giá",
+            "sources": [
+              24,
+              40
+            ]
+          },
+          "after": {
+            "id": "User",
+            "title": "Người dùng stake, unstake, nhận thưởng và đặt giá",
+            "sources": [
+              3,
+              40,
+              42,
+              46
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 15,
+            "from": "FjordPoints",
+            "to": "FjordStaking",
+            "relation": "chỉ địa chỉ staking được gọi onStaked",
+            "sources": [
+              15,
+              19
+            ]
+          },
+          "after": {
+            "from": "FjordPoints",
+            "to": "FjordStaking",
+            "relation": "chỉ địa chỉ staking được gọi onStaked",
+            "sources": [
+              15,
+              19,
+              21
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 18,
+            "from": "FjordStaking",
+            "to": "IFjordPoints",
+            "relation": "gọi onStaked và onUnstaked sau mỗi giao dịch",
+            "sources": [
+              21,
+              22
+            ]
+          },
+          "after": {
+            "from": "FjordStaking",
+            "to": "IFjordPoints",
+            "relation": "FjordStaking gọi onStaked khi stake và onUnstaked khi unstake, unstakeVested, unstakeAll",
+            "sources": [
+              40,
+              42,
+              44,
+              45
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 23,
+            "from": "OwnerAccount",
+            "to": "FjordStaking",
+            "relation": "đặt rewardAdmin và quản lý người gửi Sablier",
+            "sources": [
+              36,
+              37,
+              38
+            ]
+          },
+          "after": {
+            "from": "OwnerAccount",
+            "to": "FjordStaking",
+            "relation": "đặt rewardAdmin và thêm hoặc xóa người gửi Sablier được ủy quyền",
+            "sources": [
+              27,
+              37,
+              38,
+              39
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 27,
+            "from": "SablierLockup",
+            "to": "ISablierRecipient",
+            "relation": "gọi các hook onStream của FjordStaking",
+            "sources": [
+              31,
+              52
+            ]
+          },
+          "after": {
+            "from": "SablierLockup",
+            "to": "ISablierRecipient",
+            "relation": "gọi các hook onStream của FjordStaking",
+            "sources": [
+              31,
+              52,
+              53,
+              54
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PointsSubsystem",
+      "checked": 21,
+      "changes": [
+        {
+          "issue": "missing",
+          "before": {
+            "i": 3,
+            "id": "FjordPoints",
+            "title": "Token diem thuong cap nhat theo ky va nhan goi tu staking",
+            "sources": [
+              12,
+              13,
+              23
+            ]
+          },
+          "after": {
+            "id": "FjordPoints",
+            "title": "Token diem thuong cap nhat theo ky va nhan goi tu staking",
+            "sources": [
+              12,
+              15,
+              21,
+              23
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 14,
+            "from": "FjordPoints",
+            "to": "FjordStaking",
+            "relation": "chi cho phep staking goi qua onlyStaking",
+            "sources": [
+              15,
+              19
+            ]
+          },
+          "after": {
+            "from": "FjordPoints",
+            "to": "FjordStaking",
+            "relation": "chi cho phep staking goi qua onlyStaking",
+            "sources": [
+              15,
+              19,
+              21,
+              22
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 16,
+            "from": "FjordStaking",
+            "to": "FjordToken",
+            "relation": "chuyển FJO khi stake unstake và nhận thưởng",
+            "sources": [
+              40,
+              42,
+              50
+            ]
+          },
+          "after": {
+            "from": "FjordStaking",
+            "to": "FjordToken",
+            "relation": "chuyển FJO khi stake, unstake và nhận thưởng qua claim",
+            "sources": [
+              40,
+              42,
+              46,
+              47
+            ]
+          }
+        },
+        {
+          "issue": "missing",
+          "before": {
+            "i": 19,
+            "from": "FjordStaking",
+            "to": "ISablierV2LockupRecipient",
+            "relation": "triển khai hook onStreamCanceled và onStreamWithdrawn",
+            "sources": [
+              25,
+              54
+            ]
+          },
+          "after": {
+            "from": "FjordStaking",
+            "to": "ISablierV2LockupRecipient",
+            "relation": "triển khai hook onStreamCanceled và onStreamWithdrawn",
+            "sources": [
+              25,
+              52,
+              54
+            ]
+          }
+        },
+        {
+          "issue": "wording",
+          "before": {
+            "i": 21,
+            "from": "ISablierV2Lockup",
+            "to": "ISablierV2LockupRecipient",
+            "relation": "gọi hook qua điều kiện onlySablier",
+            "sources": [
+              31,
+              54
+            ]
+          },
+          "after": {
+            "from": "ISablierV2Lockup",
+            "to": "ISablierV2LockupRecipient",
+            "relation": "hook của FjordStaking chỉ chấp nhận gọi khi msg.sender là địa chỉ sablier qua onlySablier",
+            "sources": [
+              31,
+              52,
+              54
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

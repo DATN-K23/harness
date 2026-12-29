@@ -1,0 +1,32 @@
+{
+  "config": {
+    "settings": {
+      "reviewVersion": 2,
+      "provider": "opencode-go",
+      "endpointDigest": "sha256:d2cab9a32f2d09c9c80c73621324dc5353b05d887a7e6dc9aaa69a451e5a544e",
+      "model": "claude-haiku-5-5",
+      "reviewer": "gpt-5.6-luna",
+      "temperature": 0,
+      "effort": "low",
+      "output": 8192,
+      "context": 872000,
+      "timeoutMs": 120000,
+      "batchSize": 8,
+      "concurrency": 3,
+      "maxRepairs": 2,
+      "promptDigest": "sha256:9aff22aa09ee9f5d5a58ffea2fb86b2c5e917989d2a3098488a98943d18b2cc2",
+      "codeDigest": "sha256:0000d8d8fefe75be13b6c42df1e81064f857b5d220f7ee2396ff744fd45db014",
+      "outputField": "max_tokens"
+    },
+    "cardsDigest": "sha256:a5b0b1eaa577f2dd2d4f6baeb6f2031d64f002387ef15ff6bf23befecb330b28",
+    "cardCount": 57,
+    "parentDigest": "sha256:708a0b7383545c4f561275e167617c6a3974af761ed7f11c34e5c37856c6e7a0",
+    "publication": {
+      "promptDigest": "sha256:4803b32f4cb3077fb613f0e442f094c7b6a07a5cd48d64fd37d0bc97ec2c45b4",
+      "version": 1
+    },
+    "splitOnFailure": true,
+    "declarationRefs": 2
+  },
+  "digest": "sha256:973e64ab5f926b9ca813d94102a1f78e29bfbcb44921322524e5eaf87f89ff70"
+}

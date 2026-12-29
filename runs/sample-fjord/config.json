@@ -1,0 +1,116 @@
+{
+  "runId": "sample-fjord",
+  "snapshotId": "snaps_f5746984ab8afd46",
+  "repo": "2024-08-fjord",
+  "graph": {
+    "artifactSchemaVersion": 1,
+    "producer": {
+      "stage": "graph",
+      "model": "claude-haiku-5-5",
+      "flags": {
+        "maxGraphs": 4,
+        "rounds": 2,
+        "maxRepairs": 1,
+        "temperature": 0,
+        "version": 1,
+        "reviewVersion": 1,
+        "extractionVersion": 1,
+        "promptDigest": "sha256:50059f71fb3d8c5055cb3d345680bd16163b6d2339a8bb0e7495940ba92fe129",
+        "provider": "opencode-go",
+        "endpointDigest": "sha256:d2cab9a32f2d09c9c80c73621324dc5353b05d887a7e6dc9aaa69a451e5a544e",
+        "effort": "low",
+        "slither": true,
+        "verifyEvidence": true,
+        "mergeVersion": 1,
+        "extractionMethod": "slither"
+      }
+    },
+    "settings": {
+      "maxGraphs": 4,
+      "rounds": 2,
+      "maxRepairs": 1,
+      "temperature": 0,
+      "version": 1,
+      "reviewVersion": 1,
+      "extractionVersion": 1,
+      "promptDigest": "sha256:50059f71fb3d8c5055cb3d345680bd16163b6d2339a8bb0e7495940ba92fe129",
+      "model": "claude-haiku-5-5",
+      "provider": "opencode-go",
+      "endpointDigest": "sha256:d2cab9a32f2d09c9c80c73621324dc5353b05d887a7e6dc9aaa69a451e5a544e",
+      "context": 872000,
+      "output": 8192,
+      "timeoutMs": 120000,
+      "outputField": "max_tokens",
+      "effort": "low",
+      "inputPrice": null,
+      "outputPrice": null,
+      "slither": true,
+      "verifyEvidence": true
+    },
+    "limits": {
+      "maxGraphs": 4,
+      "rounds": 2,
+      "maxRepairs": 1,
+      "context": 872000,
+      "output": 8192,
+      "timeoutMs": 120000
+    },
+    "generation": {
+      "model": "claude-haiku-5-5",
+      "provider": "opencode-go",
+      "endpointDigest": "sha256:d2cab9a32f2d09c9c80c73621324dc5353b05d887a7e6dc9aaa69a451e5a544e",
+      "temperature": 0,
+      "effort": "low",
+      "output": 8192,
+      "outputField": "max_tokens",
+      "inputPrice": null,
+      "outputPrice": null
+    },
+    "prompt": {
+      "version": 1,
+      "digest": "sha256:50059f71fb3d8c5055cb3d345680bd16163b6d2339a8bb0e7495940ba92fe129"
+    },
+    "mergeVersion": 1,
+    "extractionMethod": "slither",
+    "inputDigest": "sha256:1936200276ab4c84f7020ac0d1640704d54b251b84c4c50d5386d371347d0248",
+    "cardsDigest": "sha256:a5b0b1eaa577f2dd2d4f6baeb6f2031d64f002387ef15ff6bf23befecb330b28",
+    "cardCount": 57,
+    "snapshotId": "snaps_f5746984ab8afd46",
+    "repo": "2024-08-fjord",
+    "telemetry": {
+      "status": "completed",
+      "stopReason": "completed",
+      "totalModelCalls": 13,
+      "retryCount": 0,
+      "usage": {
+        "promptTokens": 280175,
+        "completionTokens": 40146,
+        "totalTokens": 320321,
+        "costUsd": null
+      },
+      "views": [
+        {
+          "name": "SystemArchitecture",
+          "roundsExecuted": 2,
+          "stopReason": "completed"
+        },
+        {
+          "name": "AuctionSubsystem",
+          "roundsExecuted": 2,
+          "stopReason": "completed"
+        },
+        {
+          "name": "StakingSubsystem",
+          "roundsExecuted": 2,
+          "stopReason": "completed"
+        },
+        {
+          "name": "PointsSubsystem",
+          "roundsExecuted": 2,
+          "stopReason": "completed"
+        }
+      ]
+    }
+  },
+  "digest": "sha256:0cbe64154c63d5be4f63be68d2bf913f06ce6282bfbad98d9703af44bf971c01"
+}

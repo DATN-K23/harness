@@ -157,3 +157,15 @@ describe("applyEnvFile", () => {
     })
   })
 })
+
+test("OpenCode Go uses its own key, model and endpoint even with a proxy configured", () => {
+  const env = {
+    DATABASE_URL: "local", PROVIDER_NAME: "opencode-go", MODEL_API_KEY: "proxy",
+    MODEL_NAME: "proxy-model", MODEL_BASE_URL: "http://localhost:1234", OPENCODE_GO_MODEL: "claude-haiku-5-5",
+  }
+  expect(() => loadRuntimeConfig(env)).toThrow("OPENCODE_GO_API_KEY")
+  const cfg = loadRuntimeConfig({ ...env, OPENCODE_GO_API_KEY: "test-only" })
+  expect(cfg.modelApiKey).toBe("test-only")
+  expect(cfg.modelName).toBe("claude-haiku-5-5")
+  expect(cfg.modelBaseUrl).toBe("https://opencode.ai/inference/go/openai/v1")
+})

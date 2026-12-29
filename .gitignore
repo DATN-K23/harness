@@ -40,3 +40,6 @@ zinn/
 !.env.example
 contest-dataset/
 .ua
+# Local architecture verification checkpoints
+/docs/architecture/**/*.partial/
+/docs/architecture/**/graphify-out/cache/

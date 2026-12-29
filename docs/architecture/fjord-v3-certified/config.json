@@ -1,0 +1,39 @@
+{
+  "format": "architecture-docs-v3",
+  "config": {
+    "settings": {
+      "reviewVersion": 3,
+      "provider": "opencode-go",
+      "endpointDigest": "sha256:d2cab9a32f2d09c9c80c73621324dc5353b05d887a7e6dc9aaa69a451e5a544e",
+      "model": "claude-haiku-5-5",
+      "reviewer": "gpt-5.6-luna",
+      "temperature": 0,
+      "effort": "low",
+      "output": 8192,
+      "context": 872000,
+      "timeoutMs": 120000,
+      "batchSize": 8,
+      "concurrency": 3,
+      "maxRepairs": 2,
+      "promptDigest": "sha256:c19899b8ea91ecd8a8411e015fdbc516e827063d22fc30819351d9308000b1d6",
+      "codeDigest": "sha256:0000d8d8fefe75be13b6c42df1e81064f857b5d220f7ee2396ff744fd45db014",
+      "outputField": "max_tokens"
+    },
+    "cardsDigest": "sha256:a5b0b1eaa577f2dd2d4f6baeb6f2031d64f002387ef15ff6bf23befecb330b28",
+    "cardCount": 57,
+    "parentDigest": "sha256:708a0b7383545c4f561275e167617c6a3974af761ed7f11c34e5c37856c6e7a0",
+    "glossaryVersion": 1,
+    "declarationRefs": 2,
+    "arbitration": {
+      "promptDigest": "sha256:98aa29224cb96f7a3ab01b2572300f21d0a22b362ed25a5d63d42a653dbfcce2",
+      "scopeDigest": "sha256:118b02b922e4d8a5ae2e38c44052d4611e9ed5c78f61e3a63639483f064003a2",
+      "version": 1
+    },
+    "preserve": "sha256:4143f52df243347f739fb554ce6119317e40c35f0d8dd6e9c53e525ed912063e",
+    "originalEvidence": 1,
+    "modifierDefinitions": 1,
+    "crossView": "sha256:9a2c811c88ee743accf682387b262a8b7aef25cbb560b370b3d6f23de7d8ee37",
+    "finalCertification": "sha256:285ce5c329094f2cd5765d7410a5ae216a1a68e816982874bc1d3283fa0d6328"
+  },
+  "digest": "sha256:9d2e5d3da84c573bbfefac0218f73415d0af751599c32cbcad42e453d0a7137e"
+}

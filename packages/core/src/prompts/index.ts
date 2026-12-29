@@ -21,6 +21,8 @@ export type PromptName =
   | "verdict-limit.v1"
   | "audit-find.v1"
   | "audit-refute.v1"
+  | "goal-steps.v1"
+  | "goal-synthesis.v1"
 
 export interface LoadedPrompt {
   text: string

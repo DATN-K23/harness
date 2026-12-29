@@ -1,6 +1,6 @@
 # Kiểm change judge-intent-docs-only
 
-> Change: `openspec/changes/judge-intent-docs-only/`. Ngày 10/12/2026. Nhánh `judge-trust-intent-readwindow`.
+> Change: [Hồ sơ OpenSpec đã đóng](../../openspec/changes/archive/2026-12-28-judge-intent-docs-only/). Ngày 10/12/2026. Nhánh `judge-trust-intent-readwindow`.
 > Pon gõ "apply intent docs" (09/12 19:53 UTC), rồi "cho chạy test luôn đi" (09/12 19:55 UTC).
 
 ## Tóm tắt
@@ -83,4 +83,8 @@ Thêm 12 run, mỗi ca 1 lần bật và 1 lần tắt `--intent-docs-only`, c�
 - Cờ chỉ thực sự hạ intent **1 lần** trong 12 run bật: basin-44 lần 1, khi forward trích `WellUpgradeable.sol:57-61`. Ở các run bật còn lại, model không trả `yes` từ code. Riêng titles-391 thì `yes` được giữ, vì trích README.
 - Kết quả của cùng một ca dao động giữa các lần chạy ở cả hai nhánh, ví dụ sukukfi-M02 và basin-44. Độ chênh 6/12 so với 7/12 nằm trong mức nhiễu đó.
 
-**Kết luận: chưa rõ.** Cờ hiếm khi kích hoạt, và chênh lệch nhỏ hơn nhiễu. Giữ `intentDocsOnly` tắt mặc định và giữ change mở (task 3.2 chưa tick). Muốn kết luận cần đo trên tập val, nhiều ca hơn có `intendedBehavior: yes` trích code, hoặc chạy nhiều lần hơn mỗi ca.
+**Kết luận đợt 10/12: chưa rõ.** Cờ hiếm khi kích hoạt, và chênh lệch nhỏ hơn nhiễu. Giữ `intentDocsOnly` tắt mặc định và giữ change mở (task 3.2 chưa tick). Muốn kết luận cần đo trên tập val, nhiều ca hơn có `intendedBehavior: yes` trích code, hoặc chạy nhiều lần hơn mỗi ca.
+
+## Đo trên tập val (28/12/2026)
+
+Đã chạy ghép cặp 20 ca val × 3 lần bật/tắt cờ (60 + 60 run, snapshot sạch `val-decent-clean`, `ocg/glm-5.3-flash`, cửa sổ 200k): bật 0/20 bỏ phiếu (3/60 run), tắt 2/20 (8/60); cả hai nhánh 34/60 `schema_repair_exhausted` do model hiện trả reasoning dài chạm trần output 2048. Cờ không kích hoạt lần nào. Rà bản val 10–11/12: chỉ 3/60 run có `intendedBehavior: yes`, cả 3 trích `.sol` và vốn đã `invalid` đúng nhãn; 57 run còn lại cờ không thể đổi kết quả. **Kết luận: không có bằng chứng cải thiện; giữ tắt mặc định, tick 3.2 và archive change.** Chi tiết ở [judge-intent-docs-only-val-check.md](judge-intent-docs-only-val-check.md).

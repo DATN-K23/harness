@@ -205,3 +205,41 @@ MODEL_REASONING_EFFORT=medium
 - **Required headers.** OpenCode refuses a request without `x-opencode-session`; the gateway adds it and a client name for this host only.
 - **Cost is unknown** unless explicit `MODEL_*_COST_PER_MTOK` prices are set.
 - **A prompt-only `cli:run`** (no `--snapshot`) refuses a reasoning effort, because that run does not record one. Clear `MODEL_REASONING_EFFORT` for it.
+
+---
+
+## 7. Using a local 9router with a Codex account
+
+[9router](https://github.com/decolua/9router) exposes an OpenAI-compatible endpoint on the local machine. It can route to a ChatGPT/Codex subscription through OAuth.
+
+1. **Install and run it on loopback only**, with an API key required and auto-update off:
+
+   ```bash
+   npm install -g 9router@0.5.104
+   REQUIRE_API_KEY=true 9router -H 127.0.0.1 -p 20128 --no-browser --skip-update
+   ```
+
+2. **In the dashboard** (`http://127.0.0.1:20128/dashboard`):
+   - change the default password;
+   - connect **only** the Codex provider;
+   - create an API key.
+
+   For valid measurements, use no combos, fallback or tool-result compression: a silent model switch or rewritten tool output invalidates a run.
+
+3. **Configure `.env`:**
+
+   ```
+   PROVIDER_NAME=openai
+   MODEL_BASE_URL=http://127.0.0.1:20128/v1
+   MODEL_API_KEY=<9router key>
+   MODEL_NAME=cx/gpt-6-luna
+   ```
+
+   `cx/gpt-5.5` is rejected for ChatGPT accounts.
+
+**Caveats observed on 2026-10-18 and 2026-10-19:**
+
+- **The output-token limit is ignored.** Both `max_tokens` and `max_completion_tokens` are ignored by this provider. The only output cap is the runner's post-response token budget (`--max-total-tokens`).
+- **Hidden instructions are added when the request has no system message.** In that case about 2,490 prompt tokens are injected upstream. Harness snapshot runs send their own system prompt, and their prompt token counts showed no such overhead, but the provider's exact model-visible input is not guaranteed to equal the persisted trajectory.
+- **Cost is unknown.** `cx/...` models are absent from the registry, so cost is `unknown` unless explicit `*_COST_PER_MTOK` prices are set.
+- **Quota can run out mid-run.** The subscription quota resets on 5-hour and weekly windows, and exhaustion surfaces as `rate_limit` errors.

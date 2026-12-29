@@ -1,0 +1,677 @@
+{
+  "views": [
+    {
+      "name": "SystemArchitecture",
+      "focus": "Tổng quan các thành phần hợp đồng, trách nhiệm và quan hệ tương tác trong toàn hệ thống",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Tạo hợp đồng đấu giá mới và quản lý quyền chủ sở hữu factory",
+          "sources": [
+            7,
+            8
+          ]
+        },
+        {
+          "id": "AuctionToken",
+          "title": "Token đấu giá ERC20 được chuyển vào hợp đồng đấu giá và phân phối cho người đặt cược",
+          "sources": [
+            5,
+            11
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Nhận điểm FjordPoints đặt cược, phân bổ token đấu giá và đốt điểm khi kết thúc",
+          "sources": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token điểm có cơ chế phân phối theo kỳ cho người stake, cho phép nhận và đúc điểm",
+          "sources": [
+            12,
+            13
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Quản lý stake token FJO, stake NFT luồng vesting, phần thưởng và cơ chế khóa",
+          "sources": [
+            25,
+            26
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO ERC20 với nguồn cung ban đầu được đúc cho người triển khai",
+          "sources": [
+            55,
+            56
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện cho phép staking thông báo việc stake và unstake tới FjordPoints",
+          "sources": [
+            57
+          ]
+        },
+        {
+          "id": "SablierLockup",
+          "title": "Dịch vụ bên ngoài phát hành NFT luồng vesting, gọi hook về FjordStaking",
+          "sources": [
+            41,
+            54
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "AuctionToken",
+          "relation": "chuyển token đấu giá vào hợp đồng mới",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo hợp đồng đấu giá mới",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordPoints",
+          "relation": "lưu địa chỉ token FjordPoints",
+          "sources": [
+            7,
+            8
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "AuctionToken",
+          "relation": "chuyển token đấu giá khi nhận yêu cầu claim",
+          "sources": [
+            6
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "nhận điểm đặt cược và đốt điểm",
+          "sources": [
+            3,
+            5
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "chỉ chấp nhận lệnh từ địa chỉ staking",
+          "sources": [
+            15,
+            19
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "triển khai giao diện",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "cập nhật điểm khi stake và unstake",
+          "sources": [
+            21,
+            40
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "chuyển token FJO khi stake và nhận thưởng",
+          "sources": [
+            40,
+            46
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "gọi onStaked và onUnstaked",
+          "sources": [
+            40,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "SablierLockup",
+          "relation": "nhận và xử lý NFT luồng vesting",
+          "sources": [
+            41,
+            54
+          ]
+        },
+        {
+          "from": "SablierLockup",
+          "to": "FjordStaking",
+          "relation": "gọi hook khi luồng bị hủy",
+          "sources": [
+            31,
+            54
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AuctionLifecycle",
+      "focus": "Vòng đời đấu giá, từ tạo phiên qua nhà máy đến đặt giá, rút giá, kết thúc và nhận token",
+      "components": [
+        {
+          "id": "AuctionFactory",
+          "title": "Nhà máy tạo phiên đấu giá và chuyển token đấu giá vào phiên",
+          "sources": [
+            7,
+            11
+          ]
+        },
+        {
+          "id": "AuctionToken",
+          "title": "Token ERC20 được phân phối cho người tham gia đấu giá",
+          "sources": [
+            1,
+            6
+          ]
+        },
+        {
+          "id": "Bidder",
+          "title": "Người dùng đặt giá, rút giá và nhận token",
+          "sources": [
+            3,
+            6
+          ]
+        },
+        {
+          "id": "FjordAuction",
+          "title": "Hợp đồng phiên đấu giá quản lý đặt giá, rút giá, kết thúc và nhận token",
+          "sources": [
+            1,
+            3
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token điểm dùng để đặt giá và bị đốt khi phiên kết thúc",
+          "sources": [
+            5,
+            12
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "AuctionFactory",
+          "to": "AuctionToken",
+          "relation": "chuyển token đấu giá vào phiên",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordAuction",
+          "relation": "tạo phiên bằng khởi tạo hợp đồng",
+          "sources": [
+            11
+          ]
+        },
+        {
+          "from": "AuctionFactory",
+          "to": "FjordPoints",
+          "relation": "truyền địa chỉ token điểm",
+          "sources": [
+            8,
+            11
+          ]
+        },
+        {
+          "from": "Bidder",
+          "to": "FjordAuction",
+          "relation": "gọi kết thúc phiên và nhận token",
+          "sources": [
+            5,
+            6
+          ]
+        },
+        {
+          "from": "Bidder",
+          "to": "FjordAuction",
+          "relation": "đặt giá và rút giá",
+          "sources": [
+            3,
+            4
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "AuctionToken",
+          "relation": "chuyển token cho người tham gia",
+          "sources": [
+            5,
+            6
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "AuctionToken",
+          "relation": "nhận địa chỉ token đấu giá khi khởi tạo",
+          "sources": [
+            2
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "nhận và hoàn trả điểm theo đặt giá",
+          "sources": [
+            3,
+            4
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "nhận địa chỉ token điểm khi khởi tạo",
+          "sources": [
+            2
+          ]
+        },
+        {
+          "from": "FjordAuction",
+          "to": "FjordPoints",
+          "relation": "đốt điểm còn lại khi kết thúc",
+          "sources": [
+            5
+          ]
+        }
+      ]
+    },
+    {
+      "name": "StakingRewards",
+      "focus": "Luồng staking và phân phối phần thưởng theo epoch, kèm hook từ luồng Sablier",
+      "components": [
+        {
+          "id": "ClaimReceiptFlow",
+          "title": "Luồng yêu cầu nhận thưởng có thời gian chờ",
+          "sources": [
+            46,
+            47
+          ]
+        },
+        {
+          "id": "EpochRewardLedger",
+          "title": "Sổ cái rewardPerToken theo từng epoch",
+          "sources": [
+            48
+          ]
+        },
+        {
+          "id": "FjordPoints",
+          "title": "Token điểm FjordPoints, cập nhật điểm theo số lượng stake",
+          "sources": [
+            12,
+            21
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Hợp đồng staking FJO, quản lý epoch và phân phối phần thưởng",
+          "sources": [
+            25,
+            40,
+            48
+          ]
+        },
+        {
+          "id": "FjordToken",
+          "title": "Token FJO được stake và dùng để trả phần thưởng",
+          "sources": [
+            56
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện nhận sự kiện stake và unstake cho hợp đồng điểm",
+          "sources": [
+            57
+          ]
+        },
+        {
+          "id": "RewardAdmin",
+          "title": "Địa chỉ quản trị nạp phần thưởng vào hợp đồng staking",
+          "sources": [
+            50
+          ]
+        },
+        {
+          "id": "SablierLockup",
+          "title": "Hợp đồng Sablier vesting NFT và gọi hook khi stream thay đổi",
+          "sources": [
+            41,
+            54
+          ]
+        },
+        {
+          "id": "UserRewardState",
+          "title": "Dữ liệu stake và phần thưởng của từng người dùng",
+          "sources": [
+            49
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "ClaimReceiptFlow",
+          "to": "UserRewardState",
+          "relation": "đọc và trừ số thưởng chưa nhận",
+          "sources": [
+            47
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "chỉ cho địa chỉ staking được cấu hình gọi cập nhật",
+          "sources": [
+            15,
+            19
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "triển khai giao diện điểm",
+          "sources": [
+            12
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "ClaimReceiptFlow",
+          "relation": "tạo và hoàn tất yêu cầu nhận thưởng",
+          "sources": [
+            46,
+            47
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "EpochRewardLedger",
+          "relation": "cập nhật rewardPerToken khi chuyển epoch",
+          "sources": [
+            48
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordPoints",
+          "relation": "gọi onStaked và onUnstaked qua giao diện",
+          "sources": [
+            21,
+            40
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "FjordToken",
+          "relation": "chuyển và nhận token FJO khi stake và trả thưởng",
+          "sources": [
+            40,
+            50
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "gọi giao diện cập nhật điểm",
+          "sources": [
+            25,
+            57
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "SablierLockup",
+          "relation": "kiểm tra stream và nhận NFT vesting",
+          "sources": [
+            41
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "UserRewardState",
+          "relation": "cập nhật dữ liệu stake và thưởng người dùng",
+          "sources": [
+            49
+          ]
+        },
+        {
+          "from": "RewardAdmin",
+          "to": "FjordStaking",
+          "relation": "nạp phần thưởng qua addReward",
+          "sources": [
+            50
+          ]
+        },
+        {
+          "from": "SablierLockup",
+          "to": "FjordStaking",
+          "relation": "gọi hook onStreamCanceled khi stream bị hủy",
+          "sources": [
+            54
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PointsDistribution",
+      "focus": "Điểm thưởng gắn với staking, gồm cập nhật điểm chờ, phân phối và nhận điểm",
+      "components": [
+        {
+          "id": "FjordPoints",
+          "title": "Hợp đồng điểm thưởng, ERC20 có thể đốt, quản lý phân phối theo epoch",
+          "sources": [
+            12,
+            13
+          ]
+        },
+        {
+          "id": "FjordStaking",
+          "title": "Hợp đồng staking, gọi hook cập nhật điểm khi stake và unstake",
+          "sources": [
+            25,
+            26
+          ]
+        },
+        {
+          "id": "IFjordPoints",
+          "title": "Giao diện hook onStaked và onUnstaked cho hợp đồng staking",
+          "sources": [
+            57
+          ]
+        },
+        {
+          "id": "PendingPointsUpdate",
+          "title": "Module cập nhật điểm chờ của người dùng trước khi thay đổi stake",
+          "sources": [
+            16,
+            21
+          ]
+        },
+        {
+          "id": "PointsClaim",
+          "title": "Luồng nhận điểm chờ và mint điểm cho người dùng",
+          "sources": [
+            24
+          ]
+        },
+        {
+          "id": "PointsDistribution",
+          "title": "Module phân phối điểm theo tuần và tính điểm trên mỗi token staked",
+          "sources": [
+            17,
+            23
+          ]
+        }
+      ],
+      "links": [
+        {
+          "from": "FjordPoints",
+          "to": "FjordStaking",
+          "relation": "lưu địa chỉ hợp đồng staking",
+          "sources": [
+            15,
+            19
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "IFjordPoints",
+          "relation": "hiện thực giao diện",
+          "sources": [
+            12,
+            57
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "PendingPointsUpdate",
+          "relation": "áp dụng khi thay đổi stake",
+          "sources": [
+            16,
+            21
+          ]
+        },
+        {
+          "from": "FjordPoints",
+          "to": "PointsDistribution",
+          "relation": "kích hoạt phân phối qua modifier",
+          "sources": [
+            17,
+            23
+          ]
+        },
+        {
+          "from": "FjordStaking",
+          "to": "IFjordPoints",
+          "relation": "gọi onStaked và onUnstaked",
+          "sources": [
+            40,
+            42
+          ]
+        },
+        {
+          "from": "PointsClaim",
+          "to": "FjordPoints",
+          "relation": "mint điểm đã nhận",
+          "sources": [
+            24
+          ]
+        },
+        {
+          "from": "PointsClaim",
+          "to": "PendingPointsUpdate",
+          "relation": "cập nhật điểm chờ trước khi nhận",
+          "sources": [
+            16,
+            24
+          ]
+        },
+        {
+          "from": "PointsClaim",
+          "to": "PointsDistribution",
+          "relation": "phân phối trước khi nhận điểm",
+          "sources": [
+            17,
+            24
+          ]
+        }
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "phase": "discovery",
+      "retry": 0,
+      "latencyMs": 5993,
+      "tokens": 4209
+    },
+    {
+      "phase": "SystemArchitecture/1",
+      "retry": 0,
+      "latencyMs": 14159,
+      "tokens": 23955
+    },
+    {
+      "phase": "SystemArchitecture/2",
+      "retry": 0,
+      "latencyMs": 5008,
+      "tokens": 22481
+    },
+    {
+      "phase": "AuctionLifecycle/1",
+      "retry": 0,
+      "latencyMs": 11212,
+      "tokens": 23597
+    },
+    {
+      "phase": "AuctionLifecycle/2",
+      "retry": 0,
+      "latencyMs": 2937,
+      "tokens": 21844
+    },
+    {
+      "phase": "StakingRewards/1",
+      "retry": 0,
+      "latencyMs": 11785,
+      "tokens": 23433
+    },
+    {
+      "phase": "StakingRewards/2",
+      "retry": 0,
+      "latencyMs": 4927,
+      "tokens": 22589
+    },
+    {
+      "phase": "PointsDistribution/1",
+      "retry": 0,
+      "latencyMs": 12096,
+      "tokens": 23360
+    },
+    {
+      "phase": "PointsDistribution/2",
+      "retry": 0,
+      "latencyMs": 3480,
+      "tokens": 21966
+    }
+  ],
+  "usage": {
+    "promptTokens": 171489,
+    "completionTokens": 15945,
+    "totalTokens": 187434,
+    "costUsd": null
+  }
+}

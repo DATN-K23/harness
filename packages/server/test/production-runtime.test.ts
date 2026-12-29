@@ -113,6 +113,13 @@ describe("production runtime safety", () => {
     expect(() => resolveProductionProvider({ providerName: "openai", apiKey: "key", baseURL: "https://attacker.example/v1" })).toThrow("only api.openai.com")
   })
 
+  test("supports the configured loopback-only 9router HTTP endpoint without sending its key off-host", () => {
+    expect(resolveProductionProvider({ providerName: "9router", apiKey: "key", baseURL: "http://localhost:20128/v1" })).toEqual({
+      apiKey: "key", model: "model", baseURL: "http://localhost:20128/v1",
+    })
+    expect(() => resolveProductionProvider({ providerName: "9router", apiKey: "key", baseURL: "http://proxy.example:20128/v1" })).toThrow("loopback")
+  })
+
   test("the openai provider also reaches OpenCode, but no look-alike host", () => {
     const baseURL = "https://opencode.ai/inference/go/v1"
     expect(resolveProductionProvider({ providerName: "openai", apiKey: "key", baseURL })).toEqual({ apiKey: "key", model: "model", baseURL })

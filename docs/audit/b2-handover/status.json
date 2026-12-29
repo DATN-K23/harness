@@ -1,0 +1,71 @@
+{
+  "module": "B2",
+  "owner": "Đức Toàn",
+  "date": "2026-12-29",
+  "status": "real-integration-passed-on-sample-fjord",
+  "sourceRevision": {
+    "branch": "origin/dev",
+    "commit": "3964b697f6188710018b4ece7aefe3db43c95712"
+  },
+  "implementationRevision": {
+    "head": "3964b697f6188710018b4ece7aefe3db43c95712",
+    "worktreeChangesUsed": [
+      "packages/core/src/audit/bundle-builder.ts",
+      "packages/core/test/audit/bundle-builder.test.ts",
+      "packages/core/src/audit/bundle-file.ts"
+    ]
+  },
+  "inputs": {
+    "cards": {
+      "path": "runs/sample-fjord/cards.json",
+      "runId": "sample-fjord",
+      "snapshotId": "snaps_f5746984ab8afd46",
+      "repo": "2024-08-fjord",
+      "count": 57
+    },
+    "graphs": {
+      "path": "runs/sample-fjord/graphs.json",
+      "runId": "sample-fjord",
+      "snapshotId": "snaps_f5746984ab8afd46",
+      "repo": "2024-08-fjord",
+      "count": 4
+    },
+    "goals": {
+      "path": "runs/sample-fjord/goals.json",
+      "source": "generated-locally-via-audit-goal-cli",
+      "model": "ocg/deepseek-v4.1-flash",
+      "graphsProvided": true,
+      "goalCount": 10,
+      "targetsSkipped": 0,
+      "modelCalls": 24,
+      "totalTokens": 189103,
+      "truncated": false
+    }
+  },
+  "execution": {
+    "date": "2026-12-29T04:17:59Z",
+    "bunVersion": "1.3.14",
+    "gateway": "9router-local-ocg",
+    "model": "ocg/deepseek-v4.1-flash",
+    "tokenBudget": 8192,
+    "defaultTokenBudgetFinding": "Default 4096 failed with BundleBudgetError on cross-contract goals G-08 (4278), G-09 (5005), G-10 (4510)",
+    "elapsedMs": 45999,
+    "graphRankTotal": 14,
+    "graphRankSuccesses": 14,
+    "graphRankFailures": 0,
+    "totalRejectedNodes": 0,
+    "bundleCount": 10,
+    "budgetOmissionsCount": 32,
+    "linkIssues": 0,
+    "output": "runs/sample-fjord/bundles.json"
+  },
+  "checks": {
+    "b2TestCommand": "bun test packages/core/test/audit/bundle-builder.test.ts",
+    "b2TestsPassed": 30,
+    "b2TestsFailed": 0
+  },
+  "acceptance": "ready-for-b3-and-cross-team-review",
+  "openItems": [
+    "Review whether default tokenBudget should remain 4096 or be increased for cross-contract flow goals (e.g. 8192)."
+  ]
+}

@@ -3,6 +3,7 @@ import * as fs from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SnapshotManager } from "@harness/core"
+import { exportReport, history } from "../src/offline-report/storage"
 import { runAudit, type AuditRunRecord } from "../src/audit-run"
 
 const source = "contract Wallet {\n  function withdraw(uint256 x) external {\n    payable(msg.sender).transfer(x); paid += x;\n  }\n  uint256 paid;\n}\n"
@@ -133,6 +134,14 @@ describe("audit:run", () => {
     // Every request is paid by exactly one step.
     expect(Object.values(record.steps).reduce((sum, step) => sum + step.tokens!, 0)).toBe(10 * requests.length)
     expect(await readFile("run.json")).toEqual(JSON.parse(JSON.stringify(record)))
+    const callsBeforeReport = requests.length
+    const report = await exportReport(dir, join(root, "reports"))
+    expect(requests).toHaveLength(callsBeforeReport)
+    expect(report.status).toBe("complete")
+    expect(report.session?.sessionId).toBe(record.sessionId)
+    expect(report.labels?.unverified).toBe(1)
+    expect(report.totals.totalTokens.value).toBe(10 * callsBeforeReport)
+    expect(JSON.stringify(report)).not.toContain(key)
     expect((await readFile("findings.json")).findings).toMatchObject([{ findingId: "F-01", judge: { verdict: "unverified" } }])
     expect(Object.keys(await readFile("config.json"))).toEqual(expect.arrayContaining(["graph", "hypo"]))
     expect((await fs.readdir(dir)).filter((name) => /\.tmp$|architecture-export/.test(name))).toEqual([])
@@ -144,6 +153,9 @@ describe("audit:run", () => {
     expect(record.steps.hypo).toMatchObject({ status: "done", counts: { failed: 0, findings: 0 } })
     expect(record.steps.judge).toEqual({ status: "not_applicable" })
     expect(count("judge")).toBe(0)
+    const report = await exportReport(dir, join(root, "reports"))
+    expect(report.stages[5].state).toBe("not_applicable")
+    expect(report.status).toBe("complete")
   })
 
   test("a run without a goal has examined nothing, so it is not complete", async () => {
@@ -156,6 +168,9 @@ describe("audit:run", () => {
     const record = await run(serve((kind, text) => (kind !== "find" ? undefined : text.includes(questions[1]!) ? "refuse" : { findings: [] })))
     expect(record.status).toBe("partial")
     expect(record.steps.hypo).toMatchObject({ status: "partial", counts: { total: 3, ok: 2, failed: 1, findings: 0 } })
+    const report = await exportReport(dir, join(root, "reports"))
+    expect(report.status).toBe("partial")
+    expect(report.stages[4].counts?.failed).toBe(1)
   })
 
   test("S04 a step in which everything fails ends the run, which still leaves its record", async () => {
@@ -183,7 +198,13 @@ describe("audit:run", () => {
 
   test("S06 a second session in the same folder keeps the record of the first and pays for nothing", async () => {
     const first = await run(serve())
+    const out = join(root, "reports")
+    const a = await exportReport(dir, out)
     const second = await run(serve())
+    const b = await exportReport(dir, out)
+    expect(a.reportId).not.toBe(b.reportId)
+    expect(b.totals.totalTokens.value).toBe(0)
+    expect(await history(out, first.runId)).toHaveLength(2)
     expect(requests).toEqual([])
     expect(second.sessionId).not.toBe(first.sessionId)
     expect(second.steps.hypo).toMatchObject({ status: "done", reused: true, counts: first.steps.hypo.counts! })

@@ -27,8 +27,11 @@ bun run audit:run -- --dir runs/<runId> --store <thư-mục-snapshot> --snapshot
 
 Mỗi bước ghi `counts` (`total` = `ok` + `failed`), `tokens` (`null` là không đo được) và `reused`. Token của bước bị lỗi hoặc bị huỷ không được ghi. Chạy lại trong cùng thư mục thì bản cũ được giữ ở `run-<sessionId>.json`.
 
-## Chưa có
+## Báo cáo và giới hạn
 
-- Báo cáo Markdown và hồ sơ nghiệm thu.
+[Báo cáo ngoại tuyến](offline-reporting.md) đọc hồ sơ đã lưu và xuất JSON cùng Markdown bằng lệnh riêng. Phiên chạy không tự xuất báo cáo.
+
+Các phần còn thiếu gồm hồ sơ nghiệm thu và hai mục sau.
+
 - Khoá thư mục: đừng chạy hai phiên cùng lúc trên một thư mục.
 - Phiên bản mã nguồn (Git SHA) trong `run.json`.

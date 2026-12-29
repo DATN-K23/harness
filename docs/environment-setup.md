@@ -33,7 +33,7 @@ The CLI finds the nearest `.env` by walking up from the working directory, so th
 | `PROVIDER_NAME` | Provider family | `openai` for any OpenAI-compatible endpoint (also `anthropic`, `google`, `openrouter`) |
 | `MODEL_NAME` | Model identifier | `gpt-4o-mini` |
 | `MODEL_API_KEY` | Provider (or local router) API key | `sk-...` |
-| `MODEL_BASE_URL` | Optional OpenAI-compatible endpoint | `http://127.0.0.1:20128/v1` |
+| `MODEL_BASE_URL` | Optional OpenAI-compatible endpoint | `https://opencode.ai/inference/go/v1` |
 | `MODEL_TIMEOUT_MS` | Per-attempt timeout in ms | `30000` (min: 1000, max: 300000) |
 | `MODEL_MAX_OUTPUT_TOKENS` | Output-token limit sent on every attempt | `4096` (min: 1, max: 32768) |
 | `MODEL_OUTPUT_TOKENS_FIELD` | Request field carrying that limit | `max_tokens` (default) or `max_completion_tokens` |
@@ -187,7 +187,29 @@ bun run cli:run -- --help
 
 ---
 
-## 6. Using a local 9router with a Codex account
+## 6. Using OpenCode Go
+
+[OpenCode Go](https://opencode.ai) exposes an OpenAI-compatible endpoint. One key serves every command (`cli:run`, `cli:judge`, `audit:findings`, `audit:judge`).
+
+Configure `.env`:
+
+```
+PROVIDER_NAME=openai
+MODEL_BASE_URL=https://opencode.ai/inference/go/v1
+MODEL_API_KEY=<OpenCode key>
+MODEL_NAME=gpt-6-luna
+MODEL_REASONING_EFFORT=medium
+```
+
+- **Only listed models work.** `GET <MODEL_BASE_URL>/models` lists them; any other name returns HTTP 400 (`gpt-6-sol`, 2026-12-26).
+- **Required headers.** OpenCode refuses a request without `x-opencode-session`; the gateway adds it and a client name for this host only.
+- **Cost is unknown** unless explicit `MODEL_*_COST_PER_MTOK` prices are set.
+- **`audit:findings` stops at 1,500,000 tokens** for the whole step; change it with `--max-tokens <n>`.
+- **A prompt-only `cli:run`** (no `--snapshot`) refuses a reasoning effort, because that run does not record one. Clear `MODEL_REASONING_EFFORT` for it.
+
+---
+
+## 7. Using a local 9router with a Codex account
 
 [9router](https://github.com/decolua/9router) exposes an OpenAI-compatible endpoint on the local machine. It can route to a ChatGPT/Codex subscription through OAuth.
 

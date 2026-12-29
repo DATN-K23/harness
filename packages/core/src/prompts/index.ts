@@ -19,6 +19,8 @@ export type PromptName =
   | "claim-extraction.v2"
   | "verification-limit.v1"
   | "verdict-limit.v1"
+  | "audit-find.v1"
+  | "audit-refute.v1"
   | "goal-steps.v1"
   | "goal-synthesis.v1"
 

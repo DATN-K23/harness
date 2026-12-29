@@ -31,12 +31,12 @@ export interface RealModelGatewayOptions {
 /** Adapter for one non-streaming OpenAI Chat Completions attempt. */
 export class RealModelGateway implements ModelGatewayPort {
   private readonly client: OpenAI
-  private readonly isOpenCodeGo: boolean
   private readonly timeoutMs: number
   private readonly secrets: string[]
   private readonly defaultModel: string
   private readonly outputTokensField: "max_tokens" | "max_completion_tokens"
   private readonly reasoningEffort?: ReasoningEffort
+  private readonly isOpenCode: boolean
   private readonly pricingOverride?: ModelPricingOverride
 
   constructor(options: RealModelGatewayOptions = {}) {
@@ -52,11 +52,11 @@ export class RealModelGateway implements ModelGatewayPort {
       throw new Error("Configured model prices must be finite, non-negative values.")
     }
 
-    this.isOpenCodeGo = options.baseURL?.replace(/\/$/, "") === "https://opencode.ai/inference/go/openai/v1"
     this.timeoutMs = options.timeoutMs ?? 30_000
     this.defaultModel = options.model ?? "gpt-4o-mini"
     this.outputTokensField = options.outputTokensField ?? "max_tokens"
     this.reasoningEffort = options.reasoningEffort
+    this.isOpenCode = options.baseURL !== undefined && URL.parse(options.baseURL)?.hostname === "opencode.ai"
     this.pricingOverride =
       hasInputPrice && hasOutputPrice
         ? {
@@ -162,7 +162,8 @@ export class RealModelGateway implements ModelGatewayPort {
       combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
       const completion = await this.client.chat.completions.create(params, {
         signal: combinedSignal,
-        ...(this.isOpenCodeGo ? { headers: { "x-opencode-session": request.runId } } : {}),
+        // OpenCode refuses a request without a session id and asks clients to name themselves.
+        ...(this.isOpenCode ? { headers: { "x-opencode-session": request.runId, "User-Agent": "audit-agent/1.0" } } : {}),
       })
       const mapped = mapChatCompletion(completion, {
         model,

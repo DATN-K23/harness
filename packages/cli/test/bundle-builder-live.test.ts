@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs"
-import { expect, test } from "bun:test"
+import { mkdtemp, rm } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { expect, onTestFinished, test } from "bun:test"
 import { buildAuditBundles } from "@harness/core"
 import { RealModelGateway } from "@harness/llm"
 import { CardsFileSchema, GoalsFileSchema, GraphsFileSchema, checkAuditArtifactLinks } from "@harness/protocol"
@@ -21,9 +24,11 @@ test.skipIf(process.env.HARNESS_B2_LIVE_TEST !== "1")("B2 receives a usable rank
   goal.graphNames = ["AssetFlow"]
   goal.question = "Which operations read or update the stored balance?"
   const gateway = new RealModelGateway({ apiKey, model, baseURL, timeoutMs: 30_000 })
+  const runsDir = await mkdtemp(join(tmpdir(), "harness-b2-live-"))
+  onTestFinished(() => rm(runsDir, { recursive: true, force: true }))
   const { artifact, diagnostics } = await buildAuditBundles(
     { cards, graphs, goals },
-    { gateway, model, profileId: model, options: { maxOutputTokens: 1_024 } },
+    { gateway, model, profileId: model, runsDir, options: { maxOutputTokens: 1_024 } },
   )
 
   expect(diagnostics.graphRanks).toEqual([

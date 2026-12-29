@@ -1,5 +1,8 @@
-import { readFileSync } from "node:fs"
-import { describe, expect, test } from "bun:test"
+import { mkdtempSync, readFileSync } from "node:fs"
+import { mkdir, readFile, readdir, rm, symlink } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { describe, expect, onTestFinished, test } from "bun:test"
 import {
   BundlesFileSchema,
   CardsFileSchema,
@@ -71,11 +74,58 @@ class FixtureGateway implements ModelGatewayPort {
   }
 }
 
-const makeBuilderDeps = (gateway: ModelGatewayPort, options?: BundleBuilderOptions) => ({
-  gateway,
-  profileId: "fixture-profile",
-  model: "fixture-model-v1",
-  options,
+const makeBuilderDeps = (gateway: ModelGatewayPort, options?: BundleBuilderOptions) => {
+  const root = mkdtempSync(join(tmpdir(), "harness-b2-"))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  return { gateway, profileId: "fixture-profile", model: "fixture-model-v1", options, runsDir: join(root, "runs") }
+}
+
+describe("B2 artifact persistence", () => {
+  test("saves only the validated artifact and replaces it on a successful rerun", async () => {
+    const deps = makeBuilderDeps(new FixtureGateway())
+    const directory = join(deps.runsDir, cardArtifact.runId)
+    const file = join(directory, "bundles.json")
+    const first = await buildAuditBundles(input, deps)
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(first.artifact)
+
+    await expect(buildAuditBundles(input, { ...deps, options: { tokenBudget: 1 } }))
+      .rejects.toBeInstanceOf(BundleBudgetError)
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(first.artifact)
+
+    const next = await buildAuditBundles(input, { ...deps, options: { tokenBudget: 121 } })
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(next.artifact)
+    expect(await readdir(directory)).toEqual(["bundles.json"])
+  })
+
+  test("rejects unsafe run IDs before model requests or file writes", async () => {
+    const gateway = new FixtureGateway()
+    const deps = makeBuilderDeps(gateway)
+    for (const runId of [".", "..", "../outside", "..\\outside", "C:outside"]) {
+      const invalid = structuredClone(input)
+      for (const artifact of Object.values(invalid)) artifact.runId = runId
+      await expect(buildAuditBundles(invalid, deps)).rejects.toThrow("runId")
+    }
+    expect(gateway.requests).toHaveLength(0)
+    expect(await readdir(join(deps.runsDir, ".."))).toEqual([])
+  })
+
+  test("rejects a run directory linked outside the runs directory", async () => {
+    const deps = makeBuilderDeps(new FixtureGateway())
+    const outside = join(deps.runsDir, "..", "outside")
+    await mkdir(outside)
+    await mkdir(deps.runsDir)
+    await symlink(outside, join(deps.runsDir, cardArtifact.runId), "junction")
+    await expect(buildAuditBundles(input, deps)).rejects.toThrow()
+    expect(await readdir(outside)).toEqual([])
+  })
+
+  test("propagates a failed rename and removes temporary files", async () => {
+    const deps = makeBuilderDeps(new FixtureGateway())
+    const directory = join(deps.runsDir, cardArtifact.runId)
+    await mkdir(join(directory, "bundles.json"), { recursive: true })
+    await expect(buildAuditBundles(input, deps)).rejects.toThrow()
+    expect(await readdir(directory)).toEqual(["bundles.json"])
+  })
 })
 
 describe("B2 candidate scoring", () => {

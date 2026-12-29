@@ -16,6 +16,7 @@ import {
   type ModelGatewayPort,
 } from "@harness/protocol"
 import { parseJsonObject } from "../util/json-object"
+import { resolveBundleDirectory, writeBundlesFile } from "./bundle-file"
 
 const rankedNodeIdsFrom = (value: Record<string, unknown>): string[] | undefined => {
   if (Object.keys(value).length !== 1 || !Array.isArray(value.rankedNodeIds)) return undefined
@@ -38,6 +39,8 @@ export interface BundleBuilderDeps {
   gateway: ModelGatewayPort
   profileId: string
   model: string
+  /** Parent of per-run output directories. Defaults to ./runs in the caller's working directory. */
+  runsDir?: string
   options?: BundleBuilderOptions
 }
 
@@ -489,7 +492,7 @@ const buildGoalBundle = (
   }
 }
 
-/** Builds B2 bundles */
+/** Builds and saves the validated B2 artifact to runs/<runId>/bundles.json. */
 export const buildAuditBundles = async (
   input: { cards: unknown; graphs: unknown; goals: unknown },
   deps: BundleBuilderDeps,
@@ -498,6 +501,7 @@ export const buildAuditBundles = async (
   // Validate required dependencies
   if (!deps.profileId.trim() || !deps.model.trim()) throw new Error("B2 model profile and model name are required")
   const artifacts = ensureArtifactInputs(input)
+  const directory = resolveBundleDirectory(artifacts.cards.runId, deps.runsDir)
   const options: Required<BundleBuilderOptions> = { ...Defaults, ...deps.options }
   validateOptions(options)
 
@@ -553,5 +557,6 @@ export const buildAuditBundles = async (
     throw new Error(`B2 output links are invalid: ${issues.map((issue) => `${issue.file}.${issue.path}: ${issue.message}`).join("; ")}`)
   }
 
+  await writeBundlesFile(directory, artifact, signal)
   return { artifact, diagnostics: { graphRanks, budgetOmissions } }
 }

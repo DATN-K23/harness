@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "runId": "sample-fjord",
+  "snapshotId": "snaps_f5746984ab8afd46",
+  "repo": "2024-08-fjord",
+  "producer": {
+    "stage": "goal",
+    "model": "locally-authored-smoke-goal",
+    "flags": {
+      "source": "B2 handover smoke input",
+      "usesB1Artifact": false
+    }
+  },
+  "goals": [
+    {
+      "id": "G-01",
+      "entryCardId": "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+      "steps": [
+        {
+          "n": 1,
+          "startLine": 143,
+          "endLine": 153,
+          "action": "Check bid conditions, update auction accounting, and transfer bid tokens",
+          "kind": "StateWrite",
+          "stateReads": [
+            "FjordAuction.auctionEndTime",
+            "FjordAuction.bids",
+            "FjordAuction.fjordPoints",
+            "FjordAuction.totalBids"
+          ],
+          "stateWrites": [
+            "FjordAuction.bids",
+            "FjordAuction.totalBids"
+          ],
+          "calls": [],
+          "guards": []
+        }
+      ],
+      "question": "Do bid checks, accounting updates, and token transfers preserve the auction invariants?",
+      "targetSteps": [
+        1
+      ],
+      "focusCardIds": [
+        "src/FjordAuction.sol:FjordAuction.bid(uint256)"
+      ],
+      "graphNames": [
+        "SystemArchitecture",
+        "AuctionSubsystem",
+        "StakingSubsystem",
+        "PointsSubsystem"
+      ],
+      "priors": []
+    }
+  ]
+}

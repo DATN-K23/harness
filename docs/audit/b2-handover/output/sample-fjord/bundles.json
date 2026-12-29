@@ -1,0 +1,427 @@
+{
+  "schemaVersion": 1,
+  "runId": "sample-fjord",
+  "snapshotId": "snaps_f5746984ab8afd46",
+  "repo": "2024-08-fjord",
+  "producer": {
+    "stage": "gather",
+    "model": "deterministic-mock-fjord-smoke",
+    "flags": {
+      "tokenBudget": 4096,
+      "rrfK": 1,
+      "maxStateCardsPerVariable": 5,
+      "maxStateDegree": 12,
+      "maxOutputTokens": 4096,
+      "graphRankFailureCount": 0
+    }
+  },
+  "bundles": [
+    {
+      "goalId": "G-01",
+      "cards": [
+        {
+          "id": "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+          "why": [
+            {
+              "source": "focus"
+            },
+            {
+              "source": "graph",
+              "graph": "AuctionSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "graph",
+              "graph": "PointsSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "graph",
+              "graph": "StakingSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "graph",
+              "graph": "SystemArchitecture",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.auctionEndTime",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.bids",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.bids",
+              "role": "writer"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.fjordPoints",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.totalBids",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.totalBids",
+              "role": "writer"
+            }
+          ]
+        },
+        {
+          "id": "src/FjordAuction.sol:FjordAuction#header",
+          "why": [
+            {
+              "source": "graph",
+              "graph": "AuctionSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "graph",
+              "graph": "SystemArchitecture",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "header"
+            }
+          ]
+        },
+        {
+          "id": "src/FjordAuction.sol:FjordAuction.auctionEnd()",
+          "why": [
+            {
+              "source": "graph",
+              "graph": "AuctionSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "graph",
+              "graph": "PointsSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "graph",
+              "graph": "SystemArchitecture",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.auctionEndTime",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.auctionToken",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.ended",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.ended",
+              "role": "writer"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.fjordPoints",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.multiplier",
+              "role": "writer"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.owner",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.PRECISION_18",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.totalBids",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.totalTokens",
+              "role": "reader"
+            }
+          ]
+        },
+        {
+          "id": "src/FjordAuction.sol:FjordAuction.claimTokens()",
+          "why": [
+            {
+              "source": "graph",
+              "graph": "AuctionSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "graph",
+              "graph": "StakingSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "graph",
+              "graph": "SystemArchitecture",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.auctionToken",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.bids",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.bids",
+              "role": "writer"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.ended",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.multiplier",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.PRECISION_18",
+              "role": "reader"
+            }
+          ]
+        },
+        {
+          "id": "src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256)",
+          "why": [
+            {
+              "source": "graph",
+              "graph": "PointsSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "graph",
+              "graph": "StakingSubsystem",
+              "nodeId": "FjordAuction",
+              "rank": 1
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.auctionEndTime",
+              "role": "writer"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.auctionToken",
+              "role": "writer"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.fjordPoints",
+              "role": "writer"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.owner",
+              "role": "writer"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.totalTokens",
+              "role": "writer"
+            }
+          ]
+        },
+        {
+          "id": "src/FjordAuction.sol:FjordAuction.unbid(uint256)",
+          "why": [
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.auctionEndTime",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.bids",
+              "role": "writer"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.fjordPoints",
+              "role": "reader"
+            },
+            {
+              "source": "state",
+              "stateVar": "FjordAuction.totalBids",
+              "role": "writer"
+            }
+          ]
+        },
+        {
+          "id": "src/FjordPoints.sol:FjordPoints#header",
+          "why": [
+            {
+              "source": "graph",
+              "graph": "AuctionSubsystem",
+              "nodeId": "FjordPoints",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "stateTable": [
+        {
+          "stateVar": "FjordAuction.auctionEndTime",
+          "writers": [
+            "src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256)"
+          ],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()",
+            "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+            "src/FjordAuction.sol:FjordAuction.unbid(uint256)"
+          ],
+          "guards": []
+        },
+        {
+          "stateVar": "FjordAuction.auctionToken",
+          "writers": [
+            "src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256)"
+          ],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()",
+            "src/FjordAuction.sol:FjordAuction.claimTokens()"
+          ],
+          "guards": []
+        },
+        {
+          "stateVar": "FjordAuction.bids",
+          "writers": [
+            "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+            "src/FjordAuction.sol:FjordAuction.claimTokens()",
+            "src/FjordAuction.sol:FjordAuction.unbid(uint256)"
+          ],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+            "src/FjordAuction.sol:FjordAuction.claimTokens()",
+            "src/FjordAuction.sol:FjordAuction.unbid(uint256)"
+          ],
+          "guards": []
+        },
+        {
+          "stateVar": "FjordAuction.ended",
+          "writers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()"
+          ],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()",
+            "src/FjordAuction.sol:FjordAuction.claimTokens()"
+          ],
+          "guards": []
+        },
+        {
+          "stateVar": "FjordAuction.fjordPoints",
+          "writers": [
+            "src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256)"
+          ],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()",
+            "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+            "src/FjordAuction.sol:FjordAuction.unbid(uint256)"
+          ],
+          "guards": []
+        },
+        {
+          "stateVar": "FjordAuction.multiplier",
+          "writers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()"
+          ],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.claimTokens()"
+          ],
+          "guards": []
+        },
+        {
+          "stateVar": "FjordAuction.owner",
+          "writers": [
+            "src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256)"
+          ],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()"
+          ],
+          "guards": []
+        },
+        {
+          "stateVar": "FjordAuction.PRECISION_18",
+          "writers": [],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()",
+            "src/FjordAuction.sol:FjordAuction.claimTokens()"
+          ],
+          "guards": []
+        },
+        {
+          "stateVar": "FjordAuction.totalBids",
+          "writers": [
+            "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+            "src/FjordAuction.sol:FjordAuction.unbid(uint256)"
+          ],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()",
+            "src/FjordAuction.sol:FjordAuction.bid(uint256)",
+            "src/FjordAuction.sol:FjordAuction.unbid(uint256)"
+          ],
+          "guards": []
+        },
+        {
+          "stateVar": "FjordAuction.totalTokens",
+          "writers": [
+            "src/FjordAuction.sol:FjordAuction.constructor(address,address,uint256,uint256)"
+          ],
+          "readers": [
+            "src/FjordAuction.sol:FjordAuction.auctionEnd()"
+          ],
+          "guards": []
+        }
+      ],
+      "tokenEstimate": 2418,
+      "tokenBudget": 4096
+    }
+  ]
+}

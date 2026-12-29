@@ -86,6 +86,42 @@ describe("audit:findings", () => {
     expect(await fs.readFile(join(dir, "findings.trace.json"), "utf8")).not.toContain(key)
   })
 
+  test("adds its settings to config.json before the first call and keeps the other steps", async () => {
+    const { runId, snapshotId, repo } = JSON.parse(await fs.readFile(join(dir, "cards.json"), "utf8"))
+    const others = { runId, snapshotId, repo, graph: { rounds: 2 }, digest: "sha256:graph" }
+    await fs.writeFile(join(dir, "config.json"), JSON.stringify(others))
+    await runAuditFindings({ dir, store, maxTokens: 50_000 }, serve([]))
+    const text = await fs.readFile(join(dir, "config.json"), "utf8")
+    expect(JSON.parse(text)).toEqual({ ...others, hypo: {
+      model: "fake", endpointHost: `127.0.0.1:${server!.port}`, reasoningEffort: "medium",
+      maxStageTokens: 50_000, windowLimitTokens: 32_768, attemptTimeoutMs: 300_000, runTimeoutMs: 900_000,
+      promptDigests: { find: expect.stringMatching(/^sha256:/), refute: expect.stringMatching(/^sha256:/) },
+    } })
+    expect(text).not.toContain(key)
+  })
+
+  test("refuses the config.json of another run before any call and leaves it alone", async () => {
+    const other = JSON.stringify({ runId: "other" })
+    await fs.writeFile(join(dir, "config.json"), other)
+    await runAuditFindings({ dir, store }, serve([])).then(() => { throw new Error("accepted") }, (error: Error) => expect(error.message).toContain("another run"))
+    expect(requests).toHaveLength(0)
+    expect(await fs.readFile(join(dir, "config.json"), "utf8")).toBe(other)
+  })
+
+  test("a token cap too small for one prompt costs nothing and shows in findings.json", async () => {
+    const { diagnostics } = await runAuditFindings({ dir, store, maxTokens: 100 }, serve([{ content: '{"findings":[]}' }]))
+    expect(requests).toHaveLength(0)
+    expect(diagnostics).toMatchObject({ truncated: true, totalTokens: 0, goals: [{ status: "run_failed" }] })
+    const { producer } = JSON.parse(await fs.readFile(join(dir, "findings.json"), "utf8"))
+    expect(producer.flags).toMatchObject({ maxStageTokens: 100, truncated: true, unansweredGoals: 1 })
+  })
+
+  test("refuses a token cap that is not a positive whole number", async () => {
+    for (const maxTokens of [0, -1, 1.5, Number.NaN])
+      await runAuditFindings({ dir, store, maxTokens }, serve([])).then(() => { throw new Error("accepted") }, (error: Error) => expect(error.message).toContain("--max-tokens"))
+    expect(existsSync(join(dir, "config.json"))).toBe(false)
+  })
+
   test("names the missing setting before doing anything", async () => {
     const env = { ...serve([]), MODEL_API_KEY: " " }
     await runAuditFindings({ dir, store }, env).then(() => { throw new Error("accepted") }, (error: Error) => expect(error.message).toBe("Missing in .env: MODEL_API_KEY"))

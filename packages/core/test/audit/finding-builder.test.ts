@@ -88,6 +88,37 @@ describe("buildAuditFindings", () => {
     expect(diagnostics.goals[0]!.status).toBe("run_failed")
   })
 
+  test("shares one token cap between searches and refutations and says when it ran out", async () => {
+    const caps: (number | undefined)[] = []
+    // Like the real runner: stops before the call when the budget cannot pay for it (100,000 tokens here).
+    const replies = [{ findings: [claim()] }, holds]
+    const execute = async (run: MultiTurnRunInput): Promise<MultiTurnRunResult> => {
+      const cap = run.limits?.totalTokenBudget
+      caps.push(cap)
+      const paid = cap! >= 100_000
+      return {
+        runId: "r", stepsExecuted: 1, toolCallsExecuted: 0, latencyMs: 0, observedLimits: [],
+        ...(paid ? { state: "completed", output: JSON.stringify(replies.shift()) } : { state: "budget_exhausted", terminalReason: "context_budget" }),
+        usage: { promptTokens: 0, completionTokens: 0, totalTokens: paid ? 100_000 : 0, costUsd: 0 },
+      }
+    }
+    const { artifact, diagnostics } = await buildAuditFindings(input, { runner: { execute }, model: "fake", maxStageTokens: 225_000 })
+    expect(caps).toEqual([200_000, 125_000, 25_000])
+    expect(diagnostics).toMatchObject({ totalTokens: 200_000, truncated: true, goals: [{ status: "ok" }, { status: "run_failed" }] })
+    // What was found before the cap stays.
+    expect(artifact.findings.map((finding) => finding.title)).toEqual(["Balance reduced twice"])
+    expect(artifact.producer.flags).toMatchObject({ maxStageTokens: 225_000, truncated: true, unansweredGoals: 1 })
+  })
+
+  test("does not blame the token cap when a prompt outgrows the window", async () => {
+    const execute = async (): Promise<MultiTurnRunResult> => ({
+      runId: "r", state: "budget_exhausted", terminalReason: "context_budget", stepsExecuted: 1, toolCallsExecuted: 0, latencyMs: 0,
+      observedLimits: [], usage: { promptTokens: 0, completionTokens: 0, totalTokens: 10, costUsd: 0 },
+    })
+    const { diagnostics } = await buildAuditFindings(input, { runner: { execute }, model: "fake", maxStageTokens: 100_000 })
+    expect(diagnostics).toMatchObject({ truncated: false, goals: [{ status: "run_failed" }, { status: "run_failed" }] })
+  })
+
   test("refuses inputs that do not fit together before asking the model", async () => {
     for (const files of [
       { ...input, bundles: { ...bundles, bundles: [bundles.bundles[0]!] } },

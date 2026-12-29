@@ -204,6 +204,7 @@ MODEL_REASONING_EFFORT=medium
 - **Only listed models work.** `GET <MODEL_BASE_URL>/models` lists them; any other name returns HTTP 400 (`gpt-6-sol`, 2026-12-26).
 - **Required headers.** OpenCode refuses a request without `x-opencode-session`; the gateway adds it and a client name for this host only.
 - **Cost is unknown** unless explicit `MODEL_*_COST_PER_MTOK` prices are set.
+- **`audit:findings` stops at 1,500,000 tokens** for the whole step; change it with `--max-tokens <n>`.
 - **A prompt-only `cli:run`** (no `--snapshot`) refuses a reasoning effort, because that run does not record one. Clear `MODEL_REASONING_EFFORT` for it.
 
 ---

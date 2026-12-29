@@ -11,6 +11,8 @@ export interface FindingBuilderDeps {
   runner: Pick<MultiTurnRunner, "execute">
   model: string
   options?: Omit<MultiTurnRunInput, "prompt" | "snapshotId" | "runId">
+  /** Token cap of the whole step, search and refutation together. */
+  maxStageTokens?: number
 }
 
 export interface FindingBuilderResult {
@@ -21,8 +23,15 @@ export interface FindingBuilderResult {
     merged: { kept: string; dropped: string }[]
     totalTokens: number
     costUsd: number
+    /** The token cap stopped a run: the goals and claims it hit are unanswered or unsure, not clean. */
+    truncated: boolean
   }
 }
+
+/** One goal took 129,441 tokens on Fjord (2026-12-26) and B1 writes at most 10; an estimate from that single run. */
+export const FindingStageTokens = 1_500_000
+/** Cap of one search or one refutation; the runner's own default, named here because the step cap lowers it. */
+const FindingRunTokens = 200_000
 
 const levels = { HIGH: 2, MEDIUM: 1, LOW: 0 } as const
 /** Share of root-cause words two claims must have in common to be one; not measured yet, so recorded in the artifact. */
@@ -82,19 +91,31 @@ export const buildAuditFindings = async (
   })
 
   const options = { windowLimitTokens: FindingWindowTokens, ...deps.options }
-  const diagnostics: FindingBuilderResult["diagnostics"] = { goals: [], merged: [], totalTokens: 0, costUsd: 0 }
-  const count = (run: MultiTurnRunResult) => {
-    diagnostics.totalTokens += run.usage.totalTokens
-    diagnostics.costUsd += run.usage.costUsd
+  const maxStageTokens = deps.maxStageTokens ?? FindingStageTokens
+  if (!Number.isSafeInteger(maxStageTokens) || maxStageTokens < 1) throw new Error("B3 maxStageTokens must be a positive integer")
+  const maxRunTokens = options.limits?.totalTokenBudget ?? FindingRunTokens
+  const diagnostics: FindingBuilderResult["diagnostics"] = { goals: [], merged: [], totalTokens: 0, costUsd: 0, truncated: false }
+  const runner = {
+    execute: async (run: MultiTurnRunInput): Promise<MultiTurnRunResult> => {
+      const left = maxStageTokens - diagnostics.totalTokens
+      // With too little left the runner stops before calling the provider, so a used-up cap costs nothing more.
+      const totalTokenBudget = Math.max(1, Math.min(maxRunTokens, left))
+      const result = await deps.runner.execute({ ...run, limits: { ...run.limits, totalTokenBudget } })
+      diagnostics.totalTokens += result.usage.totalTokens
+      diagnostics.costUsd += result.usage.costUsd
+      // The runner reports a spent budget as `context_budget` too. A request that fits the window needs no more than
+      // the window, so the cap is to blame only when less than that was left.
+      const stopped = result.terminalReason === "total_tokens" || result.terminalReason === "context_budget"
+      if (stopped && left < maxRunTokens && left - result.usage.totalTokens < options.windowLimitTokens) diagnostics.truncated = true
+      return result
+    },
   }
   const survivors: AuditFindingRecord[] = []
   for (const { goal, bundle } of work) {
     options.signal?.throwIfAborted()
-    const search = await searchFindings({ cards, goal, bundle }, deps.runner, options)
-    count(search.run)
+    const search = await searchFindings({ cards, goal, bundle }, runner, options)
     const { accepted, rejected } = checkFindings({ cards, goal, bundle }, search.findings)
-    const refutations = await refuteFindings({ cards, bundle }, accepted, deps.runner, options)
-    for (const { run } of refutations) count(run)
+    const refutations = await refuteFindings({ cards, bundle }, accepted, runner, options)
     survivors.push(...refutations.filter(({ result }) => result !== "refuted").map(({ finding }) => finding))
     diagnostics.goals.push({
       goalId: goal.id, status: search.status, rejected,
@@ -111,6 +132,9 @@ export const buildAuditFindings = async (
       stage: "hypo", model: deps.model,
       flags: {
         windowLimitTokens: options.windowLimitTokens,
+        maxStageTokens,
+        maxRunTokens,
+        truncated: diagnostics.truncated,
         duplicateWordOverlap: DuplicateWordOverlap,
         // An empty list means "no vulnerability" only when every goal got an answer.
         unansweredGoals: diagnostics.goals.filter((goal) => goal.status !== "ok").length,

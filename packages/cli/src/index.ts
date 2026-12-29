@@ -481,7 +481,7 @@ const productionOptions = (config: RuntimeConfig, endpoint: { hostname: string; 
   ...contextFlags,
   databaseUrl: config.databaseUrl, modelApiKey: config.modelApiKey, modelName: config.modelName, providerName: config.providerName,
   modelBaseUrl: config.modelBaseUrl, modelTimeoutMs: config.modelTimeoutMs, modelMaxOutputTokens: config.modelMaxOutputTokens,
-  modelMaxContextTokens: config.modelMaxContextTokens,
+  modelMaxContextTokens: config.modelMaxContextTokens, modelReasoningEffort: config.modelReasoningEffort,
   modelInputCostPerMTok: config.modelInputCostPerMTok, modelOutputCostPerMTok: config.modelOutputCostPerMTok,
   snapshotDir: config.snapshotDir, hostname: endpoint.hostname, port: endpoint.port, serverPassword: endpoint.password,
 })
@@ -1117,7 +1117,7 @@ function resolveSnapshotStorageDir(env: Record<string, string | undefined>, over
   return configured || resolve(findRepositoryRoot(), "data", "snapshots")
 }
 
-function createRealGateway(config: RuntimeConfig, secrets: string[]): RealModelGateway {
+export function createRealGateway(config: RuntimeConfig, secrets: string[]): RealModelGateway {
   return new RealModelGateway({
     apiKey: config.modelApiKey,
     model: config.modelName,

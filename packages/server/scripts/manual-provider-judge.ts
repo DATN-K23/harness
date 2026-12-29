@@ -23,7 +23,6 @@ assert(`${selectedDatabase.hostname}:${selectedDatabase.port || "5432"}${selecte
 const snapshotId = env.HARNESS_MANUAL_JUDGE_SNAPSHOT_ID
 assert(snapshotId, "HARNESS_MANUAL_JUDGE_SNAPSHOT_ID is required")
 assert(env.HARNESS_MANUAL_JUDGE_DEDICATED === "1", "Set HARNESS_MANUAL_JUDGE_DEDICATED=1 for a disposable database")
-assert(config.providerName === "9router", "Manual provider test requires 9router")
 const database = selectedDatabase
 assert(["localhost", "127.0.0.1", "::1"].includes(database.hostname), "Manual test database must be loopback")
 assert(database.pathname.length > 1 && /manual|e2e|test|disposable/i.test(database.pathname), "Database name must identify a disposable test database")

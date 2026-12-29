@@ -29,6 +29,7 @@ type Io = { stdout: (m: string) => void; stderr: (m: string) => void }
 export interface AuditGoalDeps extends Io {
   env: Record<string, string | undefined>
   gatewayFactory?: (model: string) => ModelGatewayPort
+  signal?: AbortSignal
 }
 
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"))
@@ -105,6 +106,7 @@ export async function runAuditGoalCommand(argv: string[], deps: AuditGoalDeps): 
   const controller = new AbortController()
   const cancel = () => controller.abort()
   process.once("SIGINT", cancel)
+  deps.signal?.addEventListener("abort", cancel)
   try {
     const { values } = parseArgs({
       args: argv,
@@ -153,6 +155,7 @@ export async function runAuditGoalCommand(argv: string[], deps: AuditGoalDeps): 
     return controller.signal.aborted ? 130 : 1
   } finally {
     process.off("SIGINT", cancel)
+    deps.signal?.removeEventListener("abort", cancel)
   }
 }
 

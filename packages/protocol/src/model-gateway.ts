@@ -43,6 +43,10 @@ export const TokenUsageSchema = z.object({
   promptTokens: z.number().int().nonnegative(),
   completionTokens: z.number().int().nonnegative(),
   totalTokens: z.number().int().nonnegative(),
+  /** Provider-reported reasoning tokens, when the provider supplies them. */
+  reasoningTokens: z.number().int().nonnegative().optional(),
+  /** Provider-reported cached prompt tokens, when the provider supplies them. */
+  cachedTokens: z.number().int().nonnegative().optional(),
 })
 
 export type TokenUsage = z.infer<typeof TokenUsageSchema>

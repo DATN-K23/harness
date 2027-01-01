@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { describe, expect, test } from "bun:test"
 import { BundlesFileSchema, CardsFileSchema, GoalsFileSchema, checkAuditArtifactLinks } from "@harness/protocol"
 import { buildAuditFindings } from "../../src/audit/finding-builder"
+import { FindingRepairInstruction } from "../../src/audit/finding-search"
 import type { MultiTurnRunInput, MultiTurnRunResult } from "../../src/runner/multi-turn-runner"
 
 const fixture = (name: string): unknown =>
@@ -59,7 +60,7 @@ describe("buildAuditFindings", () => {
     const { artifact, diagnostics } = await result
     expect(runner.prompts).toHaveLength(4)
     expect(artifact.findings.map((finding) => [finding.findingId, finding.title])).toEqual([["F-01", "Balance reduced twice"]])
-    expect(artifact.producer).toMatchObject({ stage: "hypo", model: "fake", flags: { windowLimitTokens: 32_768, unansweredGoals: 0 } })
+    expect(artifact.producer).toMatchObject({ stage: "hypo", model: "fake", flags: { windowLimitTokens: 131_072, unansweredGoals: 0 } })
     expect(checkAuditArtifactLinks({ ...input, findings: artifact })).toEqual([])
     expect(diagnostics).toMatchObject({ totalTokens: 40, costUsd: 2, goals: [{ rejected: [{ finding: { title: "Invented" } }], refuted: [{ title: "Fee has no limit" }] }, { goalId: "G-02" }] })
   })
@@ -79,6 +80,34 @@ describe("buildAuditFindings", () => {
   ])("keeps two claims apart when they name %s", async (_name, change) => {
     const { artifact } = await build([{ findings: [claim(), claim(change)] }, holds, holds, { findings: [] }]).result
     expect(artifact.findings.map((finding) => finding.findingId)).toEqual(["F-01", "F-02"])
+  })
+
+  test("asks once more for valid JSON after an unusable reply and counts both attempts", async () => {
+    const outputs = ["I inspected the code but did not follow the format.", JSON.stringify({ findings: [claim()] }), JSON.stringify(holds), JSON.stringify({ findings: [] })]
+    const prompts: string[] = []
+    const execute = async (run: MultiTurnRunInput): Promise<MultiTurnRunResult> => ({
+      runId: "r", state: "completed", output: outputs.shift(), stepsExecuted: 1, toolCallsExecuted: 0, latencyMs: 0, observedLimits: [],
+      usage: { promptTokens: 8, completionTokens: 2, totalTokens: 10, costUsd: 0.25 },
+    })
+    const wrapped = { execute: async (run: MultiTurnRunInput) => (prompts.push(run.prompt), execute(run)) }
+    const { artifact, diagnostics } = await buildAuditFindings(input, { runner: wrapped, model: "fake", maxSearchRepairs: 1 })
+    expect(prompts[1]).toContain(FindingRepairInstruction)
+    expect(prompts).toHaveLength(4)
+    expect(diagnostics).toMatchObject({
+      totalTokens: 40, costUsd: 1, goals: [{ status: "ok", retries: 1 }, { status: "ok" }],
+    })
+    expect(artifact.producer.flags).toMatchObject({ searchRepairAttempts: 1, unansweredGoals: 0 })
+    expect(artifact.findings).toHaveLength(1)
+  })
+
+  test("disabled repairs leave an invalid reply unanswered and charge only the original calls", async () => {
+    const runner = runnerOf([{}, { findings: [] }])
+    const { artifact, diagnostics } = await buildAuditFindings(input, { runner, model: "fake", maxSearchRepairs: 0 })
+    expect(runner.prompts).toHaveLength(2)
+    expect(artifact.producer.flags).toMatchObject({ searchRepairAttempts: 0, unansweredGoals: 1 })
+    expect(diagnostics).toMatchObject({
+      totalTokens: 20, costUsd: 1, goals: [{ status: "invalid_reply" }, { status: "ok" }],
+    })
   })
 
   test("goes on after a failed goal and records that it has no answer", async () => {
@@ -115,7 +144,7 @@ describe("buildAuditFindings", () => {
       runId: "r", state: "budget_exhausted", terminalReason: "context_budget", stepsExecuted: 1, toolCallsExecuted: 0, latencyMs: 0,
       observedLimits: [], usage: { promptTokens: 0, completionTokens: 0, totalTokens: 10, costUsd: 0 },
     })
-    const { diagnostics } = await buildAuditFindings(input, { runner: { execute }, model: "fake", maxStageTokens: 100_000 })
+    const { diagnostics } = await buildAuditFindings(input, { runner: { execute }, model: "fake", maxStageTokens: 300_000 })
     expect(diagnostics).toMatchObject({ truncated: false, goals: [{ status: "run_failed" }, { status: "run_failed" }] })
   })
 

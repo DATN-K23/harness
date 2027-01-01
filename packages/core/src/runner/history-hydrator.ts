@@ -184,6 +184,10 @@ export const hydrateHistory = (events: readonly TrajectoryEvent[]): Hydration =>
           promptTokens: sum.promptTokens + (usage?.promptTokens ?? 0),
           completionTokens: sum.completionTokens + (usage?.completionTokens ?? 0),
           totalTokens: sum.totalTokens + (usage?.totalTokens ?? 0),
+          ...(sum.reasoningTokens !== undefined || usage?.reasoningTokens !== undefined
+            ? { reasoningTokens: (sum.reasoningTokens ?? 0) + (usage?.reasoningTokens ?? 0) } : {}),
+          ...(sum.cachedTokens !== undefined || usage?.cachedTokens !== undefined
+            ? { cachedTokens: (sum.cachedTokens ?? 0) + (usage?.cachedTokens ?? 0) } : {}),
           costUsd: sum.costUsd + (attempt.costUsd ?? 0),
           ...(sum.pricing === "unpriced" || usage?.pricing === "unpriced" || usage === null ? { pricing: "unpriced" as const } : {}),
       }

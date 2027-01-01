@@ -68,6 +68,7 @@ const serve = (change: (kind: Kind, text: string) => unknown = () => undefined) 
       const kind = kindOf(text)
       requests.push(kind)
       const changed = await change(kind, text)
+      if (changed instanceof Response) return changed
       if (changed === "refuse") return Response.json({ error: { message: `bad key ${key}` } }, { status: 401 })
       const judged = requests.filter((entry) => entry === "judge").length
       const answer = changed ?? (kind === "judge" ? judgeAnswers[(judged - 1) % judgeAnswers.length] : answers[kind])
@@ -272,6 +273,63 @@ describe("audit:run", () => {
     const text = (await fs.readFile(join(dir, "run.json"), "utf8")) + lines.join("\n")
     expect(record.steps.graph.error).toContain("cannot write <run>")
     for (const secret of [key, root, JSON.stringify(root).slice(1, -1)]) expect(text).not.toContain(secret)
+  })
+
+  test("failed Graph records HTTP status, partial usage and latency without provider text", async () => {
+    const env = serve(kind => kind === "review"
+      ? Response.json({ error: { message: "PRIVATE_PROVIDER_MESSAGE " + key } }, { status: 503 })
+      : undefined)
+    const session = await run(env)
+    const saved: AuditRunRecord = await readFile("run.json")
+    expect(session.status).toBe("failed")
+    const graph = saved.steps.graph
+    expect(graph.tokens).toBeNull()
+    const failure = graph.failure!
+    expect(failure).toMatchObject({
+      stopReason: "provider_error", calls: requests.length, unknownUsageCalls: 1, checkpointHits: 0,
+      knownUsage: { totalTokens: 10 * (requests.length - 1) },
+    })
+    expect(failure.attempts.at(-1)).toMatchObject({
+      phase: "review", finishReason: "error", statusCode: 503, errorCategory: "transport", usage: null,
+    })
+    expect(failure.attempts.at(-1)?.isTimeout).toBeUndefined()
+    expect(failure.modelMs).toBe(failure.attempts.reduce((ms, a) => ms + a.latencyMs, 0))
+    const out = join(root, "reports")
+    const report = await exportReport(dir, out)
+    expect(report.session?.graphFailure).toEqual(failure)
+    expect(report.stages[1].totalTokens).toBeNull()
+    expect(report.totals.totalTokens.value).toBeNull()
+    expect(report.totals.totalTokens.minimumTokens).toBe(failure.knownUsage.totalTokens)
+    const md = await fs.readFile(join(out, report.reportId, "report.md"), "utf8")
+    expect(md).toContain("503")
+    expect(md).toContain("≥ " + failure.knownUsage.totalTokens)
+    for (const secret of [key, root, "PRIVATE_PROVIDER_MESSAGE"]) {
+      expect(JSON.stringify({ saved, report }) + md).not.toContain(secret)
+    }
+    expect(await history(out)).toHaveLength(1)
+    const before = requests.length
+    const next = (await run(env)).steps.graph.failure!
+    expect(next.checkpointHits).toBeGreaterThan(0)
+    expect(next.calls).toBe(requests.length - before)
+    expect(next.knownUsage.totalTokens).toBe(10 * (next.calls - 1))
+    expect(next.unknownUsageCalls).toBe(1)
+  })
+
+  test("a length stop keeps all reported usage, including unsuccessful attempts", async () => {
+    const session = await run(serve(kind => kind === "review" ? Response.json({
+      id: "1", object: "chat.completion", created: 0, model: "fake",
+      usage: { prompt_tokens: 8, completion_tokens: 2, total_tokens: 10 },
+      choices: [{ index: 0, finish_reason: "length", message: { role: "assistant", content: "PRIVATE_FRAGMENT" } }],
+    }) : undefined))
+    const { failure, tokens } = session.steps.graph
+    expect(failure?.stopReason).toBe("repair_exhausted")
+    expect(failure?.attempts.at(-1)).toMatchObject({ phase: "review", finishReason: "length", errorCategory: "format_error" })
+    expect(failure?.unknownUsageCalls).toBe(0)
+    expect(tokens).toBe(requests.length * 10)
+    expect(JSON.stringify(session)).not.toContain("PRIVATE_FRAGMENT")
+    const report = await exportReport(dir, join(root, "reports"))
+    expect(report.totals.totalTokens.value).toBe(tokens!)
+    expect(report.totals.totalTokens.minimumTokens).toBeUndefined()
   })
 
   test("asks for what it needs to build cards.json", async () => {

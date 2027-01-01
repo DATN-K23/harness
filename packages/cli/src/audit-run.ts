@@ -1,7 +1,7 @@
 /**
  * Runs Audit Mode phase 1 from end to end: Card, Graph, B1, B2, B3, Judge. Calls a paid model.
  *
- *   bun run audit:run -- --dir runs/<run-id> --store <snapshot-dir> [--snapshot <id> --repo <contest>] [--max-tokens <n>]
+ *   bun run audit:run -- --dir runs/<run-id> --store <snapshot-dir> [--snapshot <id> --repo <contest>] [--max-tokens <n>] [--max-run-tokens <n>] [--repair-attempts <n>] [--max-steps <n>] [--max-tool-calls <n>]
  *
  * A step whose file is already in the run folder is reused, never paid for again; move the file away to redo the step.
  * --snapshot and --repo are needed only when cards.json has to be built. --max-tokens caps B3.
@@ -16,9 +16,11 @@ import {
   BundlesFileSchema, CardsFileSchema, FindingsFileSchema, GoalsFileSchema, GraphsFileSchema, checkAuditArtifactLinks,
   type AuditArtifacts, type ModelGatewayPort,
 } from "@harness/protocol"
-import { DiskSourceSnapshot, FindingStageTokens, buildAuditBundles, buildCards, cardToolchainDir, loadCardConfig } from "@harness/core"
+import { DiskSourceSnapshot, FindingRunTokens, FindingStageTokens, buildAuditBundles, buildCards, cardToolchainDir, loadCardConfig } from "@harness/core"
 import { runArchitectureExport } from "./architecture/export"
 import { architectureEnv, createModelGateway } from "./architecture/io"
+import { ArchitectureExecutionError } from "./architecture/telemetry"
+import { graphFailure, type GraphFailure } from "./graph-failure"
 import { runArchitectureBuild } from "./architecture/main"
 import { modelFrom, runAuditFindings } from "./audit-findings"
 import { abortable, writeWhole } from "./audit-io"
@@ -46,6 +48,7 @@ export interface AuditStepRecord {
   /** What was counted: `total` = `ok` + `failed`. */
   counts?: Record<string, number>
   error?: string
+  failure?: GraphFailure
 }
 
 export interface AuditRunRecord {
@@ -68,6 +71,10 @@ export interface AuditRunOptions {
   snapshotId?: string
   repo?: string
   maxTokens?: number
+  maxRunTokens?: number
+  searchRepairAttempts?: number
+  maxSteps?: number
+  maxToolCalls?: number
 }
 
 interface StepInput extends AuditRunOptions {
@@ -148,11 +155,11 @@ const steps: Record<AuditStepName, Step> = {
     }, signal)
     return meter.tokens
   },
-  hypo: async ({ dir, store, maxTokens, env, signal, sessionId }) => {
+  hypo: async ({ dir, store, maxTokens, maxRunTokens, searchRepairAttempts, maxSteps, maxToolCalls, env, signal, sessionId }) => {
     // Left by a stopped session: paid for, so kept, but it must not block this one.
     const trace = join(dir, "findings.trace.json")
     if (existsSync(trace)) await rename(trace, join(dir, `findings.trace-before-${sessionId}.json`))
-    return (await runAuditFindings({ dir, store, maxTokens, signal }, env)).diagnostics.totalTokens
+    return (await runAuditFindings({ dir, store, maxTokens, maxRunTokens, searchRepairAttempts, maxSteps, maxToolCalls, signal }, env)).diagnostics.totalTokens
   },
   judge: async ({ dir, store, env, signal, print }) => (await runAuditJudge({ dir, store, signal }, env, print)).totalTokens,
 }
@@ -240,6 +247,14 @@ export const runAudit = async (
   loadRuntimeConfig(env)
   if (options.maxTokens !== undefined && (!Number.isSafeInteger(options.maxTokens) || options.maxTokens < 1))
     throw new Error("--max-tokens must be a positive whole number")
+  if (options.maxRunTokens !== undefined && (!Number.isSafeInteger(options.maxRunTokens) || options.maxRunTokens < 1))
+    throw new Error("--max-run-tokens must be a positive whole number")
+  if (options.searchRepairAttempts !== undefined && (!Number.isInteger(options.searchRepairAttempts) || options.searchRepairAttempts < 0))
+    throw new Error("--repair-attempts must be a non-negative whole number")
+  if (options.maxSteps !== undefined && (!Number.isSafeInteger(options.maxSteps) || options.maxSteps < 1))
+    throw new Error("--max-steps must be a positive whole number")
+  if (options.maxToolCalls !== undefined && (!Number.isSafeInteger(options.maxToolCalls) || options.maxToolCalls < 1))
+    throw new Error("--max-tool-calls must be a positive whole number")
   let found = await readArtifacts(dir)
   for (const [name, given, saved] of [["--snapshot", options.snapshotId, found.cards?.snapshotId], ["--repo", options.repo, found.cards?.repo]] as const)
     if (given !== undefined && saved !== undefined && given !== saved) throw new Error(`${name} is ${given}, but cards.json says ${saved}`)
@@ -265,6 +280,10 @@ export const runAudit = async (
     settings: {
       model: model.name, endpointHost: new URL(model.baseURL).host, reasoningEffort: model.reasoningEffort ?? null,
       attemptTimeoutMs: AttemptTimeoutMs, bundleTokenBudget: BundleTokenBudget, maxFindingTokens: options.maxTokens ?? FindingStageTokens,
+      maxFindingRunTokens: options.maxRunTokens ?? FindingRunTokens,
+      maxFindingSteps: options.maxSteps ?? 10,
+      maxFindingToolCalls: options.maxToolCalls ?? 20,
+      searchRepairAttempts: options.searchRepairAttempts ?? 1,
     },
     steps: {
       card: { status: "pending" }, graph: { status: "pending" }, goal: { status: "pending" },
@@ -308,6 +327,13 @@ export const runAudit = async (
     } catch (error) {
       step.status = signal.aborted ? "cancelled" : "failed"
       if (!signal.aborted) step.error = clean(error)
+      if (name === "graph" && error instanceof ArchitectureExecutionError) {
+        const failure = graphFailure(error.telemetry)
+        if (failure) {
+          step.failure = failure
+          step.tokens = failure.unknownUsageCalls ? null : failure.knownUsage.totalTokens
+        }
+      }
     }
     if (!ready) step.endedAt = now()
     await save()
@@ -332,12 +358,18 @@ if (import.meta.main) {
   try {
     const { values } = parseArgs({ options: {
       dir: { type: "string" }, store: { type: "string" }, snapshot: { type: "string" }, repo: { type: "string" }, "max-tokens": { type: "string" },
+      "max-run-tokens": { type: "string" }, "repair-attempts": { type: "string" }, "max-steps": { type: "string" },
+      "max-tool-calls": { type: "string" },
     } })
     if (!values.dir || !values.store) throw new Error("audit:run needs --dir <run-folder> and --store <snapshot-dir>")
     ensureRootEnvLoaded()
     const { status } = await runAudit({
       dir: values.dir, store: values.store, snapshotId: values.snapshot, repo: values.repo,
       ...(values["max-tokens"] === undefined ? {} : { maxTokens: Number(values["max-tokens"]) }),
+      ...(values["max-run-tokens"] === undefined ? {} : { maxRunTokens: Number(values["max-run-tokens"]) }),
+      ...(values["repair-attempts"] === undefined ? {} : { searchRepairAttempts: Number(values["repair-attempts"]) }),
+      ...(values["max-steps"] === undefined ? {} : { maxSteps: Number(values["max-steps"]) }),
+      ...(values["max-tool-calls"] === undefined ? {} : { maxToolCalls: Number(values["max-tool-calls"]) }),
     }, process.env, { signal: controller.signal, print: console.log })
     console.log(`Run ${status}; details in ${join(values.dir, "run.json")}`)
     process.exitCode = status === "completed" ? 0 : status === "cancelled" ? 130 : 1

@@ -11,8 +11,10 @@ export interface FindingSearchResult {
   run: MultiTurnRunResult
 }
 
-/** The prompt alone takes about 8,000 tokens on a real contest; the runner's 16,384 leaves room for one file read. */
-export const FindingWindowTokens = 32_768
+/** The prompt alone takes about 16,000 tokens on Fjord (8,192-token bundles); leave room for the tool reads the prompt asks for. */
+export const FindingWindowTokens = 131_072
+/** Appended to the original prompt when a search reply was not valid JSON. Rules out the wire-format traps (fences, DSML). */
+export const FindingRepairInstruction = "Your previous reply was not the requested JSON object. Reply again with one corrected JSON object only: plain JSON, no markdown fences, no tool-call or DSML markup, no commentary."
 
 const findingsFrom = (reply: string): Record<string, unknown>[] | undefined => {
   const findings = parseJsonObject(reply)?.findings
@@ -24,12 +26,13 @@ const findingsFrom = (reply: string): Record<string, unknown>[] | undefined => {
 export const searchFindings = async (
   input: { cards: CardsFile; goal: Goal; bundle: Bundle },
   runner: Pick<MultiTurnRunner, "execute">,
-  options: Omit<MultiTurnRunInput, "prompt" | "snapshotId"> = {},
+  options: Omit<MultiTurnRunInput, "prompt" | "snapshotId"> & { prompt?: string } = {},
 ): Promise<FindingSearchResult> => {
+  const { prompt, ...rest } = options
   const run = await runner.execute({
     windowLimitTokens: FindingWindowTokens,
-    ...options,
-    prompt: buildFindingPrompt(input.cards, input.goal, input.bundle),
+    ...rest,
+    prompt: prompt ?? buildFindingPrompt(input.cards, input.goal, input.bundle),
     snapshotId: input.cards.snapshotId,
   })
   if (run.state !== "completed" || run.output === undefined) return { status: "run_failed", findings: [], run }

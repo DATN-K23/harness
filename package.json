@@ -18,6 +18,8 @@
     "cli:serve": "bun run packages/cli/src/index.ts serve",
     "cli:graph": "bun run packages/cli/src/index.ts graph",
     "cli:judge": "bun run packages/cli/src/index.ts judge",
+    "audit:report:b3": "bun --no-env-file packages/cli/src/b3-report/cli.ts",
+    "audit:benchmark:b3": "bun --no-env-file packages/cli/src/b3-benchmark/cli.ts",
     "audit:report": "bun --no-env-file packages/cli/src/audit-report.ts",
     "audit:findings": "bun run packages/cli/src/audit-findings.ts",
     "audit:judge": "bun run packages/cli/src/audit-judge.ts",

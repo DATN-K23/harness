@@ -163,6 +163,11 @@ export function summarize(input: Inputs) {
     return "recorded"
   }
 
+  const failure = session?.steps.graph.failure
+  const extraGraphTokens = metrics?.stages.graphs?.totalTokens
+  if (failure && extraGraphTokens !== undefined && extraGraphTokens < failure.knownUsage.totalTokens) {
+    throw new ReportError("Số token bổ sung thấp hơn số đã đo của Graph")
+  }
   const rows = stages.map(stage => {
     const extra = metrics?.stages[stage]
     const flags = stage === "judge" ? undefined : artifacts[stage]?.producer.flags
@@ -205,12 +210,17 @@ export function summarize(input: Inputs) {
     r.state === "failed" && !(r.stage === "judge" && session?.status === "partial"))
   const partial = issues.length > 0 || (session && session.status !== "completed")
   const status = failed ? "failed" : partial ? "partial" : "complete"
+  const tokens = total(rows.map(r => r.totalTokens))
+  const partialGraph = failure && failure.unknownUsageCalls > 0 && extraGraphTokens === undefined
   const totals = {
-    totalTokens: total(rows.map(r => r.totalTokens)),
+    totalTokens: {
+      ...tokens,
+      ...(partialGraph ? { value: null, minimumTokens: (tokens.value ?? 0) + failure.knownUsage.totalTokens } : {}),
+    },
     stageSeconds: total(rows.map(r => r.wallSeconds)),
     costUsd: total(rows.map(r => r.costUsd)),
   }
-  if (totals.totalTokens.value !== null && !Number.isSafeInteger(totals.totalTokens.value)) {
+  if (!Number.isSafeInteger(totals.totalTokens.minimumTokens ?? totals.totalTokens.value ?? 0)) {
     throw new ReportError("Tổng token vượt giới hạn")
   }
   const body = {

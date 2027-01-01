@@ -177,7 +177,7 @@ export async function runArchitectureVerifyV2(
   try {
     const { revised, audit, publication, supplemental, pending } = await verifyViewsV2(views, cards, lines, settings, ask)
     attempts.sort((a, b) => a.step - b.step || a.retry - b.retry)
-    const sum = (key: keyof Omit<ModelUsage, "pricing">) => attempts.reduce((s, a) => s + a.usage[key], 0)
+    const sum = (key: "promptTokens" | "completionTokens" | "totalTokens" | "costUsd") => attempts.reduce((s, a) => s + a.usage[key], 0)
     const usage = {
       promptTokens: sum("promptTokens"),
       completionTokens: sum("completionTokens"),

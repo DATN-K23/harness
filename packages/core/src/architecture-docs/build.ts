@@ -283,6 +283,11 @@ export async function build(cards: CardsFile, cfg: Settings, gateway: ModelGatew
           latencyMs: response.latencyMs,
           finishReason: response.finishReason,
           errorCategory: category,
+          ...(response.error && { providerError: {
+            statusCode: response.error.statusCode,
+            isTimeout: response.error.isTimeout,
+            classification: response.error.classification,
+          } }),
         })
         currentUsage = addModelUsage(currentUsage, u)
         failWith(`Provider failure at ${phase}: ${category} ${response.error?.statusCode ?? ""}`, "provider_error")

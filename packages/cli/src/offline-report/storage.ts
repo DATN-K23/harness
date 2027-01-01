@@ -9,14 +9,14 @@ const missing = (e: unknown) => (e as NodeJS.ErrnoException).code === "ENOENT"
 const reportName = /^[a-f0-9]{64}$/
 const maxBytes = 32 * 1024 * 1024
 
-async function directory(path: string) {
+export async function directory(path: string) {
   const info = await lstat(resolve(path))
   if (!info.isDirectory()) throw new ReportError("Cần thư mục thật, không dùng symlink")
   return realpath(path)
 }
 
 // O_NONBLOCK prevents a special file substituted between lstat and open from hanging the reader.
-async function read(dir: string, name: string, limit = maxBytes): Promise<string | undefined> {
+export async function read(dir: string, name: string, limit = maxBytes): Promise<string | undefined> {
   const path = join(dir, name)
   const info = await lstat(path).catch(error => {
     if (missing(error)) return undefined
@@ -119,6 +119,12 @@ export async function exportReport(dir: string, out: string, metricsDir?: string
     input["report-metrics"] = text
   }
   const report = summarize(input)
+  const root = await outputRoot(source, out)
+  await publish(root, report)
+  return report
+}
+
+export async function outputRoot(source: string, out: string) {
   // Check the nearest existing ancestor before creating any directories.
   let parent = resolve(out)
   while (true) {
@@ -135,7 +141,5 @@ export async function exportReport(dir: string, out: string, metricsDir?: string
     parent = resolve(parent, "..")
   }
   await mkdir(out, { recursive: true, mode: 0o700 })
-  const root = await directory(out)
-  await publish(root, report)
-  return report
+  return directory(out)
 }

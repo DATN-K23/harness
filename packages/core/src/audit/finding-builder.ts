@@ -4,8 +4,9 @@ import {
 } from "@harness/protocol"
 import type { MultiTurnRunInput, MultiTurnRunner, MultiTurnRunResult } from "../runner/multi-turn-runner"
 import { checkFindings, type RejectedFinding } from "./finding-check"
+import { buildFindingPrompt } from "./finding-prompt"
 import { refuteFindings } from "./finding-refute"
-import { FindingWindowTokens, searchFindings, type FindingSearchResult } from "./finding-search"
+import { FindingRepairInstruction, FindingWindowTokens, searchFindings, type FindingSearchResult } from "./finding-search"
 
 export interface FindingBuilderDeps {
   runner: Pick<MultiTurnRunner, "execute">
@@ -13,13 +14,15 @@ export interface FindingBuilderDeps {
   options?: Omit<MultiTurnRunInput, "prompt" | "snapshotId" | "runId">
   /** Token cap of the whole step, search and refutation together. */
   maxStageTokens?: number
+  /** Bounded repair attempts when a search reply is not the requested JSON object. */
+  maxSearchRepairs?: number
 }
 
 export interface FindingBuilderResult {
   artifact: FindingsFile
   diagnostics: {
     /** What became of every goal: whether the model answered, and each claim that was dropped with the reason. */
-    goals: { goalId: string; status: FindingSearchResult["status"]; rejected: RejectedFinding[]; refuted: { title: string; reason: string }[] }[]
+    goals: { goalId: string; status: FindingSearchResult["status"]; retries?: number; rejected: RejectedFinding[]; refuted: { title: string; reason: string }[] }[]
     merged: { kept: string; dropped: string }[]
     totalTokens: number
     costUsd: number
@@ -31,7 +34,7 @@ export interface FindingBuilderResult {
 /** One goal took 129,441 tokens on Fjord (2026-12-26) and B1 writes at most 10; an estimate from that single run. */
 export const FindingStageTokens = 1_500_000
 /** Cap of one search or one refutation; the runner's own default, named here because the step cap lowers it. */
-const FindingRunTokens = 200_000
+export const FindingRunTokens = 200_000
 
 const levels = { HIGH: 2, MEDIUM: 1, LOW: 0 } as const
 /** Share of root-cause words two claims must have in common to be one; not measured yet, so recorded in the artifact. */
@@ -94,6 +97,8 @@ export const buildAuditFindings = async (
   const maxStageTokens = deps.maxStageTokens ?? FindingStageTokens
   if (!Number.isSafeInteger(maxStageTokens) || maxStageTokens < 1) throw new Error("B3 maxStageTokens must be a positive integer")
   const maxRunTokens = options.limits?.totalTokenBudget ?? FindingRunTokens
+  const maxSearchRepairs = deps.maxSearchRepairs ?? 1
+  if (!Number.isInteger(maxSearchRepairs) || maxSearchRepairs < 0) throw new Error("B3 maxSearchRepairs must be a non-negative integer")
   const diagnostics: FindingBuilderResult["diagnostics"] = { goals: [], merged: [], totalTokens: 0, costUsd: 0, truncated: false }
   const runner = {
     execute: async (run: MultiTurnRunInput): Promise<MultiTurnRunResult> => {
@@ -113,12 +118,19 @@ export const buildAuditFindings = async (
   const survivors: AuditFindingRecord[] = []
   for (const { goal, bundle } of work) {
     options.signal?.throwIfAborted()
-    const search = await searchFindings({ cards, goal, bundle }, runner, options)
+    let search = await searchFindings({ cards, goal, bundle }, runner, options)
+    let retries = 0
+    while (search.status === "invalid_reply" && retries < maxSearchRepairs) {
+      retries += 1
+      options.signal?.throwIfAborted()
+      const prompt = `${buildFindingPrompt(cards, goal, bundle)}\n\n${FindingRepairInstruction}`
+      search = await searchFindings({ cards, goal, bundle }, runner, { ...options, prompt })
+    }
     const { accepted, rejected } = checkFindings({ cards, goal, bundle }, search.findings)
     const refutations = await refuteFindings({ cards, bundle }, accepted, runner, options)
     survivors.push(...refutations.filter(({ result }) => result !== "refuted").map(({ finding }) => finding))
     diagnostics.goals.push({
-      goalId: goal.id, status: search.status, rejected,
+      goalId: goal.id, status: search.status, ...(retries > 0 ? { retries } : {}), rejected,
       refuted: refutations.filter(({ result }) => result === "refuted").map(({ finding, reason }) => ({ title: finding.title, reason })),
     })
   }
@@ -134,6 +146,7 @@ export const buildAuditFindings = async (
         windowLimitTokens: options.windowLimitTokens,
         maxStageTokens,
         maxRunTokens,
+        searchRepairAttempts: maxSearchRepairs,
         truncated: diagnostics.truncated,
         duplicateWordOverlap: DuplicateWordOverlap,
         // An empty list means "no vulnerability" only when every goal got an answer.

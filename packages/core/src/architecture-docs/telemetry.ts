@@ -1,4 +1,4 @@
-import type { ModelUsage, ProviderErrorCategory } from "@harness/protocol"
+import type { ModelAttemptError, ModelUsage, ProviderErrorCategory } from "@harness/protocol"
 
 export interface TelemetryUsageSummary {
   promptTokens: number
@@ -19,6 +19,8 @@ export interface AttemptTelemetryRecord {
   latencyMs: number
   finishReason: string
   errorCategory: ProviderErrorCategory | "format_error" | null
+  /** Structured facts only. Never retain the provider message, headers, or body. */
+  providerError?: Pick<ModelAttemptError, "statusCode" | "isTimeout" | "classification">
   fromCheckpoint?: boolean
 }
 

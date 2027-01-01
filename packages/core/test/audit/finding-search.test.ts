@@ -58,7 +58,7 @@ describe("searchFindings", () => {
     const result = await searchFindings({ cards, goal, bundle }, wide.runner, { providerProfile })
     expect(result.status).toBe("ok")
     const started = (await wide.store.loadEvents({ runId: result.run.runId })).find((event) => event.type === "run.started")
-    expect(started?.payload).toMatchObject({ snapshot: { contextPolicy: { windowLimitTokens: 32_768 } } })
+    expect(started?.payload).toMatchObject({ snapshot: { contextPolicy: { windowLimitTokens: 131_072 } } })
     const narrow = setup(script(), source)
     expect(await searchFindings({ cards, goal, bundle }, narrow.runner, { providerProfile, windowLimitTokens: 16_384 }))
       .toMatchObject({ status: "run_failed", run: { terminalReason: "context_budget" } })

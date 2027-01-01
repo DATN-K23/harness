@@ -4,7 +4,7 @@ import * as fs from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { SnapshotManager } from "@harness/core"
-import { runAuditFindings } from "../src/audit-findings"
+import { modelFrom, runAuditFindings } from "../src/audit-findings"
 
 const source = "contract Wallet {\n  function withdraw(uint256 x) external {\n    payable(msg.sender).transfer(x);\n  }\n}\n"
 const card = "src/Wallet.sol:Wallet.withdraw(uint256)"
@@ -94,10 +94,38 @@ describe("audit:findings", () => {
     const text = await fs.readFile(join(dir, "config.json"), "utf8")
     expect(JSON.parse(text)).toEqual({ ...others, hypo: {
       model: "fake", endpointHost: `127.0.0.1:${server!.port}`, reasoningEffort: "medium",
-      maxStageTokens: 50_000, windowLimitTokens: 32_768, attemptTimeoutMs: 300_000, runTimeoutMs: 900_000,
+      maxStageTokens: 50_000, maxRunTokens: 200_000, maxSteps: 10, maxToolCalls: 20, searchRepairAttempts: 1,
+      windowLimitTokens: 131_072, attemptTimeoutMs: 300_000, runTimeoutMs: 1_800_000, pricing: null,
       promptDigests: { find: expect.stringMatching(/^sha256:/), refute: expect.stringMatching(/^sha256:/) },
     } })
     expect(text).not.toContain(key)
+  })
+
+  test("only enables USD pricing when both non-negative rates are configured", () => {
+    const base = { MODEL_BASE_URL: "http://127.0.0.1:1/v1", MODEL_NAME: "m", MODEL_API_KEY: "k" }
+    expect(modelFrom({ ...base, MODEL_INPUT_COST_PER_MTOK: "0.5", MODEL_OUTPUT_COST_PER_MTOK: "1.5" }))
+      .toMatchObject({ inputCostPerMTok: 0.5, outputCostPerMTok: 1.5 })
+    expect(() => modelFrom({ ...base, MODEL_INPUT_COST_PER_MTOK: "0.5" })).toThrow("both")
+    expect(() => modelFrom({ ...base, MODEL_INPUT_COST_PER_MTOK: "-1", MODEL_OUTPUT_COST_PER_MTOK: "1" })).toThrow("non-negative")
+    expect(() => modelFrom({ ...base, MODEL_OUTPUT_COST_PER_MTOK: "NaN" })).toThrow("finite")
+  })
+
+  test("stores confirmed pricing and records priced cost in findings and trace", async () => {
+    const env = {
+      ...serve([
+        { content: JSON.stringify({ findings: [claim] }) },
+        { content: JSON.stringify({ result: "holds", reason: "nothing stops it", guard: null }) },
+      ]),
+      MODEL_INPUT_COST_PER_MTOK: "2", MODEL_OUTPUT_COST_PER_MTOK: "8",
+    }
+    const result = await runAuditFindings({ dir, store }, env)
+    const perCall = (8 * 2 + 2 * 8) / 1_000_000
+    expect(result.diagnostics.costUsd).toBeCloseTo(perCall * 2, 12)
+    const config = JSON.parse(await fs.readFile(join(dir, "config.json"), "utf8"))
+    expect(config.hypo.pricing).toEqual({ inputCostPerMTok: 2, outputCostPerMTok: 8 })
+    const trace = JSON.parse(await fs.readFile(join(dir, "findings.trace.json"), "utf8"))
+    const attempt = trace[0].events.find((e: { type: string }) => e.type === "provider.attempted")
+    expect(attempt.payload).toMatchObject({ costUsd: perCall, usage: { pricing: "priced" } })
   })
 
   test("refuses the config.json of another run before any call and leaves it alone", async () => {

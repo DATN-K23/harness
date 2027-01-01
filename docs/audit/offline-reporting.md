@@ -2,6 +2,8 @@
 
 Dùng công cụ này khi đã có một thư mục kết quả và muốn biết hồ sơ có đầy đủ hay không, phần nào có số đo và hai bản bàn giao có cùng nội dung hay không. CLI chạy ngoại tuyến, không tạo thêm kết quả Audit hay Judge.
 
+Để thống kê riêng từng goal, xem [hậu kiểm chi phí B3](b3-accounting.md). Lệnh riêng này cần quyền đọc trace nội bộ.
+
 ## Cách sử dụng
 
 Từ gốc `harness`, chạy trên thư mục dữ liệu tĩnh. Không cần model, API key hoặc cơ sở dữ liệu.
@@ -44,6 +46,12 @@ Công cụ tự đọc `run.json` nếu có (tối đa 128 KiB). Hồ sơ cũ kh
 - `session.status` giữ trạng thái phiên gốc. `status` mô tả mức đầy đủ của hồ sơ. Ví dụ, phiên `cancelled` có thể để lại hồ sơ `partial`. `session.wallSeconds` là thời gian từ khi bắt đầu đến khi kết thúc phiên.
 - Khi có phiên, số token lấy từ từng bước của phiên đó. Bước dùng lại dữ liệu (`reused`) tính 0 token mới. Thiếu số đo thì giữ `null` nếu không có số đo bổ sung. Không cộng token ghi trên artifact cũ.
 - Nếu bổ sung `report-metrics.json` cho một phiên, thêm trường `sessionId` ở cấp ngoài cùng trùng với `run.json`. Bỏ trường này nếu không có `run.json`. CLI từ chối định danh, số đếm hoặc số đo mâu thuẫn khi đối chiếu được.
+
+### Đọc báo cáo khi Graph dừng
+
+Mục **Graph dừng giữa chừng** và `session.graphFailure` trong JSON hiển thị số liệu được phép công bố từ `steps.graph.failure`. Bảng chỉ ghi loại công đoạn và chỉ số bước, không xuất nội dung yêu cầu, phản hồi hoặc thông báo lỗi thô. [Ý nghĩa các trường](audit-run.md#khi-graph-dừng).
+
+Nếu Graph thiếu số liệu của một số lượt và chưa có tổng bổ sung cho Graph, báo cáo ghi `totals.totalTokens.value` bằng `null`. Trường `minimumTokens` và dấu ≥ trong Markdown thể hiện số token tối thiểu đã ghi nhận trên toàn phiên. Tổng bổ sung có xác nhận cho Graph phải ít nhất bằng phần đã ghi nhận và được tính đúng một lần.
 
 ## Bổ sung thống kê
 

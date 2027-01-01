@@ -1,11 +1,12 @@
 /**
  * Audit step B3: reads cards.json, goals.json and bundles.json of one run and writes findings.json. Calls a paid model.
  *
- *   bun run audit:findings -- --dir <run-folder> --store <snapshot-dir> [--max-tokens <n>]
+ *   bun run audit:findings -- --dir <run-folder> --store <snapshot-dir> [--max-tokens <n>] [--max-run-tokens <n>] [--repair-attempts <n>] [--max-steps <n>] [--max-tool-calls <n>]
  *
  * --max-tokens caps the whole step. Goals it leaves unanswered are counted in findings.json, and the exit code is 1.
  * The settings go under `hypo` in config.json before the first call; the entries of the other steps stay as they are.
- * The model comes from MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY and MODEL_REASONING_EFFORT.
+ * The model comes from MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY and MODEL_REASONING_EFFORT;
+ * optional MODEL_INPUT_COST_PER_MTOK and MODEL_OUTPUT_COST_PER_MTOK enable priced cost accounting.
  * findings.trace.json keeps every request, tool call and reply, also when the run stops halfway.
  */
 import { existsSync } from "node:fs"
@@ -14,7 +15,7 @@ import { join, resolve } from "node:path"
 import { parseArgs } from "node:util"
 import { CardsFileSchema, ReasoningEfforts, type ReasoningEffort } from "@harness/protocol"
 import {
-  DiskSourceSnapshot, FindingStageTokens, FindingWindowTokens, MultiTurnRunner, ProductionContextEngine, ToolRegistry,
+  DiskSourceSnapshot, FindingRunTokens, FindingStageTokens, FindingWindowTokens, MultiTurnRunner, ProductionContextEngine, ToolRegistry,
   buildAuditFindings, createO200kTokenizer, loadPrompt, type FindingBuilderResult, type MultiTurnRunInput,
 } from "@harness/core"
 import { InMemoryRunStore } from "@harness/core/testing"
@@ -23,7 +24,8 @@ import { writeWhole } from "./audit-io"
 import { ConfigValidationError, ensureRootEnvLoaded } from "./config"
 
 const AttemptTimeoutMs = 300_000
-const RunTimeoutMs = 900_000
+/** Whole search/refutation runs now allow up to 18 steps; 15 minutes was too short for long DeepSeek reasoning runs. */
+const RunTimeoutMs = 1_800_000
 
 export const modelFrom = (env: Record<string, string | undefined>) => {
   const read = (key: string) => env[key]?.trim() ?? ""
@@ -32,9 +34,21 @@ export const modelFrom = (env: Record<string, string | undefined>) => {
   const effort = read("MODEL_REASONING_EFFORT")
   if (effort !== "" && !(ReasoningEfforts as readonly string[]).includes(effort))
     throw new ConfigValidationError(`MODEL_REASONING_EFFORT must be one of ${ReasoningEfforts.join(", ")}`)
+  const price = (key: string) => {
+    const raw = read(key)
+    if (raw === "") return undefined
+    const value = Number(raw)
+    if (!Number.isFinite(value) || value < 0) throw new ConfigValidationError(`${key} must be a finite non-negative number`)
+    return value
+  }
+  const inputCostPerMTok = price("MODEL_INPUT_COST_PER_MTOK")
+  const outputCostPerMTok = price("MODEL_OUTPUT_COST_PER_MTOK")
+  if ((inputCostPerMTok === undefined) !== (outputCostPerMTok === undefined))
+    throw new ConfigValidationError("Set both MODEL_INPUT_COST_PER_MTOK and MODEL_OUTPUT_COST_PER_MTOK")
   return {
     baseURL: read("MODEL_BASE_URL"), name: read("MODEL_NAME"), apiKey: read("MODEL_API_KEY"),
     ...(effort === "" ? {} : { reasoningEffort: effort as ReasoningEffort }),
+    ...(inputCostPerMTok === undefined ? {} : { inputCostPerMTok, outputCostPerMTok: outputCostPerMTok! }),
   }
 }
 
@@ -53,12 +67,20 @@ const recordSettings = async (dir: string, { runId, snapshotId, repo }: RunIds, 
 }
 
 export const runAuditFindings = async (
-  options: { dir: string; store: string; maxTokens?: number; signal?: AbortSignal },
+  options: { dir: string; store: string; maxTokens?: number; maxRunTokens?: number; searchRepairAttempts?: number; maxSteps?: number; maxToolCalls?: number; signal?: AbortSignal },
   env: Record<string, string | undefined>,
 ): Promise<FindingBuilderResult> => {
   const model = modelFrom(env)
   const maxStageTokens = options.maxTokens ?? FindingStageTokens
   if (!Number.isSafeInteger(maxStageTokens) || maxStageTokens < 1) throw new Error("--max-tokens must be a positive whole number")
+  const maxRunTokens = options.maxRunTokens ?? FindingRunTokens
+  if (!Number.isSafeInteger(maxRunTokens) || maxRunTokens < 1) throw new Error("--max-run-tokens must be a positive whole number")
+  const searchRepairAttempts = options.searchRepairAttempts ?? 1
+  if (!Number.isInteger(searchRepairAttempts) || searchRepairAttempts < 0) throw new Error("--repair-attempts must be a non-negative whole number")
+  const maxSteps = options.maxSteps ?? 10
+  if (!Number.isSafeInteger(maxSteps) || maxSteps < 1) throw new Error("--max-steps must be a positive whole number")
+  const maxToolCalls = options.maxToolCalls ?? 20
+  if (!Number.isSafeInteger(maxToolCalls) || maxToolCalls < 1) throw new Error("--max-tool-calls must be a positive whole number")
   const out = join(options.dir, "findings.json")
   const trace = join(options.dir, "findings.trace.json")
   // A paid result is never overwritten.
@@ -69,7 +91,10 @@ export const runAuditFindings = async (
   const { snapshotId } = ids
   await recordSettings(options.dir, ids, {
     model: model.name, endpointHost: new URL(model.baseURL).host, reasoningEffort: model.reasoningEffort ?? null,
-    maxStageTokens, windowLimitTokens: FindingWindowTokens, attemptTimeoutMs: AttemptTimeoutMs, runTimeoutMs: RunTimeoutMs,
+    maxStageTokens, maxRunTokens, maxSteps, maxToolCalls, searchRepairAttempts, windowLimitTokens: FindingWindowTokens,
+    attemptTimeoutMs: AttemptTimeoutMs, runTimeoutMs: RunTimeoutMs,
+    pricing: model.inputCostPerMTok === undefined ? null
+      : { inputCostPerMTok: model.inputCostPerMTok, outputCostPerMTok: model.outputCostPerMTok },
     promptDigests: { find: loadPrompt("audit-find.v1").digest, refute: loadPrompt("audit-refute.v1").digest },
   })
 
@@ -80,6 +105,9 @@ export const runAuditFindings = async (
     gateway: new RealModelGateway({
       apiKey: model.apiKey, model: model.name, baseURL: model.baseURL, timeoutMs: AttemptTimeoutMs,
       reasoningEffort: model.reasoningEffort,
+      ...(model.inputCostPerMTok === undefined ? {} : {
+        inputCostPerMTok: model.inputCostPerMTok, outputCostPerMTok: model.outputCostPerMTok,
+      }),
     }),
     registry: new ToolRegistry({ snapshot, snapshotId, secrets: [model.apiKey] }),
     contextEngine: new ProductionContextEngine(createO200kTokenizer()),
@@ -94,14 +122,14 @@ export const runAuditFindings = async (
   }
   try {
     const result = await buildAuditFindings({ cards, goals, bundles }, {
-      runner, model: model.name, maxStageTokens,
+      runner, model: model.name, maxStageTokens, maxSearchRepairs: searchRepairAttempts,
       options: {
         profileId: model.name,
         providerProfile: {
           outputTokensField: "max_tokens", maxContextTokens: FindingWindowTokens,
           ...(model.reasoningEffort === undefined ? {} : { reasoningEffort: model.reasoningEffort }),
         },
-        limits: { wallClockTimeoutMs: RunTimeoutMs },
+        limits: { wallClockTimeoutMs: RunTimeoutMs, totalTokenBudget: maxRunTokens, maxSteps, maxToolCalls },
         signal: options.signal,
       },
     })
@@ -117,12 +145,20 @@ export const runAuditFindings = async (
 
 if (import.meta.main) {
   try {
-    const { values } = parseArgs({ options: { dir: { type: "string" }, store: { type: "string" }, "max-tokens": { type: "string" } } })
+    const { values } = parseArgs({ options: {
+      dir: { type: "string" }, store: { type: "string" }, "max-tokens": { type: "string" },
+      "max-run-tokens": { type: "string" }, "repair-attempts": { type: "string" }, "max-steps": { type: "string" },
+      "max-tool-calls": { type: "string" },
+    } })
     if (!values.dir || !values.store) throw new Error("audit:findings needs --dir <run-folder> and --store <snapshot-dir>")
     ensureRootEnvLoaded()
     const { artifact, diagnostics } = await runAuditFindings({
       dir: resolve(values.dir), store: resolve(values.store),
       ...(values["max-tokens"] === undefined ? {} : { maxTokens: Number(values["max-tokens"]) }),
+      ...(values["max-run-tokens"] === undefined ? {} : { maxRunTokens: Number(values["max-run-tokens"]) }),
+      ...(values["repair-attempts"] === undefined ? {} : { searchRepairAttempts: Number(values["repair-attempts"]) }),
+      ...(values["max-steps"] === undefined ? {} : { maxSteps: Number(values["max-steps"]) }),
+      ...(values["max-tool-calls"] === undefined ? {} : { maxToolCalls: Number(values["max-tool-calls"]) }),
     }, process.env)
     console.log(JSON.stringify({ findings: artifact.findings.map((finding) => finding.title), ...diagnostics }, null, 2))
     if (diagnostics.truncated || diagnostics.goals.some((goal) => goal.status !== "ok")) process.exitCode = 1

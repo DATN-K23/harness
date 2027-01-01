@@ -266,6 +266,19 @@ describe("MultiTurnRunner", () => {
     expect(first.telemetry.estimatedInputTokens).not.toBe(changed.telemetry.estimatedInputTokens)
   })
 
+  test("sums provider-reported reasoning and cached tokens across attempts", async () => {
+    const gateway = new ScriptedGateway([
+      { attemptId: "tool", finishReason: "tool_calls", content: "Read", toolCalls: [{ id: "read", name: "read_file", arguments: { path: "contracts/Vault.sol" } }],
+        usage: { promptTokens: 5, completionTokens: 2, totalTokens: 7, reasoningTokens: 3, cachedTokens: 4, costUsd: 0 }, latencyMs: 1 },
+      { attemptId: "answer", finishReason: "stop", content: "ok",
+        usage: { promptTokens: 7, completionTokens: 3, totalTokens: 10, reasoningTokens: 5, cachedTokens: 6, costUsd: 0 }, latencyMs: 1 },
+    ])
+    const result = await new MultiTurnRunner({ store: new InMemoryRunStore({ clock }), gateway, registry: new MockRegistry(), snapshot: new MockSnapshot(), contextEngine: new PassThroughContextEngine(), clock })
+      .execute({ prompt: "Audit", snapshotId: "snap", limits: { maxSteps: 2 } })
+    expect(result.state).toBe("completed")
+    expect(result.usage).toMatchObject({ promptTokens: 12, completionTokens: 5, totalTokens: 17, reasoningTokens: 8, cachedTokens: 10 })
+  })
+
   test("production usage record preserves unavailable provider usage", async () => {
     const engine = new ProductionContextEngine(createO200kTokenizer())
     const result = await engine.record({

@@ -1,5 +1,13 @@
 # Kế hoạch Audit Mode, giai đoạn 1
 
+## Chốt mốc tích hợp ngày 01/01/2027
+
+**Đạt mục tiêu bàn giao qua file trên Fjord.** Phiên DeepSeek Low ngày 31/12/2026 hoàn thành với 57 card, 4 graph, 10 goal và 10 bundle. B3 xử lý 10/10 goal, Judge gắn nhãn cho 2/2 finding và [báo cáo ngoại tuyến](offline-reporting.md) ghi nhận hồ sơ đầy đủ.
+
+Low và High đều dùng lại đầu ra từ Card đến B2 của phiên gốc tương ứng. High giữ trạng thái `partial` do một lượt xếp hạng lỗi ở B2. [Số liệu B3](../../openspec/changes/archive/2027-01-01-b3-accounting-benchmark/tasks.md) chỉ phản ánh phần đã đo. Cả 4 finding đều có nhãn `unverified`.
+
+Giai đoạn 2 cần đánh giá riêng chất lượng Judge, chi phí và khả năng tái lập. Chưa có bằng chứng cả sáu bước đều chạy mới và thành công trong cùng một phiên. Kế hoạch gốc được giữ bên dưới để đối chiếu phạm vi nghiệm thu.
+
 ## Kết luận nhanh
 
 - Giai đoạn 1 chỉ cần **chạy được từ đầu đến cuối** trên 1 contest nhỏ. Mỗi phần làm **bản đơn giản nhưng đúng hướng proposal**, để giai đoạn 2 chỉ phải làm tốt hơn chứ không phải làm lại.
@@ -27,7 +35,7 @@ Snapshot contest (chỉ code + file cấu hình build)
             [B3 Tìm lỗi] Nhật Đạt ──► findings.json ──► Judge có sẵn gắn nhãn ──► report
 ```
 
-Mọi file của một lần chạy nằm chung thư mục `runs/<mã-lần-chạy>/`, kèm `config.json` ghi mọi cờ đã dùng.
+Mọi file của một lần chạy nằm chung thư mục `runs/<mã-lần-chạy>/`. Cờ và model của từng phần ghi trong `producer.flags` / `producer.model` ở phần đầu file mà phần đó tạo ra (R1).
 
 ### 1.1. Đầu vào: snapshot chỉ code (R2)
 
@@ -41,11 +49,11 @@ Mọi file JSON của pipeline ghi `snapshotId` ở phần đầu (cùng `runId`
 
 | Phần | Người | Nhận | Ghi ra | Gọi model? | Để giai đoạn 2 |
 |---|---|---|---|---|---|
-| Card | Quang Vinh | Repo | `cards.json` | Không | Tối ưu cách cắt khi không compile được |
-| Graph | Bảo An | Repo + `cards.json` | `graphs.json` | Có | Chọn số graph, số vòng dựng tốt nhất |
+| Card | Quang Vinh | Snapshot (mục 1.1) | `cards.json` | Không | Tối ưu cách cắt khi không compile được |
+| Graph | Bảo An | `cards.json` | `graphs.json` | Có | Chọn số graph, số vòng dựng tốt nhất |
 | B1 Goal | Thế Vinh | `cards.json` (+ graph) | `goals.json` | Có | Cắm RAG bug cũ vào |
 | B2 Gom code | Đức Toàn | 1 goal + `cards.json` + `graphs.json` | `bundles.json` | Có, nhẹ | Giảm điểm phần đã xem nhiều, chỉnh các hệ số |
-| B3 Tìm lỗi | Nhật Đạt | 1 goal + 1 bundle | `findings.json` | Có | Dùng Judge để lọc bỏ finding sai |
+| B3 Tìm lỗi | Nhật Đạt | 1 goal + 1 bundle + `cards.json` (lấy code) | `findings.json` | Có | Dùng Judge để lọc bỏ finding sai |
 
 ---
 

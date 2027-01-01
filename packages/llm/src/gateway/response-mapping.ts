@@ -105,10 +105,20 @@ export function mapChatCompletion(
   const providerUsage = completion.usage
   const promptTokens = providerUsage?.prompt_tokens ?? 0
   const completionTokens = providerUsage?.completion_tokens ?? 0
+  const details = providerUsage as (typeof providerUsage & {
+    prompt_tokens_details?: { cached_tokens?: unknown }
+    completion_tokens_details?: { reasoning_tokens?: unknown }
+  }) | undefined
+  const optionalCount = (value: unknown): number | undefined =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined
+  const reasoningTokens = optionalCount(details?.completion_tokens_details?.reasoning_tokens)
+  const cachedTokens = optionalCount(details?.prompt_tokens_details?.cached_tokens)
   const tokenUsage: TokenUsage = {
     promptTokens,
     completionTokens,
     totalTokens: providerUsage?.total_tokens ?? promptTokens + completionTokens,
+    ...(reasoningTokens === undefined ? {} : { reasoningTokens }),
+    ...(cachedTokens === undefined ? {} : { cachedTokens }),
   }
   const priced = priceUsage(options.model, providerUsage ? tokenUsage : undefined, options.pricing)
   const usage: ModelUsage = { ...tokenUsage, ...priced }

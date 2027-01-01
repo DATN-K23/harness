@@ -13,6 +13,8 @@ const show = (n: number | null) => n === null ? "—" : String(Number.isInteger(
 
 export function markdown(r: OfflineReport): string {
   const { labels, diagnostics: d, totals } = r
+  const failure = r.session?.graphFailure
+  const minimum = totals.totalTokens.minimumTokens
   const measured = (m: typeof totals.costUsd) => `${show(m.value)} (${m.measuredStages}/${r.stages.length})`
   return [
     "# Báo cáo hậu kiểm Audit",
@@ -42,6 +44,25 @@ export function markdown(r: OfflineReport): string {
         s.counts?.total ?? "—", s.counts?.ok ?? "—", s.counts?.failed ?? "—", "",
       ].join(" | ").trim()),
       "",
+      ...(failure ? [
+        "## Graph dừng giữa chừng",
+        "",
+        `- Lý do dừng · \`${failure.stopReason}\``,
+        `- Thời gian dựng Graph · ${failure.wallMs} ms, gồm ${failure.modelMs} ms chờ model`,
+        `- ${failure.calls} lượt gọi mới, ${failure.checkpointHits} checkpoint dùng lại`,
+        `- Token đã ghi nhận · ${failure.knownUsage.totalTokens} (${failure.knownUsage.promptTokens} đầu vào, ${failure.knownUsage.completionTokens} đầu ra)`,
+        `- Lượt thiếu số đo token · ${failure.unknownUsageCalls}`,
+        ...(failure.calls > failure.attempts.length ? [`- Bảng chỉ hiện ${failure.attempts.length} lượt cuối. Tổng tính trên mọi lượt mới.`] : []),
+        "",
+        "| Công đoạn | Bước / lần (từ 0) | ms | Token | Kết thúc | Loại lỗi | HTTP |",
+        "|---|---:|---:|---:|---|---|---:|",
+        ...failure.attempts.map(a => [
+          "", a.phase, `${a.stepIndex} / ${a.attemptIndex}`, a.latencyMs, a.usage?.totalTokens ?? "—",
+          a.finishReason, [a.errorCategory, a.classification, a.isTimeout ? "timeout" : null].filter(Boolean).join(" · ") || "—",
+          a.statusCode ?? "—", "",
+        ].join(" | ").trim()),
+        "",
+      ] : []),
       "## Hồ sơ đã lưu",
       "",
     ] : []),
@@ -51,8 +72,9 @@ export function markdown(r: OfflineReport): string {
       "", names[s.stage], states[s.state], show(s.count), show(s.totalTokens),
       show(s.wallSeconds), show(s.costUsd), "",
     ].join(" | ").trim()),
-    `| **Tổng đã đo** | | | ${measured(totals.totalTokens)} | ${measured(totals.stageSeconds)} | ${measured(totals.costUsd)} |`,
+    `| **Tổng đã đo** | | | ${minimum === undefined ? measured(totals.totalTokens) : `≥ ${minimum}`} | ${measured(totals.stageSeconds)} | ${measured(totals.costUsd)} |`,
     "",
+    ...(minimum === undefined ? [] : ["Tổng token là mức tối thiểu, gồm cả phần đã đo của Graph. Chưa biết tổng thực tế.", ""]),
     "Dấu — chỉ số chưa biết. Số trong ngoặc cho biết số phần có số đo trên sáu phần. " +
       "Tổng giây cộng theo từng phần, có thể gồm các khoảng thời gian chồng nhau.",
     "",

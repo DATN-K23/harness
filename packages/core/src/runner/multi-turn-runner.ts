@@ -497,11 +497,15 @@ export class MultiTurnRunner {
     let completionTokens = 0
     let totalTokens = 0
     let costUsd = 0
+    let reasoningTokens: number | undefined
+    let cachedTokens: number | undefined
     let usagePricing: ModelPricingStatus | undefined
     const currentUsage = (): ModelUsage => ({
       promptTokens,
       completionTokens,
       totalTokens,
+      ...(reasoningTokens === undefined ? {} : { reasoningTokens }),
+      ...(cachedTokens === undefined ? {} : { cachedTokens }),
       costUsd,
       ...(usagePricing !== undefined ? { pricing: usagePricing } : {}),
     })
@@ -563,6 +567,8 @@ export class MultiTurnRunner {
         promptTokens = hydration.history.totalsFromAttempts.promptTokens
         completionTokens = hydration.history.totalsFromAttempts.completionTokens
         totalTokens = hydration.history.totalsFromAttempts.totalTokens
+        reasoningTokens = hydration.history.totalsFromAttempts.reasoningTokens
+        cachedTokens = hydration.history.totalsFromAttempts.cachedTokens
         contextTotalTokens = totalTokens
         const stepsWithActualUsage = new Set(existingEvents.filter((event) => event.type === "provider.attempted" && event.payload.usage !== null)
           .map((event) => (event.payload as { stepIndex: number }).stepIndex))
@@ -585,6 +591,8 @@ export class MultiTurnRunner {
           promptTokens = hydration.history.totalsFromAttempts.promptTokens
           completionTokens = hydration.history.totalsFromAttempts.completionTokens
           totalTokens = hydration.history.totalsFromAttempts.totalTokens
+          reasoningTokens = hydration.history.totalsFromAttempts.reasoningTokens
+          cachedTokens = hydration.history.totalsFromAttempts.cachedTokens
           costUsd = hydration.history.totalsFromAttempts.costUsd
           completedToolCalls = hydration.history.items.filter((item) => item.type === "tool_result").length
           const usage = currentUsage()
@@ -901,6 +909,10 @@ export class MultiTurnRunner {
         promptTokens += actualUsage.promptTokens
         completionTokens += actualUsage.completionTokens
         totalTokens += actualUsage.totalTokens
+        if (actualUsage.reasoningTokens !== undefined)
+          reasoningTokens = (reasoningTokens ?? 0) + actualUsage.reasoningTokens
+        if (actualUsage.cachedTokens !== undefined)
+          cachedTokens = (cachedTokens ?? 0) + actualUsage.cachedTokens
         costUsd += actualUsage.costUsd
         if (actualUsage.pricing === "unpriced") usagePricing = "unpriced"
       }

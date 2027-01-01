@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { graphFailureSchema } from "../graph-failure"
 
 // Only keep public counters. In particular, discard settings, raw errors and paths.
 const n = z.number().int().nonnegative()
@@ -19,12 +20,18 @@ const step = z.object({
 }).refine(s => !s.endedAt || (s.startedAt && Date.parse(s.endedAt) >= Date.parse(s.startedAt)))
   .refine(s => !s.reused || !s.tokens)
 
+const graph = z.intersection(step, z.object({ failure: graphFailureSchema.optional() })).refine(s => {
+  if (!s.failure) return true
+  return (s.status === "failed" || s.status === "cancelled") && !s.reused
+    && s.tokens === (s.failure.unknownUsageCalls ? null : s.failure.knownUsage.totalTokens)
+})
+
 export const sessionSchema = z.object({
   sessionId: z.uuid(),
   status: z.enum(["running", "completed", "partial", "failed", "cancelled"]),
   runId: z.string(), repo: z.string(), snapshotId: z.string(),
   startedAt: timestamp, updatedAt: timestamp, endedAt: timestamp.optional(),
-  steps: z.object({ card: step, graph: step, goal: step, gather: step, hypo: step, judge: step }).strict(),
+  steps: z.object({ card: step, graph, goal: step, gather: step, hypo: step, judge: step }).strict(),
 }).refine(s => {
   const start = Date.parse(s.startedAt)
   const update = Date.parse(s.updatedAt)
@@ -47,5 +54,6 @@ export function sessionSummary(s: z.infer<typeof sessionSchema>) {
   return {
     sessionId: s.sessionId, status: s.status, startedAt: s.startedAt, updatedAt: s.updatedAt,
     endedAt: s.endedAt ?? null, wallSeconds: duration(s),
+    ...(s.steps.graph.failure ? { graphFailure: s.steps.graph.failure } : {}),
   }
 }

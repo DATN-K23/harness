@@ -17,7 +17,7 @@
 - `bun test packages/cli/test/offline-report-*.test.ts` đạt 17/17, gồm CLI, lịch sử, kiểm tra dữ liệu và các tình huống lỗi.
 - `bun test packages/protocol/test/audit-artifacts.test.ts` đạt 13/13.
 - `bun turbo typecheck --force --output-logs=errors-only` đạt 6/6 package, không lấy kết quả từ cache.
-- `openspec validate audit-offline-reporting --strict` đạt. [Tài liệu sử dụng](../../../docs/audit/offline-reporting.md) có quy ước số đo và giới hạn.
+- `openspec validate audit-offline-reporting --strict` đạt. [Tài liệu sử dụng](../../../../docs/audit/offline-reporting.md) có quy ước số đo và giới hạn.
 - Đã đối chiếu hai phiên bản báo cáo ngoại tuyến trên cùng bộ tệp có sẵn. Bản bổ sung số đo nằm riêng trong lịch sử. Không chạy lại thực nghiệm. Ghi chú nội bộ nằm trong `.local/reviews/audit-offline-reporting/`.
 
 ## 4. Đồng bộ với hồ sơ phiên chạy

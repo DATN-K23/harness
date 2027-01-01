@@ -93,4 +93,4 @@ bun turbo typecheck --force --output-logs=errors-only
 openspec validate audit-offline-reporting --strict
 ```
 
-[Đặc tả](../../openspec/changes/audit-offline-reporting/specs/audit-offline-reporting/spec.md) · [Quyết định thiết kế](../../openspec/changes/audit-offline-reporting/design.md)
+[Đặc tả](../../openspec/specs/audit-offline-reporting/spec.md) · [Quyết định thiết kế](../../openspec/changes/archive/2027-01-01-audit-offline-reporting/design.md)

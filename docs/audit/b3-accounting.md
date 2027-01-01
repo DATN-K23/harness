@@ -1,5 +1,7 @@
 # Hậu kiểm chi phí B3 theo goal
 
+[Đặc tả](../../openspec/specs/b3-accounting-benchmark/spec.md) · [Quyết định thiết kế](../../openspec/changes/archive/2027-01-01-b3-accounting-benchmark/design.md)
+
 Lệnh này đọc một phiên B3 đã lưu, không gọi model hoặc sửa kết quả. Chỉ dùng với trace nội bộ được phép đọc. Lệnh `audit:report` thông thường vẫn không mở trace.
 
 ```sh
